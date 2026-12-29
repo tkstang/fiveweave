@@ -6,7 +6,7 @@ source: oat-brainstorm
 
 # Rules & Flows — Requirements Decisions
 
-*Companion to `directional-discovery.md`. Captures the requirements deep-dive brainstorm: official-rules encoding, physical-to-digital adaptation calls, edge-case rulings, and game-lifecycle flows. The official rules PDF (`sequence-game-instructions.pdf`) is the canonical rules source; this doc records only what the PDF can't answer plus deliberate deviations.*
+*Companion to `directional-discovery.md`. Captures the requirements deep-dive brainstorm: official-rules encoding, physical-to-digital adaptation calls, edge-case rulings, and game-lifecycle flows. We consulted the official rules PDF during planning. It is no longer included in the repository. These notes record how we interpreted the rules and where we chose to deviate.*
 
 ## Overview
 
