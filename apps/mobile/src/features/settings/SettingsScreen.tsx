@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { signOut } from '../../auth/client.ts';
 import { Button } from '../../components/Button.tsx';
 import { Card } from '../../components/Card.tsx';
+import { InfoLinks } from '../../components/InfoLinks.tsx';
 import { Screen } from '../../components/Screen.tsx';
 import { testId } from '../../test/test-ids.ts';
 import { useTheme, type ThemeMode } from '../../theme/use-theme.ts';
@@ -107,6 +108,7 @@ export function SettingsScreen() {
         </View>
       </Card>
 
+      <InfoLinks screen="settings" />
       <Text
         style={[styles.version, { color: colors.textMuted }]}
         testID={testId('settings', 'version')}

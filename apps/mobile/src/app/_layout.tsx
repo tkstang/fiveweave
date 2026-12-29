@@ -61,6 +61,7 @@ export default function RootLayout() {
                 <Stack.Screen name="join/index" />
                 <Stack.Screen name="join/[code]" />
                 <Stack.Screen name="game/[id]" />
+                <Stack.Screen name="credits" />
               </Stack.Protected>
             </Stack>
           </ThemeProvider>

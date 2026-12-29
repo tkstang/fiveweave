@@ -39,6 +39,7 @@ Key exports:
   `screenForState`.
 - Fixture helpers: `gameFixtures`, `getGameFixture`,
   `winningSequenceCells`.
+- Card credits and project notice: `cardCredits`, `trademarkNotice`.
 - Rule-copy helpers: `RULE_VIOLATION_MESSAGES`, `ruleViolationMessage`.
 - Types: `GameSnapshotView`, `GameViewState`, `GameStreamItem`,
   `LoggedGameEvent`, `SnapshotPlayer`, `SnapshotBoardCell`,

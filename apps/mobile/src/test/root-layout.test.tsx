@@ -73,6 +73,7 @@ describe('RootLayout protected routing', () => {
       'join/index',
       'join/[code]',
       'game/[id]',
+      'credits',
     ]);
   });
 
@@ -93,6 +94,7 @@ describe('RootLayout protected routing', () => {
       'join/index',
       'join/[code]',
       'game/[id]',
+      'credits',
     ]);
   });
 

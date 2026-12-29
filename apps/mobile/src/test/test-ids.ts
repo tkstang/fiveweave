@@ -2,6 +2,7 @@ export type TestIdScreen =
   | 'auth'
   | 'board'
   | 'create'
+  | 'credits'
   | 'dashboard'
   | 'game'
   | 'hand'

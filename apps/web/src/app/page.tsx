@@ -1,3 +1,4 @@
+import { trademarkNotice } from '@sequence/client-state';
 import * as stylex from '@stylexjs/stylex';
 import Link from 'next/link';
 
@@ -194,7 +195,7 @@ const styles = stylex.create({
     fontSize: fontSize.xs,
     lineHeight: lineHeight.normal,
     backgroundColor: color.slate,
-    color: color.textMuted,
+    color: color.textOnDark,
   },
 });
 
@@ -253,8 +254,10 @@ export default function HomePage() {
       </main>
 
       <footer {...stylex.props(styles.footer)}>
-        Sequence is a registered trademark of its respective owner. This is a
-        fan-made hobby project.
+        <Link href="/credits" {...stylex.props(styles.headerLink)}>
+          Credits
+        </Link>
+        <p>{trademarkNotice}</p>
       </footer>
     </div>
   );

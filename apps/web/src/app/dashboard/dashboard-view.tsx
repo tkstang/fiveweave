@@ -99,6 +99,13 @@ const styles = stylex.create({
     flexDirection: 'column',
     gap: space.xs,
   },
+  footer: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: space.lg,
+    fontSize: fontSize.sm,
+    color: color.accentHover,
+  },
   historyLink: {
     marginBlockStart: space.md,
     display: 'inline-block',
@@ -285,6 +292,9 @@ export function DashboardView({
             Full history &amp; head-to-head →
           </Link>
         </section>
+        <footer {...stylex.props(styles.footer)}>
+          <Link href="/credits">Credits</Link>
+        </footer>
       </main>
     </div>
   );

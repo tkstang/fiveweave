@@ -58,6 +58,14 @@ describe('<DashboardView>', () => {
     expect(local.querySelector('button')).toBeNull();
   });
 
+  it('links to the card credits from the signed-in dashboard', () => {
+    renderDashboard();
+    expect(screen.getByRole('link', { name: 'Credits' })).toHaveAttribute(
+      'href',
+      '/credits',
+    );
+  });
+
   it('offers a logout control', async () => {
     const onLogout = vi.fn();
     renderDashboard({ onLogout });
