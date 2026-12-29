@@ -103,8 +103,8 @@ const ACTIVE_BOARD = board(
   chips(2, '17S', '18S', '2TC'),
 );
 
-/** The winning sequence used by the game-over fixture (top-row run + corner). */
-const WINNING_CELLS: Position[] = ['1WW', '1AC', '1KC', '1QC', '1TC'];
+/** The winning sequence used by the game-over fixture (fifth row). */
+const WINNING_CELLS: Position[] = ['14S', '1QH', '15S', '1KH', '16S'];
 
 const WINNING_SEQUENCE: SnapshotSequence = {
   id: 1,
@@ -179,11 +179,11 @@ const sequenceChoice: GameSnapshotView = {
   ...baseSnapshot(),
   status: 'active',
   currentSeat: 0,
-  board: board(chips(1, '1WW', '1AC', '1KC', '1QC', '1TC', '19C')),
+  board: board(chips(1, '1AH', '17S', '12H', '18S', '1TD', '14C')),
   pendingChoice: {
     seat: 0,
-    cells: ['1WW', '1AC', '1KC', '1QC', '1TC', '19C'],
-    placed: '19C',
+    cells: ['1AH', '17S', '12H', '18S', '1TD', '14C'],
+    placed: '14C',
   },
 };
 

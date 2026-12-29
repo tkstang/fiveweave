@@ -752,12 +752,12 @@ describe('GameRouteScreen active turn flow', () => {
     expect(getByTestId('hand.card.5C').props.accessibilityState).toMatchObject({
       disabled: true,
     });
-    expect(getByTestId('board.cell.19C.spotlight.target')).toBeTruthy();
+    expect(getByTestId('board.cell.14C.spotlight.target')).toBeTruthy();
 
     await user.press(getByTestId('sequenceChoice.submit'));
 
     expect(mockMutate).toHaveBeenCalledWith({
-      cells: ['1AC', '1KC', '1QC', '1TC', '19C'],
+      cells: ['17S', '12H', '18S', '1TD', '14C'],
       gameId: mockGameId,
       version: 12,
     });
@@ -766,7 +766,7 @@ describe('GameRouteScreen active turn flow', () => {
   it('shows a frozen sequence-choice banner without the sheet for another seat', async () => {
     mockStreamView = fixtureView('sequence-choice', {
       pendingChoice: {
-        cells: ['23H', '24H', '25H', '26H', '27H', '28H'],
+        cells: ['23H', '29S', '24H', '2TS', '25H', '26C'],
         placed: '23H',
         seat: 1,
       },

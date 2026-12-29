@@ -45,7 +45,7 @@ describe('GameOver', () => {
     expect(getByText('Your team won.')).toBeTruthy();
     expect(getByText('You, Marcus')).toBeTruthy();
     expect(getByTestId('game.over.sequence.1')).toBeTruthy();
-    expect(getByText('1WW, 1AC, 1KC, 1QC, 1TC')).toBeTruthy();
+    expect(getByText('14S, 1QH, 15S, 1KH, 16S')).toBeTruthy();
 
     const user = userEvent.setup();
     await user.press(getByTestId('game.over.rematch'));

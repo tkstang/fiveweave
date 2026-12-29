@@ -237,13 +237,13 @@ describe('GameBoard', () => {
     await render(<GameBoard board={{}} layoutMap={layoutMap} maxWidth={336} />);
 
     await waitFor(() => {
-      expect(layoutMap.getFrame('1AC')).toEqual({
+      expect(layoutMap.getFrame('1AH')).toEqual({
         height: 45,
         width: 32,
         x: 40,
         y: 8,
       });
-      expect(layoutMap.getFrame('1AD')).toEqual({
+      expect(layoutMap.getFrame('15H')).toEqual({
         height: 45,
         width: 32,
         x: 8,
@@ -263,17 +263,17 @@ describe('GameBoard', () => {
       width: 296,
       height: 406,
     });
-    expect(layoutMap.getFrame('1AC')).toEqual({
+    expect(layoutMap.getFrame('1AH')).toEqual({
       width: 28,
       height: 39,
       x: 36,
       y: 8,
     });
     await rerender(<GameBoard {...props} maxHeight={408} rotation={90} />);
-    expect(layoutMap.hitTest({ x: 276, y: 132 })).toBe('1AC');
+    expect(layoutMap.hitTest({ x: 276, y: 132 })).toBe('1AH');
 
     await rerender(<GameBoard {...props} maxHeight={202} />);
-    expect(styleFor(getByTestId('board.cell.1AC')).width).toBe(28);
+    expect(styleFor(getByTestId('board.cell.1AH')).width).toBe(28);
     await rerender(<GameBoard {...props} maxHeight={466} />);
     expect(styleFor(getByTestId('board.grid'))).toMatchObject({
       width: 336,
@@ -294,7 +294,7 @@ describe('GameBoard', () => {
     );
 
     await waitFor(() => {
-      expect(layoutMap.getFrame('1AC')).toEqual({
+      expect(layoutMap.getFrame('1AH')).toEqual({
         height: 45,
         width: 32,
         x: 40,
@@ -304,7 +304,7 @@ describe('GameBoard', () => {
 
     await user.press(getByTestId('board.rotate'));
     await waitFor(() => {
-      expect(layoutMap.getFrame('1AC')).toEqual({
+      expect(layoutMap.getFrame('1AH')).toEqual({
         height: 23,
         width: 32,
         x: 298,
@@ -314,7 +314,7 @@ describe('GameBoard', () => {
 
     await user.press(getByTestId('board.rotate'));
     await waitFor(() => {
-      expect(layoutMap.getFrame('1AC')).toEqual({
+      expect(layoutMap.getFrame('1AH')).toEqual({
         height: 45,
         width: 32,
         x: 264,
@@ -324,7 +324,7 @@ describe('GameBoard', () => {
 
     await user.press(getByTestId('board.rotate'));
     await waitFor(() => {
-      expect(layoutMap.getFrame('1AC')).toEqual({
+      expect(layoutMap.getFrame('1AH')).toEqual({
         height: 23,
         width: 32,
         x: 6,
@@ -334,7 +334,7 @@ describe('GameBoard', () => {
 
     await user.press(getByTestId('board.rotate'));
     await waitFor(() => {
-      expect(layoutMap.getFrame('1AC')).toEqual({
+      expect(layoutMap.getFrame('1AH')).toEqual({
         height: 45,
         width: 32,
         x: 40,
@@ -353,8 +353,8 @@ describe('GameBoard', () => {
     await user.press(getByTestId('board.rotate'));
 
     await waitFor(() => {
-      expect(layoutMap.hitTest({ x: 310, y: 150 })).toBe('1AC');
-      expect(layoutMap.hitTest({ x: 24, y: 24 })).not.toBe('1AC');
+      expect(layoutMap.hitTest({ x: 310, y: 150 })).toBe('1AH');
+      expect(layoutMap.hitTest({ x: 24, y: 24 })).not.toBe('1AH');
     });
   });
 });

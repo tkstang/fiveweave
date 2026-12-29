@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   BOARD_MAP,
   BOARD_SIZE,
+  boardCellsFor,
+  coordOf,
   isCorner,
   parseBoardCell,
 } from './board-map.ts';
@@ -40,6 +42,20 @@ describe('BOARD_MAP', () => {
     expect(counts.size).toBe(48);
     for (const [, count] of counts) {
       expect(count).toBe(2);
+    }
+  });
+
+  it('puts matching cards in opposite quarters and alternates colors', () => {
+    for (const position of BOARD_MAP.flat()) {
+      const cell = parseBoardCell(position);
+      if (cell.kind === 'corner') continue;
+      const { row, col } = coordOf(position);
+      const red = cell.suit === 'H' || cell.suit === 'D';
+      expect(red).toBe((row + col) % 2 === 1);
+      const pair = boardCellsFor(cell.rank, cell.suit);
+      const other = coordOf(pair.find((id) => id !== position)!);
+      expect(row < 5).not.toBe(other.row < 5);
+      expect(col < 5).not.toBe(other.col < 5);
     }
   });
 
