@@ -90,9 +90,9 @@ Source: `packages/api/src/game/game.router.ts:40-56` and each route file under
 | `game.kick` | mutation | game-player-seat (creator-only) | `kick-player.ts:19` |
 | `game.randomizeTeams` | mutation | game-player-seat (creator-only) | `randomize-teams.ts:34` |
 | `game.start` | mutation | game-player-seat (creator-only) | `start-game.ts:27` |
-| `game.makeMove` | mutation | seat-authorized (public builder) | `make-move.ts:59` |
-| `game.chooseSequenceCells` | mutation | game-player-seat | `choose-sequence-cells.ts:19` |
-| `game.turnInDeadCard` | mutation | game-player-seat | `turn-in-dead-card.ts:35` |
+| `game.makeMove` | mutation | seat-authorized (public builder) | `make-move.ts:60` |
+| `game.chooseSequenceCells` | mutation | game-player-seat | `choose-sequence-cells.ts:20` |
+| `game.turnInDeadCard` | mutation | game-player-seat | `turn-in-dead-card.ts:36` |
 | `game.saveAndExit` | mutation | game-player-seat | `save-and-exit.ts:26` |
 | `game.concede` | mutation | game-player-seat | `concede.ts:26` |
 | `game.rematch` | mutation | game-player-seat | `rematch.ts:21` |
@@ -103,7 +103,7 @@ Source: `packages/api/src/game/game.router.ts:40-56` and each route file under
 > it loads the game, resolves the caller's seat via `resolveSeatFromLoadedGame`,
 > and throws `FORBIDDEN` for a non-participant. The public builder is a hot-path
 > optimization (one joined load instead of the middleware's repeated reads), not a
-> relaxation of authorization. Source: `make-move.ts:59-89`.
+> relaxation of authorization. Source: `make-move.ts:60-90`.
 
 ### Lifecycle and lobby
 
@@ -267,7 +267,7 @@ jack is honored); drag mode omits it and the server infers the consumed card. Th
 mode never changes the procedure or message shape. The authenticated seat is
 stamped onto the move so the rules engine enforces turn ownership. Rule
 violations → `BAD_REQUEST` with a typed `ruleViolation`; stale/raced `version` →
-`CONFLICT`. Source: `make-move.ts:37-89`.
+`CONFLICT`. Source: `make-move.ts:38-90`.
 
 #### `game.chooseSequenceCells`
 
@@ -283,7 +283,7 @@ Resolve a pending >5-run lock (only the placer may resolve).
 The five cells must form a straight window including the just-placed chip; an
 invalid set → `invalid-sequence-choice` (`BAD_REQUEST`). Resolving one run may
 emit a fresh `PendingChoice` for the next (the turn stays frozen until all are
-resolved). Source: `choose-sequence-cells.ts:19-40`.
+resolved). Source: `choose-sequence-cells.ts:20-41`.
 
 #### `game.turnInDeadCard`
 
@@ -299,7 +299,7 @@ Hard-mode manual dead-card swap.
 The engine validates the card is genuinely dead for the acting seat, swaps it for
 a fresh draw, and the turn **continues** (no advance). A card that isn't dead, or
 a second turn-in this turn → `not-a-dead-card` (`BAD_REQUEST`). Source:
-`turn-in-dead-card.ts:35-56`.
+`turn-in-dead-card.ts:36-57`.
 
 #### `game.saveAndExit`
 
@@ -408,8 +408,9 @@ of card-bearing fields for non-owning seats. Public events pass through unchange
 Local games are the exception — the one connection receives every seat's private
 data. The per-event `version` (set on live broadcast) is global per-game and never
 redacted, so a live client always knows the version to submit its next move with;
-gap-replayed events omit it (the recovery snapshot supplies it). Source:
-`packages/api/src/shared/realtime/redaction.ts:19-79`.
+gap-replayed events omit it (the recovery snapshot supplies it). See
+`redactMoveEvents`, `redactEvent` and `buildSnapshot` in
+`packages/api/src/shared/realtime/redaction.ts`.
 
 Connecting marks the seat present; the connection's teardown marks it
 disconnected (the presence/freeze signal — see [architecture.md](architecture.md)).

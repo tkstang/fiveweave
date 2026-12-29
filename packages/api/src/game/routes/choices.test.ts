@@ -106,11 +106,13 @@ describeIntegration('pending choice + dead-card turn-in (integration)', () => {
       const { events } = result.data as { events: { type: string }[] };
       expect(events.find((e) => e.type === 'CardDrawn')).toMatchObject({
         seat: 0,
-        card: expect.any(Object),
+        card: { rank: 'K', suit: 'D' },
       });
       const swap = { type: 'DeadCardSwapped', seat: 1 };
       expect(events.find((e) => e.type === swap.type)).toEqual(
-        local ? { ...swap, discarded: card, drawn: expect.any(Object) } : swap,
+        local
+          ? { ...swap, discarded: card, drawn: { rank: 'Q', suit: 'D' } }
+          : swap,
       );
     },
   );
@@ -185,6 +187,11 @@ describeIntegration('pending choice + dead-card turn-in (integration)', () => {
       .events;
     expect(resolveEvents.map((e) => e.type)).toContain('SequenceCompleted');
     expect(resolveEvents.map((e) => e.type)).toContain('TurnAdvanced');
+    expect(resolveEvents).toContainEqual({
+      type: 'CardDrawn',
+      seat: 0,
+      card: { rank: '4', suit: 'C' },
+    });
     expect(resolveEvents).toContainEqual({ type: 'DeadCardSwapped', seat: 1 });
 
     const [after] = await h.db.select().from(games).where(eq(games.id, gameId));
@@ -343,7 +350,7 @@ describeIntegration('pending choice + dead-card turn-in (integration)', () => {
     expect(events.find((e) => e.type === 'DeadCardSwapped')).toMatchObject({
       seat: 0,
       discarded: deadCard,
-      drawn: expect.any(Object),
+      drawn: { rank: 'K', suit: 'D' },
     });
     // Turn continues (no advance on a turn-in).
     expect(events.map((e) => e.type)).not.toContain('TurnAdvanced');
