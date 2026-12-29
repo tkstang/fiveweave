@@ -8,6 +8,9 @@ import { testId } from '../../test/test-ids.ts';
 import { useTheme } from '../../theme/use-theme.ts';
 import { CardFace } from '../cards/CardFace.tsx';
 
+const CARD_WIDTH = 72;
+const BUTTON_WIDTH = CARD_WIDTH + 6; // Both edges have 2 pt padding and a 1 pt border.
+
 export interface CardHandProps {
   board: Readonly<Record<Position, SnapshotBoardCell | undefined>>;
   defaultSelectedIndex?: number | null;
@@ -33,6 +36,15 @@ export function CardHand({
   const [internalSelectedIndex, setInternalSelectedIndex] = useState<
     number | null
   >(defaultSelectedIndex);
+  const [fanWidth, setFanWidth] = useState(0);
+  // Reserve two extra points for the selected card's thicker border.
+  const overlap =
+    hand.length > 1
+      ? Math.max(
+          10,
+          (BUTTON_WIDTH * hand.length + 2 - fanWidth) / (hand.length - 1),
+        )
+      : 0;
   const controlled = selectedIndex !== undefined;
   const activeSelectedIndex = controlled
     ? selectedIndex
@@ -61,7 +73,11 @@ export function CardHand({
       style={styles.dock}
       testID={testId('hand', 'dock')}
     >
-      <View style={styles.fan} testID={testId('hand', 'fan')}>
+      <View
+        onLayout={(event) => setFanWidth(event.nativeEvent.layout.width)}
+        style={styles.fan}
+        testID={testId('hand', 'fan')}
+      >
         {hand.map((card, index) => {
           const code = cardCode(card);
           const cardTestId = testId('hand', 'card', code);
@@ -83,6 +99,7 @@ export function CardHand({
                 {
                   backgroundColor: colors.surfaceRaised,
                   borderColor: selected ? colors.accent : colors.border,
+                  marginLeft: index === 0 ? 0 : -overlap,
                   transform: transformFor(index, hand.length, selected),
                 },
                 selected ? styles.cardSelected : null,
@@ -92,7 +109,7 @@ export function CardHand({
             >
               <CardFace
                 card={card}
-                size="hand"
+                size={CARD_WIDTH}
                 style={styles.cardFace}
                 testID={`${cardTestId}.face`}
               />
@@ -168,11 +185,12 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     paddingBottom: 8,
-    paddingHorizontal: 12,
+    paddingHorizontal: 6,
     position: 'absolute',
     right: 0,
   },
   fan: {
+    alignSelf: 'stretch',
     alignItems: 'flex-end',
     flexDirection: 'row',
     justifyContent: 'center',
@@ -184,7 +202,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     elevation: 3,
     justifyContent: 'center',
-    marginHorizontal: -5,
     padding: 2,
     shadowColor: '#0f172a',
     shadowOffset: { height: 6, width: 0 },

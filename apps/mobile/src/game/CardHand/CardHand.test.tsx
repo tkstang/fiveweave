@@ -2,6 +2,7 @@ import type { SnapshotBoardCell } from '@sequence/client-state';
 import type { Card, Position } from '@sequence/game-logic';
 import {
   cleanup,
+  fireEvent,
   render,
   userEvent,
   waitFor,
@@ -61,6 +62,27 @@ describe('CardHand', () => {
       bottom: 0,
       position: 'absolute',
     });
+  });
+
+  it('fits all seven card buttons inside the measured phone fan', async () => {
+    const cards = [...hand, ...hand, hand[0]];
+    const { getByTestId, getAllByRole } = await render(
+      <CardHand board={{}} hand={cards} mode="tap" />,
+    );
+    const width = 346; // 390 pt phone minus screen and dock padding
+    await fireEvent(getByTestId('hand.fan'), 'layout', {
+      nativeEvent: { layout: { width } },
+    });
+
+    const buttons = getAllByRole('button');
+    expect(buttons).toHaveLength(7);
+    const totalWidth = buttons.reduce((sum, button) => {
+      const { marginLeft = 0, marginHorizontal = 0 } = styleFor(button);
+      // 72 pt face plus padding and border on both sides.
+      return sum + 78 + Number(marginLeft) + 2 * Number(marginHorizontal);
+    }, 0);
+    expect(totalWidth).toBeLessThanOrEqual(width);
+    expect(totalWidth).toBeGreaterThanOrEqual(78 + 6 * 44);
   });
 
   it('toggles selected cards internally and reports selection changes', async () => {
