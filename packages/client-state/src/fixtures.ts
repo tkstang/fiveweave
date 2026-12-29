@@ -179,10 +179,10 @@ const sequenceChoice: GameSnapshotView = {
   ...baseSnapshot(),
   status: 'active',
   currentSeat: 0,
-  board: board(chips(1, '1AH', '17S', '12H', '18S', '1TD', '14C')),
+  board: board(chips(1, '17S', '12H', '18S', '1TD', '14C', '1QD')),
   pendingChoice: {
     seat: 0,
-    cells: ['1AH', '17S', '12H', '18S', '1TD', '14C'],
+    cells: ['17S', '12H', '18S', '1TD', '14C', '1QD'],
     placed: '14C',
   },
 };

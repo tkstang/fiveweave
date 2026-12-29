@@ -6,15 +6,15 @@ import { SequenceChoiceSheet } from './SequenceChoiceSheet.tsx';
 
 const pendingChoice = {
   seat: 0,
-  cells: ['23H', '24H', '25H', '26H', '27H', '28H'],
+  cells: ['23H', '29S', '24H', '2TS', '25H', '26C'],
   placed: '23H',
 } satisfies PendingChoiceView;
 
 const chainedChoice = {
   seat: 0,
-  cells: ['2AC', '2KC', '2QC', '2JC', '2TC', '29C'],
-  placed: '29C',
-  additionalRuns: [['3AC', '3KC', '3QC', '3JC', '3TC', '39C']],
+  cells: ['2AC', '26D', '2KC', '25D', '2QC', '2TH'],
+  placed: '2TH',
+  additionalRuns: [['18C', '12D', '1AC', '17D', '24S', '2TH']],
 } satisfies PendingChoiceView;
 
 afterEach(() => {
@@ -42,16 +42,16 @@ describe('SequenceChoiceSheet', () => {
     expect(queryByTestId('sequenceChoice.window.1')).toBeNull();
     expect(onHighlightedCellsChange).toHaveBeenLastCalledWith([
       '23H',
+      '29S',
       '24H',
+      '2TS',
       '25H',
-      '26H',
-      '27H',
     ]);
 
     await user.press(getByTestId('sequenceChoice.submit'));
 
     expect(onChoose).toHaveBeenCalledWith({
-      cells: ['23H', '24H', '25H', '26H', '27H'],
+      cells: ['23H', '29S', '24H', '2TS', '25H'],
       version: 12,
     });
   });
@@ -78,16 +78,16 @@ describe('SequenceChoiceSheet', () => {
       />,
     );
 
-    expect(getByText('2KC - 2QC - 2JC - 2TC - 29C')).toBeTruthy();
+    expect(getByText('26D - 2KC - 25D - 2QC - 2TH')).toBeTruthy();
     expect(
       getByText('After you lock this line, you may need to choose again.'),
     ).toBeTruthy();
     expect(onHighlightedCellsChange).toHaveBeenLastCalledWith([
+      '26D',
       '2KC',
+      '25D',
       '2QC',
-      '2JC',
-      '2TC',
-      '29C',
+      '2TH',
     ]);
   });
 
@@ -118,7 +118,7 @@ describe('SequenceChoiceSheet', () => {
     const onChoose = jest.fn();
     const malformedChoice = {
       seat: 0,
-      cells: ['23H', '24H', '25H', '26H'] as Position[],
+      cells: ['23H', '29S', '24H', '2TS'] as Position[],
       placed: '23H',
     } satisfies PendingChoiceView;
 
