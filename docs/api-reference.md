@@ -242,6 +242,10 @@ These mutations carry a `version` and run through the move engine (load → redu
 persist with version guard → append events → broadcast). See
 [the version contract](#optimistic-concurrency-the-version-contract) below.
 
+Move, sequence-choice and dead-card replies apply the same seat privacy as the
+subscription. Each `MoveEvent` is a `GameEvent` with private draws and swaps
+for other seats reduced to `{ type, seat }`. Local games retain all card fields.
+
 #### `game.makeMove`
 
 ```ts
@@ -255,7 +259,7 @@ persist with version guard → append events → broadcast). See
 }
 // where Card = { rank: 'A'|'2'..'9'|'T'|'J'|'Q'|'K'; suit: 'C'|'D'|'H'|'S' }
 // output
-{ version: number; events: GameEvent[] }
+{ version: number; events: MoveEvent[] }
 ```
 
 `card` is optional: tap mode sends the explicitly selected card (a deliberate
@@ -273,7 +277,7 @@ Resolve a pending >5-run lock (only the placer may resolve).
 // input
 { gameId: string /* uuid */; version: number /* int ≥0 */; cells: string[] /* exactly 5 */ }
 // output
-{ version: number; events: GameEvent[] }
+{ version: number; events: MoveEvent[] }
 ```
 
 The five cells must form a straight window including the just-placed chip; an
@@ -289,7 +293,7 @@ Hard-mode manual dead-card swap.
 // input
 { gameId: string /* uuid */; version: number /* int ≥0 */; card: Card }
 // output
-{ version: number; events: GameEvent[] }
+{ version: number; events: MoveEvent[] }
 ```
 
 The engine validates the card is genuinely dead for the acting seat, swaps it for

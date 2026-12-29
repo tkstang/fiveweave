@@ -12,7 +12,7 @@
  * seats (pass-and-play), so it receives every seat's private events intact.
  */
 
-import type { GameState } from '@sequence/game-logic';
+import type { GameEvent, GameState } from '@sequence/game-logic';
 
 import type { GameMode, GameStatus } from '../../db/schema/games.ts';
 
@@ -37,14 +37,45 @@ export interface LoggedEvent {
  * recipient these are reduced to their public skeleton (the seat + type, no
  * card). The owning seat — and any local-game connection — sees them in full.
  */
-const PRIVATE_EVENT_TYPES = new Set([
+const PRIVATE_EVENT_TYPES = [
   'CardDrawn',
   'DeadCardSwapped',
   'HandUpdated',
-]);
+] as const;
 
 /** Card-bearing fields stripped from a private event for non-owning seats. */
 const PRIVATE_FIELDS = ['card', 'drawn', 'discarded', 'hand'] as const;
+
+function isPrivateEvent(
+  type: string,
+): type is (typeof PRIVATE_EVENT_TYPES)[number] {
+  return PRIVATE_EVENT_TYPES.some((t) => t === type);
+}
+
+function hideCards(
+  owner: unknown,
+  recipientSeat: number,
+  isLocal: boolean,
+): boolean {
+  return !isLocal && owner !== recipientSeat;
+}
+
+/** Mutation replies contain bare engine events, without the log envelope. */
+export function redactMoveEvents(
+  events: readonly GameEvent[],
+  recipient: { seat: number; isLocal: boolean },
+) {
+  return events.map((event) => {
+    if (
+      'seat' in event &&
+      isPrivateEvent(event.type) &&
+      hideCards(event.seat, recipient.seat, recipient.isLocal)
+    ) {
+      return { type: event.type, seat: event.seat };
+    }
+    return event;
+  });
+}
 
 /**
  * Redact one logged event for `recipientSeat`. Returns the event unchanged when
@@ -56,11 +87,11 @@ export function redactEvent(
   recipientSeat: number,
   isLocal: boolean,
 ): LoggedEvent {
-  if (isLocal) return event;
-  if (!PRIVATE_EVENT_TYPES.has(event.type)) return event;
-
-  const owner = event.payload.seat;
-  if (typeof owner === 'number' && owner === recipientSeat) return event;
+  if (
+    !isPrivateEvent(event.type) ||
+    !hideCards(event.payload.seat, recipientSeat, isLocal)
+  )
+    return event;
 
   // Non-owning recipient: strip private card fields (the public version field,
   // when present, is preserved — it is global per-game, not seat-private).
