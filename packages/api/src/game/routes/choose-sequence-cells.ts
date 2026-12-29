@@ -1,6 +1,7 @@
 import type { Position } from '@sequence/game-logic';
 import { z } from 'zod';
 
+import { redactMoveEvents } from '../../shared/realtime/redaction.ts';
 import { gamePlayerProcedure } from '../../trpc.ts';
 import { executeChoice, toTrpcError } from '../move-engine.ts';
 
@@ -33,7 +34,7 @@ export const chooseSequenceCellsRoute = gamePlayerProcedure
         input.cells as Position[],
         input.version,
       );
-      return { version, events };
+      return { version, events: redactMoveEvents(events, ctx.seat) };
     } catch (err) {
       throw toTrpcError(err);
     }

@@ -1,6 +1,7 @@
 import type { Card } from '@sequence/game-logic';
 import { z } from 'zod';
 
+import { redactMoveEvents } from '../../shared/realtime/redaction.ts';
 import { gamePlayerProcedure } from '../../trpc.ts';
 import { executeTurnIn, toTrpcError } from '../move-engine.ts';
 
@@ -49,7 +50,7 @@ export const turnInDeadCardRoute = gamePlayerProcedure
         input.card as Card,
         input.version,
       );
-      return { version, events };
+      return { version, events: redactMoveEvents(events, ctx.seat) };
     } catch (err) {
       throw toTrpcError(err);
     }

@@ -2,6 +2,7 @@ import type { Move } from '@sequence/game-logic';
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 
+import { redactMoveEvents } from '../../shared/realtime/redaction.ts';
 import { publicProcedure, resolveSeatFromLoadedGame } from '../../trpc.ts';
 import { executeMoveFromLoadedState, toTrpcError } from '../move-engine.ts';
 import { loadGameStateWithPlayers } from '../state-mapping.ts';
@@ -82,7 +83,7 @@ export const makeMoveRoute = publicProcedure
         input.move as Move,
         input.version,
       );
-      return { version, events };
+      return { version, events: redactMoveEvents(events, seat) };
     } catch (err) {
       throw toTrpcError(err);
     }

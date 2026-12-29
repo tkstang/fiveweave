@@ -53,6 +53,7 @@ describeIntegration('pending choice + dead-card turn-in (integration)', () => {
       createdBy: host.userId,
       playerCount: 2,
       mode,
+      local: state.settings.local,
       status: 'lobby',
       version: 0,
     });
@@ -77,10 +78,50 @@ describeIntegration('pending choice + dead-card turn-in (integration)', () => {
     return { ...state, ...overrides };
   }
 
+  it.each([false, true])(
+    'returns only owned card draws after a tap move (local=%s)',
+    async (local) => {
+      const card: Card = { rank: '5', suit: 'C' };
+      const state = baseState({
+        settings: { playerCount: 2, mode: 'tap', timerSeconds: null, local },
+        board: new Map([['15C', { chip: 2 }]]),
+        hands: [[card], [card]],
+        deck: [
+          { rank: 'K', suit: 'D' },
+          { rank: 'Q', suit: 'D' },
+        ],
+      });
+      const { cookie, gameId } = await seedWith(state);
+      const result = await h.mutate(
+        'game.makeMove',
+        {
+          gameId,
+          version: 1,
+          move: { type: 'place', position: '25C', card },
+        },
+        cookie,
+      );
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      const { events } = result.data as { events: { type: string }[] };
+      expect(events.find((e) => e.type === 'CardDrawn')).toMatchObject({
+        seat: 0,
+        card: { rank: 'K', suit: 'D' },
+      });
+      const swap = { type: 'DeadCardSwapped', seat: 1 };
+      expect(events.find((e) => e.type === swap.type)).toEqual(
+        local
+          ? { ...swap, discarded: card, drawn: { rank: 'Q', suit: 'D' } }
+          : swap,
+      );
+    },
+  );
+
   it('a >5 run freezes the turn (PendingChoice) until chooseSequenceCells resolves', async () => {
     // Row 8 cols 1..6 are 23H 24H 25H 26H 27H 28H. Pre-place team 1 chips on
     // cols 2..6, give seat 0 the 3H natural card so a place at 23H makes a 6-run.
     const board: Board = new Map([
+      ['13H', { chip: 2 }],
       ['24H', { chip: 1 }],
       ['25H', { chip: 1 }],
       ['26H', { chip: 1 }],
@@ -96,7 +137,7 @@ describeIntegration('pending choice + dead-card turn-in (integration)', () => {
     ];
     const state = baseState({
       board,
-      hands: [hand, [{ rank: '2', suit: 'C' }]],
+      hands: [hand, [{ rank: '3', suit: 'H' }]],
       deck: [
         { rank: '4', suit: 'C' },
         { rank: '5', suit: 'C' },
@@ -146,6 +187,12 @@ describeIntegration('pending choice + dead-card turn-in (integration)', () => {
       .events;
     expect(resolveEvents.map((e) => e.type)).toContain('SequenceCompleted');
     expect(resolveEvents.map((e) => e.type)).toContain('TurnAdvanced');
+    expect(resolveEvents).toContainEqual({
+      type: 'CardDrawn',
+      seat: 0,
+      card: { rank: '4', suit: 'C' },
+    });
+    expect(resolveEvents).toContainEqual({ type: 'DeadCardSwapped', seat: 1 });
 
     const [after] = await h.db.select().from(games).where(eq(games.id, gameId));
     expect(after?.pendingChoice).toBeNull();
@@ -300,7 +347,11 @@ describeIntegration('pending choice + dead-card turn-in (integration)', () => {
     expect(res.ok).toBe(true);
     if (!res.ok) return;
     const events = (res.data as { events: { type: string }[] }).events;
-    expect(events.map((e) => e.type)).toContain('DeadCardSwapped');
+    expect(events.find((e) => e.type === 'DeadCardSwapped')).toMatchObject({
+      seat: 0,
+      discarded: deadCard,
+      drawn: { rank: 'K', suit: 'D' },
+    });
     // Turn continues (no advance on a turn-in).
     expect(events.map((e) => e.type)).not.toContain('TurnAdvanced');
 

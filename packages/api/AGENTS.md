@@ -14,9 +14,10 @@ persistence, move validation, redaction, realtime, and timers. Inherits the root
 ## Non-Negotiables
 
 - **Redaction (NFR1):** never serialize another seat's hand or the deck to a
-  non-owning recipient. Route private events and snapshots through `redactEvent`
-  / `buildSnapshot` (`src/shared/realtime/redaction.ts`). Local pass-and-play is
-  the only exception — one connection owns every seat.
+  non-owning recipient. Use `redactMoveEvents` for move replies, `redactEvent`
+  for logged events and `buildSnapshot` for snapshots. All three live in
+  `src/shared/realtime/redaction.ts`. In local pass-and-play one connection
+  owns every seat.
 - **Rate limiting:** key limiters on `ctx.ip` only, never a hand-parsed
   `x-forwarded-for`. Production runs `TRUST_PROXY=false` to stop forged-XFF
   limiter bypasses on Railway.
