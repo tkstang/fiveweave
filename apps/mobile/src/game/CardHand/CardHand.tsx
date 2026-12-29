@@ -75,7 +75,7 @@ export function CardHand({
     >
       <View
         onLayout={(event) => setFanWidth(event.nativeEvent.layout.width)}
-        style={styles.fan}
+        style={[styles.fan, fanWidth === 0 && styles.measuring]}
         testID={testId('hand', 'fan')}
       >
         {hand.map((card, index) => {
@@ -114,12 +114,18 @@ export function CardHand({
                 testID={`${cardTestId}.face`}
               />
               {dead ? (
-                <Text style={styles.deadBadge} testID={`${cardTestId}.dead`}>
+                <Text
+                  adjustsFontSizeToFit
+                  numberOfLines={1}
+                  style={styles.deadBadge}
+                  testID={`${cardTestId}.dead`}
+                >
                   DEAD
                 </Text>
               ) : null}
               {showTurnIn ? (
                 <Pressable
+                  hitSlop={{ left: 3, right: 3 }}
                   accessibilityLabel={`Turn in ${code}`}
                   accessibilityRole="button"
                   accessibilityState={{ disabled }}
@@ -136,6 +142,8 @@ export function CardHand({
                   testID={`${cardTestId}.turnIn`}
                 >
                   <Text
+                    adjustsFontSizeToFit
+                    numberOfLines={2}
                     style={[styles.turnInText, { color: colors.accentText }]}
                   >
                     Turn in
@@ -196,6 +204,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minHeight: 128,
   },
+  measuring: {
+    opacity: 0,
+  },
   cardButton: {
     alignItems: 'center',
     borderRadius: 8,
@@ -213,11 +224,11 @@ const styles = StyleSheet.create({
   },
   cardSelected: {
     borderWidth: 2,
-    zIndex: 2,
   },
   cardDisabled: {
     opacity: 0.52,
   },
+  // Leave the rank clear and keep both labels left of the next rotated card.
   deadBadge: {
     backgroundColor: '#dc2626',
     borderRadius: 4,
@@ -225,22 +236,27 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '900',
     lineHeight: 12,
-    paddingHorizontal: 5,
+    left: 2,
     paddingVertical: 2,
     position: 'absolute',
-    right: 6,
-    top: 6,
+    textAlign: 'center',
+    top: 34,
+    width: 36,
   },
   turnInButton: {
-    borderRadius: 999,
-    bottom: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    alignItems: 'center',
+    borderRadius: 8,
+    bottom: 4,
+    height: 44,
+    justifyContent: 'center',
+    left: 1,
     position: 'absolute',
+    width: 38,
   },
   turnInText: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '800',
-    lineHeight: 12,
+    lineHeight: 14,
+    textAlign: 'center',
   },
 });

@@ -85,6 +85,53 @@ describe('CardHand', () => {
     expect(totalWidth).toBeGreaterThanOrEqual(78 + 6 * 44);
   });
 
+  it('hides the fan until it can lay out the hand', async () => {
+    const { getByTestId } = await render(
+      <CardHand board={{}} hand={hand} mode="tap" />,
+    );
+    const fan = getByTestId('hand.fan');
+    expect(fan).not.toBeVisible();
+    await fireEvent(fan, 'layout', { nativeEvent: { layout: { width: 346 } } });
+    expect(fan).toBeVisible();
+  });
+
+  it('keeps the next rank above a selected card and the dead controls in the exposed strip', async () => {
+    const cards: Card[] = [
+      ...hand,
+      { rank: '2', suit: 'D' },
+      { rank: '3', suit: 'D' },
+      { rank: '4', suit: 'D' },
+      { rank: '5', suit: 'D' },
+    ];
+    const { getByTestId } = await render(
+      <CardHand
+        board={deadAceBoard()}
+        hand={cards}
+        mode="drag"
+        selectedIndex={0}
+        onTurnInDeadCard={jest.fn()}
+      />,
+    );
+    await fireEvent(getByTestId('hand.fan'), 'layout', {
+      nativeEvent: { layout: { width: 346 } },
+    });
+
+    const selected = styleFor(getByTestId('hand.card.AC'));
+    const next = styleFor(getByTestId('hand.card.KH'));
+    expect(selected.zIndex ?? 0).toBeLessThanOrEqual(next.zIndex ?? 0);
+    const strip = 78 + Number(next.marginLeft);
+    for (const id of ['dead', 'turnIn']) {
+      const style = styleFor(getByTestId('hand.card.AC.' + id));
+      expect(Number(style.left)).toBeGreaterThanOrEqual(0);
+      expect(Number(style.left) + Number(style.width)).toBeLessThanOrEqual(
+        strip,
+      );
+    }
+    expect(
+      styleFor(getByTestId('hand.card.AC.turnIn')).height,
+    ).toBeGreaterThanOrEqual(44);
+  });
+
   it('toggles selected cards internally and reports selection changes', async () => {
     const user = userEvent.setup();
     const onSelectionChange = jest.fn();
