@@ -23,7 +23,7 @@ Railway project/service:
 - Project: `sequence`
 - Environment: `production`
 - Service: `sequence-api`
-- Git source: `tkstang/sequence`
+- Git source: `tkstang/fiveweave`
 - Deploy branch: `main`
 - Region: `us-east4-eqdc4a`
 
@@ -76,7 +76,7 @@ defaults, and validation).
 Vercel project:
 
 - Project: `sequence-online`
-- Git source: `tkstang/sequence`
+- Git source: `tkstang/fiveweave`
 - Production branch: `main`
 - Root directory: `apps/web`
 - Install command: `pnpm install --frozen-lockfile`
@@ -98,7 +98,7 @@ The public `vercel.app` alias needs to be reachable for operator testing.
 
 After deploying, verify:
 
-1. The provider deployment metadata points at `tkstang/sequence` on `main` and
+1. The provider deployment metadata points at `tkstang/fiveweave` on `main` and
    the expected commit SHA.
 2. `GET /health` on the API returns `200` and `{"status":"ok"}`.
 3. A WebSocket connection can open to the API `/trpc` endpoint.
