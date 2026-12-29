@@ -52,6 +52,10 @@ describe('BOARD_MAP', () => {
       const { row, col } = coordOf(position);
       const red = cell.suit === 'H' || cell.suit === 'D';
       expect(red).toBe((row + col) % 2 === 1);
+      const upperLeftOrLowerRight = row < 5 === col < 5;
+      expect(upperLeftOrLowerRight).toBe(
+        cell.suit === 'H' || cell.suit === 'S',
+      );
       const pair = boardCellsFor(cell.rank, cell.suit);
       const other = coordOf(pair.find((id) => id !== position)!);
       expect(row < 5).not.toBe(other.row < 5);

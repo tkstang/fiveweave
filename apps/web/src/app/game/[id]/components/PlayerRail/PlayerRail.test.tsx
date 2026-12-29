@@ -20,7 +20,7 @@ function props(overrides: Partial<PlayerRailProps> = {}): PlayerRailProps {
     players: [player(0, 1, 'Host'), player(1, 2, 'Guest')],
     currentSeat: 1,
     round: 4,
-    sequences: [{ id: 1, team: 1, cells: ['1AC', '1KC', '1QC', '1TC', '19C'] }],
+    sequences: [{ id: 1, team: 1, cells: ['14S', '1QH', '15S', '1KH', '16S'] }],
     lastPlayedCards: { 0: { rank: 'A', suit: 'C' } },
     timerSeconds: 90,
     turnDeadlineAt: '2026-06-13T00:01:00.000Z',

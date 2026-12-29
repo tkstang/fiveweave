@@ -18,8 +18,8 @@ const players = [
 ] as const satisfies readonly SnapshotPlayer[];
 
 const sequences = [
-  { id: 1, team: 1, cells: ['1AC', '1KC', '1QC', '1TC', '19C'] },
-  { id: 2, team: 2, cells: ['2AC', '2KC', '2QC', '2TC', '29C'] },
+  { id: 1, team: 1, cells: ['14S', '1QH', '15S', '1KH', '16S'] },
+  { id: 2, team: 2, cells: ['22D', '29C', '23D', '2TC', '24D'] },
 ] as const satisfies readonly SnapshotSequence[];
 
 function player(

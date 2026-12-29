@@ -1,7 +1,6 @@
 /**
- * Fiveweave alternates red and black cards. Hearts and spades occupy the
- * upper left and lower right, clubs and diamonds the opposite quarters.
- * Each matching pair sits in diagonally opposite quarters.
+ * Fiveweave pairs hearts with spades in the upper left and lower right.
+ * Clubs and diamonds fill the other quarters. Red and black alternate.
  *
  * Each cell is a position code: a leading copy index (1–4) followed by either
  * `WW` (a wild corner — free space, counts for any team) or a two-character
