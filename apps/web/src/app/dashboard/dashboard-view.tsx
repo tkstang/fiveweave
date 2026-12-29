@@ -104,7 +104,7 @@ const styles = stylex.create({
     flexWrap: 'wrap',
     gap: space.lg,
     fontSize: fontSize.sm,
-    color: color.accent,
+    color: color.accentHover,
   },
   historyLink: {
     marginBlockStart: space.md,

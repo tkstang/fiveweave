@@ -17,7 +17,7 @@ export default function Credits() {
   const [license, setLicense] = useState<keyof typeof licenses | null>(null);
   const heading = [nativeTypography.buttonLabel, { color: colors.text }];
   const body = [nativeTypography.body, { color: colors.text }];
-  const link = [styles.link, { color: colors.accent }];
+  const link = [styles.link, { color: colors.accentHover }];
 
   if (license) {
     return (

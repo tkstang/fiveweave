@@ -195,7 +195,7 @@ const styles = stylex.create({
     fontSize: fontSize.xs,
     lineHeight: lineHeight.normal,
     backgroundColor: color.slate,
-    color: color.textMuted,
+    color: color.textOnDark,
   },
 });
 

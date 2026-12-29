@@ -118,7 +118,7 @@ const styles = stylex.create({
   heart: { marginInlineStart: '-20px', transform: 'rotate(10deg)' },
   link: {
     alignSelf: 'flex-start',
-    color: color.accent,
+    color: color.accentHover,
     fontWeight: fontWeight.semibold,
     textDecorationLine: 'underline',
     textUnderlineOffset: '3px',
