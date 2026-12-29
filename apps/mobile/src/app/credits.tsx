@@ -78,7 +78,7 @@ export default function Credits() {
           {cardCredits[key]}
         </Text>
       ))}
-      <Text style={[nativeTypography.bodyCompact, { color: colors.textMuted }]}>
+      <Text style={[nativeTypography.bodyCompact, { color: colors.text }]}>
         {trademarkNotice}
       </Text>
     </InfoScreen>

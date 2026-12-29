@@ -129,5 +129,5 @@ const styles = stylex.create({
     overflowWrap: 'anywhere',
     fontSize: fontSize.sm,
   },
-  notice: { color: color.textMuted, fontSize: fontSize.sm },
+  notice: { color: color.text, fontSize: fontSize.sm },
 });
