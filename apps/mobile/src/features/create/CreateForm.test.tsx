@@ -46,6 +46,15 @@ describe('CreateForm', () => {
     );
   });
 
+  it('reserves scroll space above the iOS keyboard for the name and submit button', async () => {
+    const { getByTestId } = await render(
+      <CreateForm isSubmitting={false} onCreate={jest.fn()} />,
+    );
+    expect(
+      getByTestId('create.scroll').props.automaticallyAdjustKeyboardInsets,
+    ).toBe(true);
+  });
+
   it('forces local games to two players and validates an opponent name', async () => {
     const user = userEvent.setup();
     const onCreate = jest.fn().mockResolvedValue(undefined);
