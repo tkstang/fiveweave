@@ -7,6 +7,7 @@ import { signIn } from '../../auth/client.ts';
 import { listGuestGames, type GuestGameEntry } from '../../auth/guest-store.ts';
 import { Button } from '../../components/Button.tsx';
 import { Card } from '../../components/Card.tsx';
+import { InfoLinks } from '../../components/InfoLinks.tsx';
 import { Screen } from '../../components/Screen.tsx';
 import { TextField } from '../../components/TextField.tsx';
 import { testId } from '../../test/test-ids.ts';
@@ -177,6 +178,7 @@ export default function LoginScreen() {
           </View>
         </Card>
       ) : null}
+      <InfoLinks screen="auth" />
     </Screen>
   );
 }

@@ -17,6 +17,7 @@ Next.js App Router application for the Sequence Online browser experience.
 | Route          | Purpose                                              |
 | -------------- | ---------------------------------------------------- |
 | `/`            | Public entry                                         |
+| `/credits`     | Public card credits, source files and licenses       |
 | `/signup`      | Email/password signup                                |
 | `/login`       | Email/password login                                 |
 | `/dashboard`   | Saved and active games                               |

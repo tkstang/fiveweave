@@ -12,6 +12,10 @@ Use this file as the package quick reference. Repo-wide workflow details live in
 TestFlight work in
 [`../../docs/mobile-operator-runbook.md`](../../docs/mobile-operator-runbook.md).
 
+Credits is available from Log in and Settings. It links to the card artwork and
+includes the full LGPL and GPL texts for offline reading. The strings in
+`src/assets/cards/licenses.ts` mirror the GNU texts in `../web/public/cards/`.
+
 ## Commands
 
 ```bash

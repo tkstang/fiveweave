@@ -28,3 +28,5 @@ export {
   ruleViolationMessage,
   type RuleViolationCode,
 } from './violation-messages.ts';
+
+export { cardCredits, trademarkNotice } from './credits.ts';
