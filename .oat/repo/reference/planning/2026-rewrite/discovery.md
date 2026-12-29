@@ -7,7 +7,7 @@ supersedes: directional-discovery.md
 
 # Sequence 2026 Rewrite — Consolidated Discovery
 
-*Supersedes `directional-discovery.md` (kept as history). Consolidates the original directional draft with the 2026-06-11 brainstorm session: requirements deep-dive (canonical decisions in `rules-and-flows.md`), stack validation research, and the workflow decision. Companion docs: `rules-and-flows.md` (requirements decisions), `code-organization.md` (conventions), `sequence-game-instructions.pdf` (official rules).*
+*Supersedes `directional-discovery.md` (kept as history). Consolidates the original directional draft with the 2026-06-11 brainstorm session: requirements deep-dive (canonical decisions in `rules-and-flows.md`), stack validation research, and the workflow decision. Companion docs: `rules-and-flows.md` (requirements decisions) and `code-organization.md` (conventions).*
 
 ## Project Overview
 
