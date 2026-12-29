@@ -37,6 +37,15 @@ describe('CreateForm', () => {
     });
   });
 
+  it('passes taps through the inner scroll view while entering an opponent name', async () => {
+    const { getByTestId } = await render(
+      <CreateForm isSubmitting={false} onCreate={jest.fn()} />,
+    );
+    expect(getByTestId('create.scroll').props.keyboardShouldPersistTaps).toBe(
+      'handled',
+    );
+  });
+
   it('forces local games to two players and validates an opponent name', async () => {
     const user = userEvent.setup();
     const onCreate = jest.fn().mockResolvedValue(undefined);

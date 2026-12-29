@@ -114,6 +114,7 @@ export function CreateForm({
 
   return (
     <ScrollView
+      keyboardShouldPersistTaps="handled"
       contentContainerStyle={styles.scrollContent}
       testID={testId('create', 'scroll')}
     >
