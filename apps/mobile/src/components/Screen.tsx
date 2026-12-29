@@ -46,6 +46,7 @@ function ScreenRoot({ children, header, scroll = false, testID }: ScreenProps) {
         {scroll ? (
           <ScrollView
             contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
             style={styles.scroll}
             testID={scrollTestID}
           >
