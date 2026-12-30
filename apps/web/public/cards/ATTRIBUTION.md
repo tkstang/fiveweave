@@ -11,7 +11,7 @@ of editing a card by hand.
 
 ## Earlier artwork
 
-Up to commit `fda7b89`, this folder held Vectorized Playing Cards 1.3,
+Before Clubhouse Classic, this folder held Vectorized Playing Cards 1.3,
 © 2011 Chris Aguilar, under the GNU Lesser General Public License, version 3 or
 later. None of those files remain here. Copies in the Git history and in any
 earlier build keep that license and their original notices.
