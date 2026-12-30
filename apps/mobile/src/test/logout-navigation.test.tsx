@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
+import { useEffect } from 'react';
 import { Text } from 'react-native';
 
 const mockSignedIn = { data: { user: { name: 'Ada' } }, isPending: false };
@@ -13,6 +14,9 @@ const mockSession = {
     for (const listener of mockSession.listeners) listener();
   },
 };
+
+let mockDeviceCleared = true;
+let mockSettleSignOut = () => {};
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,
@@ -29,11 +33,15 @@ jest.mock('../api/client.ts', () => ({
 }));
 
 jest.mock('../auth/client.ts', () => ({
-  authClient: {
-    $store: { atoms: { session: { get: () => mockSession.value } } },
-  },
   hasCachedSession: () => false,
-  signOut: async () => mockSession.set(mockSignedOut),
+  isSignedOutOnDevice: async () => mockDeviceCleared,
+  // Like the Expo client, drop the session before the request settles.
+  signOut: () => {
+    mockSession.set(mockSignedOut);
+    return new Promise<void>((resolve) => {
+      mockSettleSignOut = resolve;
+    });
+  },
   useSession: () =>
     jest.requireActual<typeof import('react')>('react').useSyncExternalStore(
       (listener) => {
@@ -46,9 +54,19 @@ jest.mock('../auth/client.ts', () => ({
 
 import RootLayout from '../app/_layout.tsx';
 import SettingsRoute from '../app/settings.tsx';
+import SigningOutRoute from '../app/signing-out.tsx';
+
+const openStreams = new Set<string>();
 
 function GameRoute() {
-  return <Text>Game {useLocalSearchParams<{ id: string }>().id}</Text>;
+  const { id } = useLocalSearchParams<{ id: string }>();
+  useEffect(() => {
+    openStreams.add(id);
+    return () => {
+      openStreams.delete(id);
+    };
+  }, [id]);
+  return <Text>Game {id}</Text>;
 }
 
 const stub = () => null;
@@ -58,33 +76,69 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-it('logs out to login and drops games opened from links', async () => {
+async function openSettingsOverGames() {
   await renderRouter({
     _layout: RootLayout,
     index: () => <Text>Dashboard</Text>,
     create: stub,
     history: stub,
     settings: SettingsRoute,
-    '(auth)/login': () => <Text>Log in</Text>,
+    'signing-out': SigningOutRoute,
+    '(auth)/login': () => <Text>Login form</Text>,
     '(auth)/signup': stub,
     'join/index': stub,
     'join/[code]': stub,
     'game/[id]': GameRoute,
     credits: stub,
+    dev: stub,
   });
   await act(async () => router.push('/game/one'));
   await act(async () => router.push('/game/two'));
   await act(async () => router.push('/game/three'));
   await act(async () => router.push('/settings'));
+}
+
+beforeEach(() => {
+  mockSession.value = mockSignedIn;
+  mockDeviceCleared = true;
+});
+
+it('drops open games at once and holds login until logout settles', async () => {
+  await openSettingsOverGames();
+  expect(openStreams.size).toBe(3);
 
   await fireEvent.press(screen.getByTestId('settings.logout'));
 
-  expect(screen.getByText('Log in')).toBeOnTheScreen();
-  expect(screen.queryByText(/^Game/)).toBeNull();
+  expect(screen.getByText('Logging out…')).toBeOnTheScreen();
+  expect(openStreams.size).toBe(0);
+  await act(async () => router.push('/login'));
+  expect(screen.queryByText('Login form')).toBeNull();
+
+  await act(async () => mockSettleSignOut());
+  expect(screen.getByText('Login form')).toBeOnTheScreen();
+
+  // Guests can still open a game link after logout.
+  await act(async () => router.push('/game/guest'));
+  expect(screen.getByText('Game guest')).toBeOnTheScreen();
+  await act(async () => router.back());
 
   await act(async () => mockSession.set(mockSignedIn));
   await act(async () => router.replace('/'));
-
   expect(screen.getByText('Dashboard')).toBeOnTheScreen();
   expect(router.canGoBack()).toBe(false);
+});
+
+it('offers a retry when the device still holds the login', async () => {
+  mockDeviceCleared = false;
+  await openSettingsOverGames();
+  await fireEvent.press(screen.getByTestId('settings.logout'));
+  await act(async () => mockSettleSignOut());
+
+  expect(screen.getByRole('alert')).toHaveTextContent(/try again/i);
+  expect(screen.queryByText('Login form')).toBeNull();
+
+  mockDeviceCleared = true;
+  await fireEvent.press(screen.getByTestId('auth.signing-out.retry'));
+  await act(async () => mockSettleSignOut());
+  expect(screen.getByText('Login form')).toBeOnTheScreen();
 });

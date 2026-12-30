@@ -48,6 +48,8 @@ jest.mock('../auth/client.ts', () => ({
   useSession: () => mockSession,
 }));
 
+jest.mock('../auth/logout.ts', () => ({ useLogoutStatus: () => 'idle' }));
+
 jest.mock('../theme/theme-provider.tsx', () => ({
   ThemeProvider: ({ children }: { children: ReactNode }) => children,
 }));
@@ -66,7 +68,7 @@ describe('RootLayout protected routing', () => {
   it('exposes auth and public join routes when unauthenticated', async () => {
     await render(<RootLayout />);
 
-    expect(mockProtectedGuards).toEqual([false, true, true]);
+    expect(mockProtectedGuards).toEqual([false, false, true, true]);
     expect(mockRenderedScreenNames).toEqual([
       '(auth)/login',
       '(auth)/signup',
@@ -74,6 +76,7 @@ describe('RootLayout protected routing', () => {
       'join/[code]',
       'game/[id]',
       'credits',
+      'dev',
     ]);
   });
 
@@ -85,7 +88,7 @@ describe('RootLayout protected routing', () => {
 
     await render(<RootLayout />);
 
-    expect(mockProtectedGuards).toEqual([true, false, true]);
+    expect(mockProtectedGuards).toEqual([false, true, false, true]);
     expect(mockRenderedScreenNames).toEqual([
       'index',
       'create',
@@ -95,6 +98,7 @@ describe('RootLayout protected routing', () => {
       'join/[code]',
       'game/[id]',
       'credits',
+      'dev',
     ]);
   });
 

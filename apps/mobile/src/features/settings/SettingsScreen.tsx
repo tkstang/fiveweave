@@ -1,8 +1,6 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
-import { authClient, signOut } from '../../auth/client.ts';
+import { logout } from '../../auth/logout.ts';
 import { Button } from '../../components/Button.tsx';
 import { Card } from '../../components/Card.tsx';
 import { InfoLinks } from '../../components/InfoLinks.tsx';
@@ -20,29 +18,6 @@ const THEME_OPTIONS: Array<{ mode: ThemeMode; label: string }> = [
 export function SettingsScreen() {
   const theme = useTheme();
   const colors = theme.colors;
-  const [logoutFailed, setLogoutFailed] = useState(false);
-
-  async function logout() {
-    setLogoutFailed(false);
-    try {
-      await signOut();
-    } catch {
-      // The session check below decides whether this device is signed out.
-    }
-
-    // The Expo client clears the session before sending the request, so a
-    // failed request still signs this device out and unmounts Settings.
-    if (authClient.$store.atoms.session?.get().data) {
-      setLogoutFailed(true);
-      return;
-    }
-
-    // Public game routes survive the auth guard. Drop them so the next login
-    // cannot return to them, and use an absolute path because a relative one
-    // resolves against the game that is now on top (/game/login).
-    if (router.canDismiss()) router.dismissAll();
-    router.replace('/login');
-  }
 
   return (
     <Screen
@@ -143,16 +118,8 @@ export function SettingsScreen() {
               Sign out on this device when you are finished playing.
             </Text>
           </View>
-          {logoutFailed ? (
-            <Text
-              accessibilityRole="alert"
-              style={[styles.body, { color: colors.danger }]}
-            >
-              Could not log out. Try again.
-            </Text>
-          ) : null}
           <Button
-            onPress={logout}
+            onPress={() => void logout()}
             testID={testId('settings', 'logout')}
             variant="destructive"
           >

@@ -11,10 +11,6 @@ import { ThemeProvider } from '../../theme/theme-provider.tsx';
 import { THEME_STORAGE_KEY } from '../../theme/use-theme.ts';
 import { SettingsScreen } from './SettingsScreen.tsx';
 
-var mockRouterReplace = jest.fn();
-var mockSignOut = jest.fn();
-var mockSessionData: object | null = null;
-
 jest.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,
   default: {
@@ -32,28 +28,11 @@ jest.mock('expo-constants', () => ({
   },
 }));
 
-jest.mock('expo-router', () => ({
-  router: {
-    canDismiss: () => false,
-    replace: (...args: unknown[]) => mockRouterReplace(...args),
-  },
-}));
-
-jest.mock('../../auth/client.ts', () => ({
-  authClient: {
-    $store: { atoms: { session: { get: () => ({ data: mockSessionData }) } } },
-  },
-  signOut: (...args: unknown[]) => mockSignOut(...args),
-}));
+jest.mock('../../auth/logout.ts', () => ({ logout: jest.fn() }));
 
 const asyncStorage = AsyncStorage as jest.Mocked<typeof AsyncStorage>;
 
 beforeEach(() => {
-  mockRouterReplace = jest.fn();
-  mockSignOut = jest.fn(async () => {
-    mockSessionData = null;
-  });
-  mockSessionData = { user: { id: 'player' } };
   asyncStorage.getItem.mockResolvedValue(null);
   asyncStorage.setItem.mockResolvedValue();
   jest.spyOn(Appearance, 'getColorScheme').mockReturnValue('light');
@@ -146,51 +125,5 @@ describe('SettingsScreen', () => {
       ),
     );
     expect(Appearance.setColorScheme).toHaveBeenCalledWith('unspecified');
-  });
-
-  it('signs out and returns to login', async () => {
-    const user = userEvent.setup();
-    const { getByTestId } = await render(
-      <ThemeProvider>
-        <SettingsScreen />
-      </ThemeProvider>,
-    );
-
-    await user.press(getByTestId('settings.logout'));
-
-    await waitFor(() => {
-      expect(mockSignOut).toHaveBeenCalledWith();
-    });
-    expect(mockRouterReplace).toHaveBeenCalledWith('/login');
-  });
-
-  it('returns to login when the request fails after the device is signed out', async () => {
-    mockSignOut.mockImplementationOnce(async () => {
-      mockSessionData = null;
-      throw new Error('Offline');
-    });
-    const { getByTestId } = await render(
-      <ThemeProvider>
-        <SettingsScreen />
-      </ThemeProvider>,
-    );
-
-    await userEvent.setup().press(getByTestId('settings.logout'));
-
-    expect(mockRouterReplace).toHaveBeenCalledWith('/login');
-  });
-
-  it('stays on Settings with an error when the device is still signed in', async () => {
-    mockSignOut.mockRejectedValueOnce(new Error('Storage unavailable'));
-    const { getByRole, getByTestId } = await render(
-      <ThemeProvider>
-        <SettingsScreen />
-      </ThemeProvider>,
-    );
-
-    await userEvent.setup().press(getByTestId('settings.logout'));
-
-    expect(getByRole('alert')).toHaveTextContent(/try again/i);
-    expect(mockRouterReplace).not.toHaveBeenCalled();
   });
 });

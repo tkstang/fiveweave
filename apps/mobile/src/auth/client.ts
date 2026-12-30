@@ -20,15 +20,34 @@ export const secureStoreSessionStorage = {
     SecureStore.setItemAsync(key, value),
 };
 
+// Signing out leaves `{}` behind, and a signed-out session check leaves `null`.
+function isEmptyAuthValue(value: string | null): boolean {
+  return !value || value === '{}' || value === 'null';
+}
+
 /**
  * Whether the Expo plugin has a session to restore. It restores asynchronously,
- * so `useSession()` starts out empty even for a signed-in user. Signing out
- * leaves `{}` behind, and a signed-out session check leaves `null`.
+ * so `useSession()` starts out empty even for a signed-in user.
  */
 export function hasCachedSession(): boolean {
   try {
-    const cached = SecureStore.getItem(SESSION_CACHE_KEY);
-    return Boolean(cached) && cached !== '{}' && cached !== 'null';
+    return !isEmptyAuthValue(SecureStore.getItem(SESSION_CACHE_KEY));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether logout will survive a restart. The Expo plugin logs and swallows
+ * SecureStore write errors, so an empty `useSession()` alone does not prove it.
+ */
+export async function isSignedOutOnDevice(): Promise<boolean> {
+  if (authClient.$store.atoms.session?.get().data) return false;
+  try {
+    const stored = await Promise.all(
+      AUTH_SECURE_STORE_KEYS.map((key) => SecureStore.getItemAsync(key)),
+    );
+    return stored.every(isEmptyAuthValue);
   } catch {
     return false;
   }
