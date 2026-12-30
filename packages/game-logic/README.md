@@ -34,6 +34,7 @@ Common exports:
 - `detectSequences`
 - `checkWin`
 - `BOARD_MAP`
+- `GAME_API_PATH`
 - `Card`, `Move`, `GameState`, `GameEvent`, `RuleViolation`, and related types
 
 ## Commands

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import process from 'node:process';
 
 import { expect, type BrowserContext, type Page } from '@playwright/test';
-import { type Card, type GameState } from '@sequence/game-logic';
+import { type Card, GAME_API_PATH, type GameState } from '@sequence/game-logic';
 
 import {
   createDb,
@@ -97,7 +97,7 @@ export async function trpcMutation<T>(
     'content-type': 'application/json',
   };
   if (cookie) headers.cookie = cookie;
-  const res = await fetch(`${apiUrl}/trpc/${path}`, {
+  const res = await fetch(`${apiUrl}${GAME_API_PATH}/${path}`, {
     method: 'POST',
     headers,
     body: JSON.stringify(input),

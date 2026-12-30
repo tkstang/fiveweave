@@ -1,4 +1,6 @@
 import type { AppRouter } from '@sequence/api';
+import { requireCurrentApi } from '@sequence/client-state';
+import { GAME_API_PATH } from '@sequence/game-logic';
 import {
   createTRPCClient,
   createWSClient,
@@ -37,7 +39,7 @@ const wsUrl = process.env.NEXT_PUBLIC_WS_URL ?? 'ws://localhost:3001';
  */
 function createWsLink() {
   const wsClient = createWSClient({
-    url: `${wsUrl}/trpc`,
+    url: `${wsUrl}${GAME_API_PATH}`,
     // Do not open a socket at app-shell load time. Auth pages construct the
     // shared tRPC client before a session cookie exists; an eager socket can
     // then carry no cookies into the later game subscription.
@@ -51,10 +53,12 @@ function createWsLink() {
 }
 
 const httpLink = httpBatchLink<AppRouter>({
-  url: `${httpUrl}/trpc`,
+  url: `${httpUrl}${GAME_API_PATH}`,
   // Carry the session / guest cookie on every query + mutation.
-  fetch(url, options) {
-    return fetch(url, { ...options, credentials: 'include' });
+  async fetch(url, options) {
+    return requireCurrentApi(
+      await fetch(url, { ...options, credentials: 'include' }),
+    );
   },
 });
 

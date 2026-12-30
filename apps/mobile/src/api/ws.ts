@@ -1,3 +1,4 @@
+import { GAME_API_PATH } from '@sequence/game-logic';
 import type { WebSocketClientOptions } from '@trpc/client';
 
 import {
@@ -182,7 +183,7 @@ export function createAuthedWebSocketClass(
 export const AuthedWebSocket = createAuthedWebSocketClass();
 
 function getWebSocketTRPCUrl(wsUrl: string) {
-  return `${wsUrl.replace(/\/+$/, '')}/trpc`;
+  return `${wsUrl.replace(/\/+$/, '')}${GAME_API_PATH}`;
 }
 
 export function createWebSocketClientOptions(

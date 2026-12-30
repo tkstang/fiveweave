@@ -1,3 +1,4 @@
+import { GAME_API_PATH } from '@sequence/game-logic';
 import { sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -78,7 +79,7 @@ describeIntegration('auth integration', () => {
   }
 
   async function callMe(cookie: string): Promise<number> {
-    const res = await fetch(`${baseUrl}/trpc/health.me`, {
+    const res = await fetch(`${baseUrl}${GAME_API_PATH}/health.me`, {
       headers: cookie ? { cookie } : {},
     });
     return res.status;
@@ -100,7 +101,7 @@ describeIntegration('auth integration', () => {
   });
 
   it('rejects the authed procedure without a session (UNAUTHORIZED)', async () => {
-    const res = await fetch(`${baseUrl}/trpc/health.me`);
+    const res = await fetch(`${baseUrl}${GAME_API_PATH}/health.me`);
     expect(res.status).toBe(401);
   });
 

@@ -14,6 +14,9 @@ package README's **Design Rules** are the canonical reference.
   non-deterministic operation so tests can control it.
 - Add public APIs via `src/index.ts`; other workspaces import the package
   surface, not deep module paths.
+- Changing the cards in `BOARD_MAP` needs a new `GAME_API_PATH` in the same release.
+  Old and new boards share position IDs, so the path is what keeps their clients
+  and servers apart. See `docs/api-reference.md` for the retired path.
 - New rule module → pure function(s) plus a co-located `*.test.ts`.
 
 ## References

@@ -101,7 +101,8 @@ After deploying, verify:
 1. The provider deployment metadata points at `tkstang/fiveweave` on `main` and
    the expected commit SHA.
 2. `GET /health` on the API returns `200` and `{"status":"ok"}`.
-3. A WebSocket connection can open to the API `/trpc` endpoint.
+3. A WebSocket connection can open to the API `/trpc-v2` endpoint, and
+   `GET /trpc/health.ping` returns `412` with the update notice.
 4. Signup/login sets a session cookie and `health.me` succeeds.
 5. Guest invite join sets the guest cookie.
 6. Local pass-and-play can create a game and render the board.

@@ -31,4 +31,6 @@ export {
   type RuleViolationCode,
 } from './violation-messages.ts';
 
+export { GAME_UPDATING_MESSAGE, requireCurrentApi } from './current-api.ts';
+
 export { cardCredits, trademarkNotice } from './credits.ts';

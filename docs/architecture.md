@@ -69,7 +69,8 @@ and guest-game registry metadata.
 The API is a Fastify server with:
 
 - Better Auth mounted at `/api/auth/*`
-- tRPC HTTP and WebSocket mounted at `/trpc`
+- tRPC HTTP and WebSocket mounted at `/trpc-v2`, with an update notice for older
+  clients at `/trpc` (see [API path and board version](api-reference.md#api-path-and-board-version))
 - `GET /health` for deployment health checks
 - credentialed CORS for the configured web origin
 - global rate-limit support enabled per route
