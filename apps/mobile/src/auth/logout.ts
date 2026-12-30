@@ -35,7 +35,7 @@ export function useLogoutStatus(): LogoutStatus {
  * Signs out and holds the app on the signing-out route until the request has
  * settled, because a late success clears the session again and would undo a new
  * login. A failed request still counts as logged out once the device's copy of
- * the session is gone.
+ * the session is gone and no earlier session refresh is running.
  */
 export async function logout(): Promise<void> {
   if (status === 'pending') return;

@@ -21,7 +21,7 @@ export default function SigningOutScreen() {
             accessibilityRole="alert"
             style={[styles.body, { color: colors.danger }]}
           >
-            Could not remove your login from this device. Try again.
+            Could not finish logging out. Try again.
           </Text>
           <Button
             onPress={() => void logout()}

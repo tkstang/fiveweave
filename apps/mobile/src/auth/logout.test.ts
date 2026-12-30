@@ -114,11 +114,20 @@ it('keeps login blocked if an earlier refresh outlasts a failed logout', async (
   await logout();
   expect(getLogoutStatus()).toBe('failed');
 
-  mockSession.isRefetching = false;
+  // A successful retry can itself trigger a new refresh.
   mockSession.data = { user: { id: 'player' } };
   mockSignOut.mockImplementationOnce(async () => clearDevice());
   await logout();
   expect(getLogoutStatus()).toBe('idle');
+});
+
+it('keeps login blocked when the live session survives storage cleanup', async () => {
+  mockSignOut.mockImplementationOnce(async () => {
+    clearDevice();
+    mockSession.data = { user: { id: 'player' } };
+  });
+  await logout();
+  expect(getLogoutStatus()).toBe('failed');
 });
 
 it('fails when secure storage cannot be read back', async () => {
