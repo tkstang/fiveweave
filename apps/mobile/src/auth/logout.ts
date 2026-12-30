@@ -35,7 +35,7 @@ export function useLogoutStatus(): LogoutStatus {
  * Signs out and holds the app on the signing-out route until the request has
  * settled, because a late success clears the session again and would undo a new
  * login. A failed request still counts as logged out once the device's copy of
- * the session is gone and no earlier session refresh is running.
+ * the session is gone.
  */
 export async function logout(): Promise<void> {
   if (status === 'pending') return;
@@ -47,15 +47,13 @@ export async function logout(): Promise<void> {
   const timeout = setTimeout(() => controller.abort(), SIGN_OUT_TIMEOUT_MS);
   // React Native and the DOM both declare AbortSignal, and Better Auth wants both.
   const signal = controller.signal as AbortSignal & RequestInit['signal'];
-  let requestSucceeded = false;
   try {
-    const result = await signOut({ fetchOptions: { signal } });
-    requestSucceeded = !result?.error;
+    await signOut({ fetchOptions: { signal } });
   } catch {
     // The device check below decides the outcome.
   }
 
-  const cleared = await isSignedOutOnDevice(requestSucceeded, signal);
   clearTimeout(timeout);
+  const cleared = await isSignedOutOnDevice();
   setStatus(cleared ? 'idle' : 'failed');
 }

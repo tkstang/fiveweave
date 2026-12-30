@@ -41,34 +41,12 @@ export function hasCachedSession(): boolean {
  * Whether logout will survive a restart. The Expo plugin logs and swallows
  * SecureStore write errors, so an empty `useSession()` alone does not prove it.
  */
-export async function isSignedOutOnDevice(
-  requestSucceeded: boolean,
-  signal: AbortSignal,
-): Promise<boolean> {
+export async function isSignedOutOnDevice(): Promise<boolean> {
   try {
-    const session = authClient.$store.atoms.session;
-    // Better Auth schedules cancellation after sign-out succeeds. The old
-    // refresh can still write to SecureStore and the live session meanwhile.
-    if (session?.get().isRefetching) {
-      if (!requestSucceeded || signal.aborted) return false;
-      await new Promise<void>((resolve) => {
-        const stop = session.listen(() => {
-          if (!session.get().isRefetching) finish();
-        });
-        function finish() {
-          stop();
-          signal.removeEventListener('abort', finish);
-          resolve();
-        }
-        signal.addEventListener('abort', finish);
-      });
-      if (signal.aborted) return false;
-    }
     const stored = await Promise.all(
       AUTH_SECURE_STORE_KEYS.map((key) => SecureStore.getItemAsync(key)),
     );
-    // A new refresh started during the reads uses the cleared credentials.
-    if (session?.get().data) return false;
+    if (authClient.$store.atoms.session?.get().data) return false;
     return stored.every(isEmptyAuthValue);
   } catch {
     return false;
@@ -79,15 +57,64 @@ export function getAuthBaseURL(env: ApiEnv = getApiEnv()) {
   return `${env.apiUrl.replace(/\/+$/, '')}${AUTH_BASE_PATH}`;
 }
 
+// Better Auth gives each refresh its own abort signal. Its delayed sign-out
+// notification can cancel a refresh after Expo has already begun saving it.
+// Invalidate old responses at sign-out and let started writes finish *before*
+// Expo clears storage. A new signed-out refresh never holds up logout.
+function guardSessionWrites(plugin: ReturnType<typeof expoClient>) {
+  let current = new WeakSet<object>();
+  let clearing = false;
+  const writes = new Set<Promise<void>>();
+  for (const transport of plugin.fetchPlugins) {
+    const { init, hooks } = transport;
+    const save = hooks.onSuccess;
+    transport.init = async (url, options) => {
+      const path = new URL(url, options?.baseURL).pathname;
+      if (path.endsWith('/get-session')) {
+        if (clearing) throw new Error('Logging out');
+        const signal = options?.signal ?? new AbortController().signal;
+        current.add(signal);
+        return init(url, { ...options, signal });
+      }
+      if (!path.endsWith('/sign-out')) return init(url, options);
+      clearing = true;
+      current = new WeakSet();
+      try {
+        await Promise.allSettled(writes);
+        return await init(url, options);
+      } finally {
+        clearing = false;
+      }
+    };
+    hooks.onSuccess = async (context) => {
+      const { url, signal } = context.request;
+      if (!new URL(url).pathname.endsWith('/get-session')) return save(context);
+      if (!current.has(signal) || signal.aborted)
+        throw new Error('Stale session refresh');
+      const write = save(context);
+      writes.add(write);
+      try {
+        await write;
+        if (!current.has(signal)) throw new Error('Stale session refresh');
+      } finally {
+        writes.delete(write);
+      }
+    };
+  }
+  return plugin;
+}
+
 export function createAuthClientConfig(env: ApiEnv = getApiEnv()) {
   return {
     baseURL: getAuthBaseURL(env),
     plugins: [
-      expoClient({
-        scheme: 'sequence',
-        storage: secureStoreSessionStorage,
-        storagePrefix: AUTH_STORAGE_PREFIX,
-      }),
+      guardSessionWrites(
+        expoClient({
+          scheme: 'sequence',
+          storage: secureStoreSessionStorage,
+          storagePrefix: AUTH_STORAGE_PREFIX,
+        }),
+      ),
     ],
   };
 }
