@@ -21,7 +21,7 @@ convention, and code rules, see [`../CONTRIBUTING.md`](../CONTRIBUTING.md).
 ### Getting started
 
 - [`development.md`](development.md) — local setup, running web/mobile apps, test gates, database workflow, the `/dev` playground, and UI iteration.
-- [`styling.md`](styling.md) — shared design tokens, the web StyleX build pipeline, light/dark themes, and conventions.
+- [`styling.md`](styling.md) — shared design tokens, card artwork, the web StyleX build pipeline, themes and conventions.
 - [`configuration.md`](configuration.md) — canonical environment-variable reference for API, web, mobile, and deploy.
 - [`testing.md`](testing.md) — test layers (unit, integration, mobile Jest, e2e) and the test-database workflow.
 - [`contributing.md`](contributing.md) — documentation authoring conventions, information architecture, metadata, Contents maps, and the docs check.

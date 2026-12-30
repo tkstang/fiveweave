@@ -16,12 +16,10 @@ function goBack() {
 export function InfoScreen({
   screen,
   title,
-  onBack = goBack,
   children,
 }: {
   screen: 'credits';
   title: string;
-  onBack?: () => void;
   children: ReactNode;
 }) {
   const { colors } = useTheme();
@@ -31,7 +29,7 @@ export function InfoScreen({
         <View style={styles.header}>
           <Button
             variant="secondary"
-            onPress={onBack}
+            onPress={goBack}
             testID={testId(screen, 'back')}
           >
             Back

@@ -24,10 +24,7 @@ export default function CreditsPage() {
         <h1 {...stylex.props(styles.title)}>Credits</h1>
         <section {...stylex.props(styles.section)}>
           <div {...stylex.props(styles.intro)}>
-            <div>
-              <h2 {...stylex.props(styles.heading)}>{cardCredits.title}</h2>
-              <p>{cardCredits.copyright}</p>
-            </div>
+            <h2 {...stylex.props(styles.heading)}>{cardCredits.title}</h2>
             <div aria-hidden="true" {...stylex.props(styles.cards)}>
               <Image
                 width={46}
@@ -47,25 +44,13 @@ export default function CreditsPage() {
               />
             </div>
           </div>
-          <p>{cardCredits.license}</p>
-          <p>{cardCredits.changes}</p>
-          <p {...stylex.props(styles.attribution)}>{cardCredits.attribution}</p>
+          <p>{cardCredits.description}</p>
+          <p>{cardCredits.method}</p>
           <a
             href="https://github.com/tkstang/fiveweave/tree/main/apps/web/public/cards"
             {...stylex.props(styles.link)}
           >
             {cardCredits.source}
-          </a>
-        </section>
-        <section {...stylex.props(styles.section)}>
-          <h2 {...stylex.props(styles.heading)}>License texts</h2>
-          {/* oxlint-disable-next-line next/no-html-link-for-pages -- Plain text file, outside the Next router. */}
-          <a href="/cards/lgpl-3.0.txt" {...stylex.props(styles.link)}>
-            {cardCredits.lgpl}
-          </a>
-          {/* oxlint-disable-next-line next/no-html-link-for-pages -- Plain text file, outside the Next router. */}
-          <a href="/cards/gpl-3.0.txt" {...stylex.props(styles.link)}>
-            {cardCredits.gpl}
           </a>
         </section>
         <p {...stylex.props(styles.notice)}>{trademarkNotice}</p>
@@ -126,11 +111,6 @@ const styles = stylex.create({
     textDecorationLine: 'underline',
     textUnderlineOffset: '3px',
     outlineOffset: '4px',
-  },
-  attribution: {
-    whiteSpace: 'pre-line',
-    overflowWrap: 'anywhere',
-    fontSize: fontSize.sm,
   },
   notice: { color: color.text, fontSize: fontSize.sm },
 });

@@ -20,7 +20,7 @@ drawing for the iPhone icon too.
 | Route          | Purpose                                              |
 | -------------- | ---------------------------------------------------- |
 | `/`            | Public entry                                         |
-| `/credits`     | Public card credits, source files and licenses       |
+| `/credits`     | Public card credits and source files                 |
 | `/signup`      | Email/password signup                                |
 | `/login`       | Email/password login                                 |
 | `/dashboard`   | Saved and active games                               |

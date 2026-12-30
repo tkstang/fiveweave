@@ -104,6 +104,25 @@ Replacing the Babel pipeline with the SWC-based `@stylexswc` compiler (which wou
 let `apps/web` restore `"type": "module"` and drop the `rootDir` workaround) is a
 scoped spike, tracked as backlog `BL-260622-spike-stylex-swc-plugin`.
 
+## Card artwork
+
+`scripts/generate-cards.mjs` draws the Clubhouse Classic deck: 52 faces and two
+backs, with no fonts or outside artwork. It writes the same SVG files to
+`apps/web/public/cards/` and `apps/mobile/src/assets/cards/`. To change a card,
+edit the script and run:
+
+```bash
+node scripts/generate-cards.mjs
+```
+
+The jacks differ on purpose. Clubs and diamonds show two eyes, because those
+jacks are wild. Hearts and spades show one eye, because those jacks remove a
+chip. Large ranks and suits on the board are text styled by each app, not part
+of these files.
+
+A web test runs the script with `--check` and fails when a card in either folder
+no longer matches it.
+
 ## Tests
 
 StyleX's runtime helpers throw on uncompiled `defineVars` under jsdom, so the web

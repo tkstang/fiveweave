@@ -227,7 +227,6 @@ CardFace.displayName = 'CardFace';
 const styles = StyleSheet.create({
   root: {
     alignItems: 'center',
-    backgroundColor: '#ffffff',
     justifyContent: 'center',
     overflow: 'hidden',
   },
