@@ -302,7 +302,7 @@ function ActiveGameView({
         : choiceForMySeat
           ? 'Choose a line of five.'
           : pendingChoice
-            ? `Waiting for seat ${pendingChoice.seat} to choose a line.`
+            ? `Waiting for seat ${pendingChoice.seat + 1} to choose a line.`
             : (deadCardControls.feedback?.message ??
               moveSubmit.feedback?.message ??
               (myTurn

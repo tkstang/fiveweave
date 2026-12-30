@@ -79,7 +79,7 @@ describe('SequenceChoiceSheet', () => {
     );
 
     expect(getByText('2KC - 2QC - 2JC - 2TC - 29C')).toBeTruthy();
-    expect(getByText('1 more line to choose after this')).toBeTruthy();
+    expect(getByText('1 other possible line')).toBeTruthy();
     expect(onHighlightedCellsChange).toHaveBeenLastCalledWith([
       '2KC',
       '2QC',
@@ -107,7 +107,7 @@ describe('SequenceChoiceSheet', () => {
     );
 
     expect(queryByTestId('sequenceChoice.sheet')).toBeNull();
-    expect(getByText('Waiting for seat 1 to choose a line.')).toBeTruthy();
+    expect(getByText('Waiting for seat 2 to choose a line.')).toBeTruthy();
     expect(onHighlightedCellsChange).toHaveBeenLastCalledWith([]);
   });
 

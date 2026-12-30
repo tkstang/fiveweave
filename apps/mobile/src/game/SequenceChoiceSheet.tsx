@@ -93,7 +93,7 @@ export function SequenceChoiceSheet({
         testID={testId('sequenceChoice', 'frozen')}
       >
         <Text style={[styles.frozenText, { color: colors.text }]}>
-          Waiting for seat {pendingChoice.seat} to choose a line.
+          Waiting for seat {pendingChoice.seat + 1} to choose a line.
         </Text>
       </View>
     );
@@ -159,8 +159,8 @@ export function SequenceChoiceSheet({
 
       {additionalRunCount > 0 ? (
         <Text style={[styles.body, { color: colors.textMuted }]}>
-          {additionalRunCount} more line
-          {additionalRunCount === 1 ? '' : 's'} to choose after this
+          {additionalRunCount} other possible line
+          {additionalRunCount === 1 ? '' : 's'}
         </Text>
       ) : null}
 

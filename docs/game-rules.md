@@ -122,11 +122,11 @@ A few concepts exist only in the digital game:
 - **Input mode.** Games run in `tap` mode (the default, with automatic dead-card
   swaps) or `drag` mode (hard mode, where you manage dead cards manually).
 
-- **Choosing your line of five.** If a placement creates a straight run *longer
-  than five*, the engine freezes your turn and asks you to pick exactly five
-  contiguous cells (including the cell you just covered) to lock as the line.
-  The turn does not advance until you resolve this choice. If a single placement
-  produces more than one such run, you resolve them one at a time.
+- **Choosing your line of five.** If your move creates a run longer than five
+  with a legal line, your turn pauses. Choose five consecutive spaces that
+  include the chip you just placed and reuse at most one locked space. If you
+  make several long runs, you choose one at a time. The game skips runs with
+  no legal line left and stops as soon as your team wins.
 
 - **Natural-card-over-jack consumption.** In drag mode the engine infers which
   card you spent: it prefers the natural matching card for the cell, and only
