@@ -99,8 +99,9 @@ Use `screen.element[.qualifier]`.
   web-only code into the mobile runtime.
 - Keep Expo MCP, Argent, simulator utilities, and any `/dev` routes
   development-only. They should not be runtime imports or shipped surfaces.
-- The active board is sized once per mounted game view, from the scroll viewport
-  minus the content above it and `HAND_HEIGHT`. Extra rows above the board push
+- Measure the offset above the active board once per mounted game view. Board
+  height uses the current scroll viewport minus that offset, top padding and
+  `HAND_HEIGHT`. Extra rows above the board push
   the hand off a 390-point iPhone, so keep turn state in the player bar and
   short notices in the compact header. The page must still scroll when the
   minimum board does not fit.

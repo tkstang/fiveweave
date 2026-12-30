@@ -37,18 +37,12 @@ describe('CreateForm', () => {
     });
   });
 
-  it('passes taps through the inner scroll view while entering an opponent name', async () => {
+  it('configures the form scroll view for keyboard insets and handled taps', async () => {
     const { getByTestId } = await render(
       <CreateForm isSubmitting={false} onCreate={jest.fn()} />,
     );
     expect(getByTestId('create.scroll').props.keyboardShouldPersistTaps).toBe(
       'handled',
-    );
-  });
-
-  it('reserves scroll space above the iOS keyboard for the name and submit button', async () => {
-    const { getByTestId } = await render(
-      <CreateForm isSubmitting={false} onCreate={jest.fn()} />,
     );
     expect(
       getByTestId('create.scroll').props.automaticallyAdjustKeyboardInsets,

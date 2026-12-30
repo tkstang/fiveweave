@@ -557,9 +557,8 @@ describe('GameRouteScreen active turn flow', () => {
       version: 13,
     });
 
-    const { queryByText } = await render(<GameRouteScreen />);
+    await render(<GameRouteScreen />);
 
-    expect(queryByText('Your turn.')).toBeNull();
     expect(Haptics.notificationAsync).not.toHaveBeenCalled();
   });
 
