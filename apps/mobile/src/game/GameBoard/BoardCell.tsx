@@ -89,6 +89,9 @@ function BoardCellImpl({
               styles.face,
               {
                 width: quarterTurn && !chip ? cellHeight - 2 : cellWidth - 2,
+                // iOS lays out text before rotating it. Give the two lines
+                // their full height inside the narrow strip above a chip.
+                height: chip && quarterTurn ? 2 * (faceSize + 1) : undefined,
                 transform: [{ rotate: `${-faceRotation}deg` }],
                 fontSize: faceSize,
                 lineHeight: faceSize + 1,
