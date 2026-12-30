@@ -1,3 +1,5 @@
+export { boardFace } from './board-face.ts';
+
 export {
   applyGameEvent,
   applyStreamItem,

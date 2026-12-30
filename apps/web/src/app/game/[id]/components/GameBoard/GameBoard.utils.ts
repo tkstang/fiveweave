@@ -1,4 +1,4 @@
-import type { SnapshotBoardCell } from '@sequence/client-state';
+import { boardFace, type SnapshotBoardCell } from '@sequence/client-state';
 import {
   BOARD_MAP,
   isCorner,
@@ -18,6 +18,7 @@ export interface BoardCellView {
   col: number;
   isCorner: boolean;
   cardCode: string | null;
+  face: ReturnType<typeof boardFace> | null;
   assetPath: string | null;
   chip?: SnapshotBoardCell['chip'];
   lockedBy?: number;
@@ -76,6 +77,7 @@ export function buildBoardCells({
         col,
         isCorner: isCorner(position),
         cardCode,
+        face: parsed.kind === 'card' ? boardFace(parsed) : null,
         assetPath: cardCode ? cardAssetPath(cardCode) : null,
         chip: cell?.chip,
         lockedBy: cell?.lockedBy,

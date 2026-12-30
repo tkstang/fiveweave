@@ -1,3 +1,4 @@
+import { palette } from '@sequence/design-tokens';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -47,6 +48,7 @@ export function Badge({
               : variant === 'teamGreen'
                 ? colors.teamGreen
                 : colors.teamRed;
+  // Light mode's cream is too faint on team green, so green keeps dark ink.
   const labelColor =
     variant === 'saved'
       ? colors.savedFg
@@ -54,7 +56,11 @@ export function Badge({
         ? colors.frozenFg
         : variant === 'neutral'
           ? colors.text
-          : colors.accentText;
+          : variant === 'teamRed'
+            ? colors.dangerText
+            : variant === 'teamGreen'
+              ? palette.dark.accentText
+              : colors.accentText;
 
   return (
     <View

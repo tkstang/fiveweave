@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { useState } from 'react';
 
+import { CardFan } from '@/components/card-fan.tsx';
 import { signIn } from '@/lib/auth-client.ts';
 import { color, fontSize, space } from '@/styles/tokens.stylex.ts';
 
@@ -17,13 +18,15 @@ const styles = stylex.create({
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: space.xxl,
-    padding: space.xxxl,
-    backgroundColor: color.bg,
+    paddingInline: space.lg,
+    paddingBlock: space.xxl,
+    backgroundColor: color.feltDark,
+    backgroundImage: `radial-gradient(ellipse at 50% 30%, ${color.felt}, ${color.feltDark} 76%)`,
+    color: color.textOnDark,
   },
   loading: {
     fontSize: fontSize.sm,
-    color: color.textMuted,
+    color: color.textOnDark,
   },
 });
 
@@ -68,6 +71,7 @@ function LoginPageInner() {
 
   return (
     <main {...stylex.props(styles.main)}>
+      <CardFan size="compact" />
       <AuthForm
         mode="login"
         submitError={submitError}

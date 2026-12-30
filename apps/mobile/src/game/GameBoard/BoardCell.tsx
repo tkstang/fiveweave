@@ -1,3 +1,5 @@
+import { boardFace } from '@sequence/client-state';
+import { palette } from '@sequence/design-tokens';
 import type { Position, Rank, Suit, Team } from '@sequence/game-logic';
 import { isCorner, parseBoardCell } from '@sequence/game-logic';
 import { memo } from 'react';
@@ -13,6 +15,8 @@ export interface BoardCellProps {
   cellWidth: number;
   chip?: Team;
   disabled?: boolean;
+  largeFace?: boolean;
+  faceRotation?: number;
   lockedBy?: number;
   onPress?: (position: Position) => void;
   onRender?: (position: Position) => void;
@@ -26,6 +30,8 @@ function BoardCellImpl({
   cellWidth,
   chip,
   disabled = false,
+  largeFace,
+  faceRotation = 0,
   lockedBy,
   onPress,
   onRender,
@@ -36,6 +42,14 @@ function BoardCellImpl({
   onRender?.(position);
 
   const corner = isCorner(position);
+  const face =
+    largeFace && !corner ? boardFace(cardForPosition(position)) : null;
+  const quarterTurn = faceRotation % 180 !== 0;
+  // The small index above a chip has the opposite aspect ratio to a free cell.
+  const stacked = chip ? quarterTurn : !quarterTurn;
+  const faceSize = Math.floor(
+    chip ? cellWidth * 0.3 : Math.min(cellWidth * 0.59, (cellHeight - 4) / 2.2),
+  );
   const cellTestId = testId('board', 'cell', position);
   const interactive = onPress !== undefined;
 
@@ -55,6 +69,7 @@ function BoardCellImpl({
           width: cellWidth,
         },
         corner ? styles.corner : null,
+        face ? styles.paper : null,
       ]}
       testID={cellTestId}
     >
@@ -62,6 +77,29 @@ function BoardCellImpl({
         <Text style={styles.wildMark} testID={`${cellTestId}.wild`}>
           W
         </Text>
+      ) : face ? (
+        <View
+          pointerEvents="none"
+          style={chip ? [styles.index, { height: faceSize + 2 }] : null}
+        >
+          <Text
+            accessible={false}
+            allowFontScaling={false}
+            style={[
+              styles.face,
+              {
+                width: quarterTurn && !chip ? cellHeight - 2 : cellWidth - 2,
+                transform: [{ rotate: `${-faceRotation}deg` }],
+                fontSize: faceSize,
+                lineHeight: faceSize + 1,
+                color: face.red
+                  ? palette.light.boardRed
+                  : palette.light.boardInk,
+              },
+            ]}
+            testID={`${cellTestId}.symbols`}
+          >{`${face.rank}${stacked ? '\n' : ''}${face.suit}`}</Text>
+        </View>
       ) : (
         <CardFace
           card={cardForPosition(position)}
@@ -75,6 +113,7 @@ function BoardCellImpl({
           accessibilityLabel={`team ${chip} chip`}
           style={[
             styles.chip,
+            face ? styles.centeredChip : null,
             {
               backgroundColor: teamColor,
               borderColor: lockedBy === undefined ? '#ffffff' : '#111827',
@@ -92,7 +131,10 @@ function BoardCellImpl({
       {spotlight === 'target' ? (
         <View
           pointerEvents="none"
-          style={styles.spotlightTarget}
+          style={[
+            styles.spotlightTarget,
+            face || corner ? styles.inkTarget : null,
+          ]}
           testID={`${cellTestId}.spotlight.target`}
         />
       ) : null}
@@ -123,6 +165,8 @@ export const BoardCell = memo(
     previous.cellWidth === next.cellWidth &&
     previous.chip === next.chip &&
     previous.disabled === next.disabled &&
+    previous.largeFace === next.largeFace &&
+    previous.faceRotation === next.faceRotation &&
     previous.lockedBy === next.lockedBy &&
     previous.onPress === next.onPress &&
     previous.onRender === next.onRender &&
@@ -141,11 +185,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
+  face: { fontWeight: '700', textAlign: 'center' },
+  index: {
+    position: 'absolute',
+    top: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  inkTarget: { borderWidth: 3, borderColor: palette.light.boardInk },
+  paper: {
+    backgroundColor: palette.light.boardPaper,
+    borderWidth: 1,
+    borderColor: palette.light.boardFelt,
+  },
   corner: {
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    backgroundColor: palette.light.boardGold,
   },
   wildMark: {
-    color: '#f8fafc',
+    color: palette.light.boardInk,
     fontSize: 12,
     fontWeight: '900',
     lineHeight: 14,
@@ -160,6 +217,14 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 3,
     width: 16,
+  },
+  centeredChip: {
+    position: 'relative',
+    bottom: 0,
+    right: 0,
+    width: '56%',
+    height: 'auto',
+    aspectRatio: 1,
   },
   lockedChip: {
     borderWidth: 2,

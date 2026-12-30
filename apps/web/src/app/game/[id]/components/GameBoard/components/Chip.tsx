@@ -25,7 +25,7 @@ const styles = stylex.create({
     borderStyle: 'solid',
   },
   tint: (background: string) => ({ backgroundColor: background }),
-  ringWinning: { borderColor: color.highlight },
+  ringWinning: { borderColor: color.boardGold },
   ringLocked: { borderColor: 'rgba(255,255,255,0.8)' },
   ringNeutral: { borderColor: color.border },
   lockDot: {

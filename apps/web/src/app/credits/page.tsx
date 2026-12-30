@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { AppHeader } from '@/components/app-header.tsx';
 import {
   color,
+  fontFamily,
   fontSize,
   fontWeight,
   lineHeight,
@@ -88,8 +89,10 @@ const styles = stylex.create({
     lineHeight: lineHeight.normal,
   },
   title: {
+    fontFamily: fontFamily.display,
     fontSize: fontSize.xxl,
-    fontWeight: fontWeight.black,
+    fontWeight: fontWeight.regular,
+    letterSpacing: '-0.02em',
     lineHeight: lineHeight.tight,
   },
   section: {
@@ -118,7 +121,7 @@ const styles = stylex.create({
   heart: { marginInlineStart: '-20px', transform: 'rotate(10deg)' },
   link: {
     alignSelf: 'flex-start',
-    color: color.accentHover,
+    color: color.accent,
     fontWeight: fontWeight.semibold,
     textDecorationLine: 'underline',
     textUnderlineOffset: '3px',

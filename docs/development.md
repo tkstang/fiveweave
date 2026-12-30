@@ -233,9 +233,10 @@ what keeps the playground out of the production payload (a layout-only guard
 still serializes the page into the 404 response). Keep the guard at the page
 level when adding `/dev` routes. Verify with `next start` + a `curl` of `/dev*`.
 
-The board currently renders full playing-card SVG assets from
-`apps/web/public/cards` with `object-fit: contain`. A symbolic/physical-board
-rendering exploration is tracked separately as backlog item `bl-821f`.
+The board defaults to full SVGs from `apps/web/public/cards` with
+`object-fit: contain`. Check both options in the Board faces menu beside
+Rotate. The large ranks and suits use the same cells and chip overlays.
+The browser stores the choice under `sequence-board-faces`.
 
 When making visual changes:
 

@@ -20,7 +20,7 @@ const styles = stylex.create({
   },
 });
 
-/** Cream/white surface container used across dashboard, history, join. */
+/** Ivory surface container used across dashboard, history, join. */
 export function Card({ className = '', children, ...rest }: CardProps) {
   const props = stylex.props(styles.base);
   return (

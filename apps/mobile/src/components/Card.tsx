@@ -39,7 +39,7 @@ export function Card({
       : variant === 'sunken'
         ? colors.surfaceSunken
         : variant === 'accent'
-          ? colors.felt
+          ? colors.accent
           : colors.surface;
   const border = variant === 'accent' ? colors.accent : colors.border;
 
@@ -52,14 +52,17 @@ export function Card({
       ]}
       testID={testID}
     >
-      {renderContent(children, colors.text)}
+      {renderContent(
+        children,
+        variant === 'accent' ? colors.accentText : colors.text,
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: {
-    borderRadius: nativeRadius.md,
+    borderRadius: nativeRadius.lg,
     borderStyle: 'solid',
     borderWidth: 1,
     padding: nativeSpace.lg,

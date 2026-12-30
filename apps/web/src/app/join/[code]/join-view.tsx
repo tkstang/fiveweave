@@ -9,6 +9,7 @@ import { Button } from '@/components/button.tsx';
 import { Card } from '@/components/card.tsx';
 import {
   color,
+  fontFamily,
   fontSize,
   fontWeight,
   lineHeight,
@@ -27,8 +28,10 @@ const styles = stylex.create({
     padding: space.lg,
   },
   heading: {
-    fontSize: fontSize.xl,
-    fontWeight: fontWeight.bold,
+    fontFamily: fontFamily.display,
+    fontSize: fontSize.xxl,
+    fontWeight: fontWeight.regular,
+    letterSpacing: '-0.02em',
     lineHeight: lineHeight.tight,
     color: color.text,
     margin: 0,
@@ -109,9 +112,10 @@ const styles = stylex.create({
     borderRadius: radius.md,
     borderWidth: '1px',
     borderStyle: 'solid',
-    borderColor: { default: color.border, ':focus': color.focusRing },
+    borderColor: { default: color.borderStrong, ':focus': color.focusRing },
     backgroundColor: color.surface,
     color: color.text,
+    minHeight: '44px',
     paddingBlock: space.sm,
     paddingInline: space.md,
     fontFamily: 'inherit',
@@ -136,7 +140,7 @@ const styles = stylex.create({
   },
   loginLink: {
     fontWeight: fontWeight.semibold,
-    color: { default: color.teamBlue, ':hover': color.accentHover },
+    color: color.accent,
     textDecorationLine: { default: 'none', ':hover': 'underline' },
   },
   error: {

@@ -439,7 +439,7 @@ function ActiveGameView({
               color:
                 (deadCardControls.feedback ?? moveSubmit.feedback)?.tone ===
                 'error'
-                  ? colors.danger
+                  ? colors.frozenFg
                   : colors.text,
             },
           ]}

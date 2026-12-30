@@ -35,8 +35,8 @@ const styles = stylex.create({
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    width: '24px',
-    height: '24px',
+    width: '28px',
+    height: '28px',
     borderWidth: 0,
     borderRadius: radius.pill,
     fontSize: fontSize.xs,
@@ -52,16 +52,16 @@ const styles = stylex.create({
     transitionDuration: '120ms',
     outlineStyle: { default: 'none', ':focus-visible': 'solid' },
     outlineWidth: { default: '0', ':focus-visible': '2px' },
-    outlineColor: '#ffffff',
+    outlineColor: color.textOnDark,
     outlineOffset: '1px',
   },
   active: {
-    backgroundColor: '#ffffff',
-    color: color.slate,
+    backgroundColor: color.gold,
+    color: color.feltDark,
   },
 });
 
-/** Segmented light / system / dark control for the app header (slate chrome). */
+/** Segmented light / system / dark control for the felt app header. */
 export function ThemeToggle() {
   const { mode, setMode } = useTheme();
   return (

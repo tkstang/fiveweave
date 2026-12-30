@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { signUp } from '../../auth/client.ts';
 import { Button } from '../../components/Button.tsx';
 import { Card } from '../../components/Card.tsx';
+import { CardFan } from '../../components/CardFan.tsx';
 import { Screen } from '../../components/Screen.tsx';
 import { TextField } from '../../components/TextField.tsx';
 import { testId } from '../../test/test-ids.ts';
@@ -75,6 +76,7 @@ export default function SignupScreen() {
     <Screen
       header={
         <Screen.Header
+          actions={<CardFan variant="pair" />}
           eyebrow="Account"
           title="Create account"
           testID="auth.signup.header"

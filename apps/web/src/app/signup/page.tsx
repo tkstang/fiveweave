@@ -4,6 +4,7 @@ import * as stylex from '@stylexjs/stylex';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
+import { CardFan } from '@/components/card-fan.tsx';
 import { signUp } from '@/lib/auth-client.ts';
 import { color, space } from '@/styles/tokens.stylex.ts';
 
@@ -20,10 +21,11 @@ const styles = stylex.create({
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: space.xxl,
-    padding: space.xxxl,
-    backgroundColor: color.bg,
-    color: color.text,
+    paddingInline: space.lg,
+    paddingBlock: space.xxl,
+    backgroundColor: color.feltDark,
+    backgroundImage: `radial-gradient(ellipse at 50% 30%, ${color.felt}, ${color.feltDark} 76%)`,
+    color: color.textOnDark,
   },
 });
 
@@ -34,6 +36,7 @@ export default function SignupPage() {
 
   return (
     <main {...stylex.props(styles.main)}>
+      <CardFan size="compact" />
       <AuthForm
         mode="signup"
         submitError={submitError}

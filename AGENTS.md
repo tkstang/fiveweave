@@ -74,8 +74,9 @@ TestFlight in the final operator phase. Canonical commands live in
   generated token values in `apps/web/src/styles`.
 - Treat `packages/api` as the authority for auth, persistence, move validation,
   version guards, redaction, timers, and realtime subscriptions.
-- The current board uses full card SVGs with contained image rendering. The
-  symbolic/physical-board direction is backlog work, not current behavior.
+- Boards default to contained full card SVGs. Large ranks and suits are a
+  device-local display choice. Keep both views on the same game positions and
+  leave hand cards, interaction targets and accessible cell labels intact.
 - The web UI is styled with StyleX (not Tailwind); generated StyleX token/theme
   files live in `apps/web/src/styles/` and are sourced from
   `@sequence/design-tokens`. See `docs/styling.md`.

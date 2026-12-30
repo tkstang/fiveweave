@@ -40,31 +40,16 @@ const TEAM_META: Record<TeamId, { name: string }> = {
 const teamStyles = stylex.create({
   1: {
     borderColor: color.teamBlue,
-    backgroundColor: {
-      default: '#e3ecf7',
-      '@media (prefers-color-scheme: dark)': 'rgba(91,143,196,0.14)',
-    },
+    backgroundColor: `color-mix(in srgb, ${color.teamBlue} 14%, ${color.surface})`,
   },
   2: {
     borderColor: color.teamGreen,
-    backgroundColor: {
-      default: '#e2f3e8',
-      '@media (prefers-color-scheme: dark)': 'rgba(59,185,110,0.14)',
-    },
+    backgroundColor: `color-mix(in srgb, ${color.teamGreen} 14%, ${color.surface})`,
   },
   3: {
     borderColor: color.teamRed,
-    backgroundColor: {
-      default: '#f9e4e2',
-      '@media (prefers-color-scheme: dark)': 'rgba(215,90,81,0.14)',
-    },
+    backgroundColor: `color-mix(in srgb, ${color.teamRed} 14%, ${color.surface})`,
   },
-});
-
-const teamTextStyles = stylex.create({
-  1: { color: color.teamBlue },
-  2: { color: color.teamGreen },
-  3: { color: color.teamRed },
 });
 
 const teamDotStyles = stylex.create({
@@ -95,7 +80,7 @@ const styles = stylex.create({
     fontWeight: fontWeight.bold,
     letterSpacing: '0.18em',
     textTransform: 'uppercase',
-    color: 'rgba(255,255,255,0.5)',
+    color: 'rgba(255,255,255,0.6)',
   },
   code: {
     marginBlockStart: space.xs,
@@ -153,6 +138,7 @@ const styles = stylex.create({
     fontWeight: fontWeight.black,
     letterSpacing: '0.05em',
     textTransform: 'uppercase',
+    color: color.text,
   },
   dot: {
     height: '10px',
@@ -228,7 +214,7 @@ const styles = stylex.create({
     paddingInline: space.xs,
     fontSize: fontSize.xs,
     fontWeight: fontWeight.bold,
-    color: color.teamRed,
+    color: color.danger,
     backgroundColor: { default: 'transparent', ':hover': color.hoverWash },
     cursor: 'pointer',
     transitionProperty: 'background-color',
@@ -447,7 +433,7 @@ export function LobbyTeams({
               key={team}
               {...stylex.props(styles.teamBand, teamStyles[team])}
             >
-              <div {...stylex.props(styles.teamHeading, teamTextStyles[team])}>
+              <div {...stylex.props(styles.teamHeading)}>
                 <span
                   {...stylex.props(styles.dot, teamDotStyles[team])}
                   aria-hidden

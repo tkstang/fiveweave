@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { signOut } from '../../auth/client.ts';
 import { Button } from '../../components/Button.tsx';
@@ -88,6 +88,32 @@ export function SettingsScreen() {
         </View>
       </Card>
 
+      <Card testID={testId('settings', 'board')}>
+        <View style={styles.cardStack}>
+          <View style={styles.faceRow}>
+            <Text
+              style={[
+                styles.sectionTitle,
+                styles.faceLabel,
+                { color: colors.text },
+              ]}
+            >
+              Large ranks and suits
+            </Text>
+            <Switch
+              accessibilityLabel="Large ranks and suits"
+              value={theme.largeBoardFaces}
+              onValueChange={theme.setLargeBoardFaces}
+              testID={testId('settings', 'board', 'large')}
+            />
+          </View>
+          <Text style={[styles.body, { color: colors.textMuted }]}>
+            Show just the rank and suit on the board. Your hand always shows
+            full cards.
+          </Text>
+        </View>
+      </Card>
+
       <Card testID={testId('settings', 'account')}>
         <View style={styles.cardStack}>
           <View style={styles.copyStack}>
@@ -120,6 +146,8 @@ export function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  faceRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  faceLabel: { flex: 1 },
   body: {
     fontSize: 15,
     lineHeight: 21,
