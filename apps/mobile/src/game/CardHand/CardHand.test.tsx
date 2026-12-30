@@ -2,6 +2,7 @@ import type { SnapshotBoardCell } from '@sequence/client-state';
 import type { Card, Position } from '@sequence/game-logic';
 import {
   cleanup,
+  fireEvent,
   render,
   userEvent,
   waitFor,
@@ -61,6 +62,74 @@ describe('CardHand', () => {
       bottom: 0,
       position: 'absolute',
     });
+  });
+
+  it('fits all seven card buttons inside the measured phone fan', async () => {
+    const cards = [...hand, ...hand, hand[0]];
+    const { getByTestId, getAllByRole } = await render(
+      <CardHand board={{}} hand={cards} mode="tap" />,
+    );
+    const width = 346; // 390 pt phone minus screen and dock padding
+    await fireEvent(getByTestId('hand.fan'), 'layout', {
+      nativeEvent: { layout: { width } },
+    });
+
+    const buttons = getAllByRole('button');
+    expect(buttons).toHaveLength(7);
+    const totalWidth = buttons.reduce((sum, button) => {
+      const { marginLeft = 0, marginHorizontal = 0 } = styleFor(button);
+      // 72 pt face plus padding and border on both sides.
+      return sum + 78 + Number(marginLeft) + 2 * Number(marginHorizontal);
+    }, 0);
+    expect(totalWidth).toBeLessThanOrEqual(width);
+    expect(totalWidth).toBeGreaterThanOrEqual(78 + 6 * 44);
+  });
+
+  it('hides the fan until it can lay out the hand', async () => {
+    const { getByTestId } = await render(
+      <CardHand board={{}} hand={hand} mode="tap" />,
+    );
+    const fan = getByTestId('hand.fan');
+    expect(fan).not.toBeVisible();
+    await fireEvent(fan, 'layout', { nativeEvent: { layout: { width: 346 } } });
+    expect(fan).toBeVisible();
+  });
+
+  it('keeps the next rank above a selected card and the dead controls in the exposed strip', async () => {
+    const cards: Card[] = [
+      ...hand,
+      { rank: '2', suit: 'D' },
+      { rank: '3', suit: 'D' },
+      { rank: '4', suit: 'D' },
+      { rank: '5', suit: 'D' },
+    ];
+    const { getByTestId } = await render(
+      <CardHand
+        board={deadAceBoard()}
+        hand={cards}
+        mode="drag"
+        selectedIndex={0}
+        onTurnInDeadCard={jest.fn()}
+      />,
+    );
+    await fireEvent(getByTestId('hand.fan'), 'layout', {
+      nativeEvent: { layout: { width: 346 } },
+    });
+
+    const selected = styleFor(getByTestId('hand.card.AC'));
+    const next = styleFor(getByTestId('hand.card.KH'));
+    expect(selected.zIndex ?? 0).toBeLessThanOrEqual(next.zIndex ?? 0);
+    const strip = 78 + Number(next.marginLeft);
+    for (const id of ['dead', 'turnIn']) {
+      const style = styleFor(getByTestId('hand.card.AC.' + id));
+      expect(Number(style.left)).toBeGreaterThanOrEqual(0);
+      expect(Number(style.left) + Number(style.width)).toBeLessThanOrEqual(
+        strip,
+      );
+    }
+    expect(
+      styleFor(getByTestId('hand.card.AC.turnIn')).height,
+    ).toBeGreaterThanOrEqual(44);
   });
 
   it('toggles selected cards internally and reports selection changes', async () => {

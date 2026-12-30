@@ -8,11 +8,14 @@ import { boardCellsFor } from '@sequence/game-logic';
 import { useMutation } from '@tanstack/react-query';
 import {
   cleanup,
+  fireEvent,
   render,
   userEvent,
   waitFor,
+  within,
 } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
+import { AccessibilityInfo, Dimensions } from 'react-native';
 
 import type { GameStreamConnectionState } from '../realtime/use-game-stream.ts';
 import { useGameStream } from '../realtime/use-game-stream.ts';
@@ -246,6 +249,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  jest.restoreAllMocks();
   jest.useRealTimers();
 });
 
@@ -292,10 +296,14 @@ describe('GameRouteScreen active turn flow', () => {
     const { getByTestId } = await render(<GameRouteScreen />);
 
     expect(getByTestId('board.grid')).toBeTruthy();
+    const controls = within(getByTestId('game.lifecycle'));
+    expect(controls.getByTestId('board.rotate')).toHaveAccessibleName(
+      'Rotate board to 90 degrees',
+    );
     expect(getByTestId('game.rail')).toBeTruthy();
     expect(getByTestId('game.timer')).toBeTruthy();
     expect(getByTestId('hand.dock')).toBeTruthy();
-    expect(getByTestId('game.turn.banner')).toBeTruthy();
+    expect(getByTestId('game.player.0.turn')).toHaveTextContent('Your turn');
     expect(getByTestId('game.controls')).toBeTruthy();
     expect(getByTestId('game.controls.message')).toBeTruthy();
 
@@ -412,7 +420,26 @@ describe('GameRouteScreen active turn flow', () => {
     expect(mockSubmitMove).not.toHaveBeenCalled();
   });
 
-  it('notifies when a live stream event advances the turn to me', async () => {
+  it('fits a measured viewport once and keeps the board size when controls expand', async () => {
+    mockStreamView = fixtureView('active-your-turn');
+    const { getByTestId } = await render(<GameRouteScreen />);
+    expect(getByTestId('game.header')).toHaveStyle({ minHeight: 44 });
+    expect(getByTestId('board.grid')).not.toBeVisible();
+    await fireEvent(getByTestId('game.screen.scroll'), 'layout', {
+      nativeEvent: { layout: { height: 719 } },
+    });
+    const layoutSurface = (y: number) =>
+      fireEvent(getByTestId('game.play.surface'), 'layout', {
+        nativeEvent: { layout: { y } },
+      });
+    await layoutSurface(149);
+    expect(getByTestId('board.grid')).toBeVisible();
+    expect(getByTestId('board.grid')).toHaveStyle({ height: 406, width: 296 });
+    await layoutSurface(207);
+    expect(getByTestId('board.grid')).toHaveStyle({ height: 406, width: 296 });
+  });
+
+  it('announces my turn without duplicating the visible player badge', async () => {
     mockStreamView = fixtureView('active-not-your-turn', {
       currentSeat: 1,
       lastSeq: 4,
@@ -439,12 +466,102 @@ describe('GameRouteScreen active turn flow', () => {
       ],
       version: 13,
     });
+    jest.mocked(AccessibilityInfo.announceForAccessibility).mockClear();
     await rerender(<GameRouteScreen />);
 
     await waitFor(() => {
-      expect(getByText('Your turn.')).toBeTruthy();
+      expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith(
+        'Your turn',
+      );
     });
+    expect(getByText('Your turn')).toBeTruthy();
+    expect(queryByText('Your turn.')).toBeNull();
     expect(Haptics.notificationAsync).toHaveBeenCalledWith('success');
+  });
+
+  it.each([
+    [1, 'game.header'],
+    [2.64, 'game.screen.scroll'],
+  ] as const)(
+    'keeps one lock notice through the next turn at font scale %s',
+    async (fontScale, container) => {
+      jest.spyOn(Dimensions, 'get').mockReturnValue({
+        width: 390,
+        height: 844,
+        scale: 3,
+        fontScale,
+      });
+      mockStreamView = fixtureView('active-not-your-turn', { mySeat: 0 });
+      const { getByTestId, queryByText, rerender } = await render(
+        <GameRouteScreen />,
+      );
+      const lock = {
+        type: 'SequenceCompleted',
+        seq: 5,
+        version: 13,
+        payload: { team: 2 },
+      };
+      mockStreamView = {
+        ...mockStreamView,
+        version: 13,
+        lastSeq: 5,
+        recentEvents: [lock],
+      };
+      await rerender(<GameRouteScreen />);
+      const turn = {
+        type: 'TurnAdvanced',
+        seq: 6,
+        version: 13,
+        payload: { seat: 0 },
+      };
+      mockStreamView = {
+        ...mockStreamView,
+        currentSeat: 0,
+        lastSeq: 6,
+        recentEvents: [lock, turn],
+      };
+      await rerender(<GameRouteScreen />);
+      // Large text needs the scroll area. Default text fits beside the title,
+      // where the notice cannot push the hand down for the next turn.
+      expect(
+        within(getByTestId(container)).getByText('Opponent locked a line.'),
+      ).toBeVisible();
+
+      mockStreamView = {
+        ...mockStreamView,
+        version: 14,
+        lastSeq: 7,
+        recentEvents: [
+          lock,
+          turn,
+          { type: 'ChipPlaced', seq: 7, version: 14, payload: {} },
+        ],
+      };
+      await rerender(<GameRouteScreen />);
+      expect(queryByText('Opponent locked a line.')).toBeNull();
+    },
+  );
+
+  it('skips an expired lock when the next move arrives in the same render', async () => {
+    mockStreamView = fixtureView('active-not-your-turn', { mySeat: 0 });
+    const { queryByText, rerender } = await render(<GameRouteScreen />);
+
+    mockStreamView = {
+      ...mockStreamView,
+      version: 14,
+      lastSeq: 6,
+      recentEvents: [
+        {
+          type: 'SequenceCompleted',
+          seq: 5,
+          version: 13,
+          payload: { team: 2 },
+        },
+        { type: 'ChipPlaced', seq: 6, version: 14, payload: {} },
+      ],
+    };
+    await rerender(<GameRouteScreen />);
+    expect(queryByText('Opponent locked a line.')).toBeNull();
   });
 
   it('does not notify for already-applied events in the initial stream view', async () => {
@@ -462,9 +579,8 @@ describe('GameRouteScreen active turn flow', () => {
       version: 13,
     });
 
-    const { queryByText } = await render(<GameRouteScreen />);
+    await render(<GameRouteScreen />);
 
-    expect(queryByText('Your turn.')).toBeNull();
     expect(Haptics.notificationAsync).not.toHaveBeenCalled();
   });
 
@@ -494,11 +610,40 @@ describe('GameRouteScreen active turn flow', () => {
     expect(queryByTestId('hand.card.AH')).toBeNull();
     expect(queryByText('5C')).toBeNull();
     expect(queryByText('AH')).toBeNull();
+    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenLastCalledWith(
+      'Pass to Riya',
+    );
 
     await user.press(getByTestId('handoff.confirm'));
 
+    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenLastCalledWith(
+      'Your turn',
+    );
+    expect(getByTestId('game.player.1.turn')).toHaveTextContent('Turn');
     expect(getByTestId('hand.card.AH')).toBeTruthy();
     expect(queryByTestId('hand.card.5C')).toBeNull();
+  });
+
+  it('keeps the hand covered and updates the recipient when a turn expires during handoff', async () => {
+    mockStreamView = localTurnView(1, { timerSeconds: 30 });
+    const { getByText, getByTestId, queryByTestId, rerender } = await render(
+      <GameRouteScreen />,
+    );
+    expect(getByText('Pass to Riya')).toBeTruthy();
+
+    const previousConfirm = getByTestId('handoff.confirm');
+    mockStreamView = localTurnView(0, { timerSeconds: 30 });
+    await rerender(<GameRouteScreen />);
+    expect(getByText('Pass to You')).toBeTruthy();
+    // A press begun by the previous recipient must not carry over.
+    expect(previousConfirm).not.toBeOnTheScreen();
+    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenLastCalledWith(
+      'Pass to You',
+    );
+    expect(queryByTestId('hand.dock')).toBeNull();
+    await userEvent.setup().press(getByTestId('handoff.confirm'));
+    expect(getByTestId('hand.card.5C')).toBeTruthy();
+    expect(queryByTestId('hand.card.AH')).toBeNull();
   });
 
   it('resumes a local game behind the handoff veil when another seat is active', async () => {

@@ -30,7 +30,10 @@ describe('Screen', () => {
     );
 
     expect(getByText('Match history')).toBeTruthy();
-    expect(getByTestId('chrome.screen.scroll.scroll')).toBeTruthy();
+    expect(getByTestId('chrome.screen.scroll.scroll')).toHaveProp(
+      'keyboardShouldPersistTaps',
+      'handled',
+    );
   });
 
   it('renders non-scroll content by default', async () => {

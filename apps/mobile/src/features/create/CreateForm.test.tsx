@@ -37,6 +37,18 @@ describe('CreateForm', () => {
     });
   });
 
+  it('configures the form scroll view for keyboard insets and handled taps', async () => {
+    const { getByTestId } = await render(
+      <CreateForm isSubmitting={false} onCreate={jest.fn()} />,
+    );
+    expect(getByTestId('create.scroll').props.keyboardShouldPersistTaps).toBe(
+      'handled',
+    );
+    expect(
+      getByTestId('create.scroll').props.automaticallyAdjustKeyboardInsets,
+    ).toBe(true);
+  });
+
   it('forces local games to two players and validates an opponent name', async () => {
     const user = userEvent.setup();
     const onCreate = jest.fn().mockResolvedValue(undefined);

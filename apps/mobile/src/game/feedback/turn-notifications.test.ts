@@ -49,6 +49,18 @@ describe('turn notifications', () => {
     });
   });
 
+  it.each([1, 2])(
+    'names the team that locked a local line for team %i',
+    (team) => {
+      expect(
+        notificationForStreamEvent({
+          event: event('SequenceCompleted', { team }),
+          view: view({ local: true, mySeat: 0, teams: [1, 2] }),
+        })?.message,
+      ).toBe(`Team ${team} locked a line.`);
+    },
+  );
+
   it('surfaces significant opponent sequence, concede, and freeze events', () => {
     const currentView = view({
       mySeat: 0,
@@ -109,6 +121,7 @@ describe('turn notifications', () => {
     ).toEqual([
       {
         eventSeq: 7,
+        eventType: 'TurnAdvanced',
         feedback: {
           haptic: 'success',
           message: 'Your turn.',

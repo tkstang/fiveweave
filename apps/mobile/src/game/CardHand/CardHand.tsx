@@ -8,6 +8,12 @@ import { testId } from '../../test/test-ids.ts';
 import { useTheme } from '../../theme/use-theme.ts';
 import { CardFace } from '../cards/CardFace.tsx';
 
+// Reserve the full fan, including the selected lift above it and the
+// rotated corners extending below the untransformed buttons.
+export const HAND_HEIGHT = 156;
+const CARD_WIDTH = 72;
+const BUTTON_WIDTH = CARD_WIDTH + 6; // Both edges have 2 pt padding and a 1 pt border.
+
 export interface CardHandProps {
   board: Readonly<Record<Position, SnapshotBoardCell | undefined>>;
   defaultSelectedIndex?: number | null;
@@ -33,6 +39,15 @@ export function CardHand({
   const [internalSelectedIndex, setInternalSelectedIndex] = useState<
     number | null
   >(defaultSelectedIndex);
+  const [fanWidth, setFanWidth] = useState(0);
+  // Reserve two extra points for the selected card's thicker border.
+  const overlap =
+    hand.length > 1
+      ? Math.max(
+          10,
+          (BUTTON_WIDTH * hand.length + 2 - fanWidth) / (hand.length - 1),
+        )
+      : 0;
   const controlled = selectedIndex !== undefined;
   const activeSelectedIndex = controlled
     ? selectedIndex
@@ -61,7 +76,11 @@ export function CardHand({
       style={styles.dock}
       testID={testId('hand', 'dock')}
     >
-      <View style={styles.fan} testID={testId('hand', 'fan')}>
+      <View
+        onLayout={(event) => setFanWidth(event.nativeEvent.layout.width)}
+        style={[styles.fan, fanWidth === 0 && styles.measuring]}
+        testID={testId('hand', 'fan')}
+      >
         {hand.map((card, index) => {
           const code = cardCode(card);
           const cardTestId = testId('hand', 'card', code);
@@ -83,6 +102,7 @@ export function CardHand({
                 {
                   backgroundColor: colors.surfaceRaised,
                   borderColor: selected ? colors.accent : colors.border,
+                  marginLeft: index === 0 ? 0 : -overlap,
                   transform: transformFor(index, hand.length, selected),
                 },
                 selected ? styles.cardSelected : null,
@@ -92,17 +112,23 @@ export function CardHand({
             >
               <CardFace
                 card={card}
-                size="hand"
+                size={CARD_WIDTH}
                 style={styles.cardFace}
                 testID={`${cardTestId}.face`}
               />
               {dead ? (
-                <Text style={styles.deadBadge} testID={`${cardTestId}.dead`}>
+                <Text
+                  adjustsFontSizeToFit
+                  numberOfLines={1}
+                  style={styles.deadBadge}
+                  testID={`${cardTestId}.dead`}
+                >
                   DEAD
                 </Text>
               ) : null}
               {showTurnIn ? (
                 <Pressable
+                  hitSlop={{ left: 3, right: 3 }}
                   accessibilityLabel={`Turn in ${code}`}
                   accessibilityRole="button"
                   accessibilityState={{ disabled }}
@@ -119,6 +145,8 @@ export function CardHand({
                   testID={`${cardTestId}.turnIn`}
                 >
                   <Text
+                    adjustsFontSizeToFit
+                    numberOfLines={2}
                     style={[styles.turnInText, { color: colors.accentText }]}
                   >
                     Turn in
@@ -167,16 +195,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     bottom: 0,
     left: 0,
-    paddingBottom: 8,
-    paddingHorizontal: 12,
+    paddingBottom: 22,
+    paddingHorizontal: 6,
     position: 'absolute',
     right: 0,
   },
   fan: {
+    alignSelf: 'stretch',
     alignItems: 'flex-end',
     flexDirection: 'row',
     justifyContent: 'center',
     minHeight: 128,
+  },
+  measuring: {
+    opacity: 0,
   },
   cardButton: {
     alignItems: 'center',
@@ -184,7 +216,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     elevation: 3,
     justifyContent: 'center',
-    marginHorizontal: -5,
     padding: 2,
     shadowColor: '#0f172a',
     shadowOffset: { height: 6, width: 0 },
@@ -196,11 +227,11 @@ const styles = StyleSheet.create({
   },
   cardSelected: {
     borderWidth: 2,
-    zIndex: 2,
   },
   cardDisabled: {
     opacity: 0.52,
   },
+  // Leave the rank clear and keep both labels left of the next rotated card.
   deadBadge: {
     backgroundColor: '#dc2626',
     borderRadius: 4,
@@ -208,22 +239,27 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '900',
     lineHeight: 12,
-    paddingHorizontal: 5,
+    left: 2,
     paddingVertical: 2,
     position: 'absolute',
-    right: 6,
-    top: 6,
+    textAlign: 'center',
+    top: 34,
+    width: 36,
   },
   turnInButton: {
-    borderRadius: 999,
-    bottom: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    alignItems: 'center',
+    borderRadius: 8,
+    bottom: 4,
+    height: 44,
+    justifyContent: 'center',
+    left: 1,
     position: 'absolute',
+    width: 38,
   },
   turnInText: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '800',
-    lineHeight: 12,
+    lineHeight: 14,
+    textAlign: 'center',
   },
 });

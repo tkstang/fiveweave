@@ -1,5 +1,5 @@
 import type { SnapshotPlayer } from '@sequence/client-state';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '../components/Button.tsx';
@@ -14,6 +14,7 @@ export interface LifecycleMutationInput {
 }
 
 export interface ActiveGameControlsProps {
+  rotateButton?: ReactNode;
   errorMessage?: string | null;
   gameId: string;
   isPending?: boolean;
@@ -29,6 +30,7 @@ function containsGuest(players: readonly SnapshotPlayer[]): boolean {
 }
 
 export function ActiveGameControls({
+  rotateButton,
   errorMessage = null,
   gameId,
   isPending = false,
@@ -126,6 +128,10 @@ export function ActiveGameControls({
             >
               Concede
             </Button>
+          </>
+        )}
+        <View style={styles.boardControls}>
+          {pendingAction === null ? (
             <Button
               accessibilityLabel={
                 largeBoardFaces
@@ -139,8 +145,9 @@ export function ActiveGameControls({
             >
               {'A\u2660\uFE0E'}
             </Button>
-          </>
-        )}
+          ) : null}
+          {rotateButton}
+        </View>
       </View>
 
       {errorMessage ? (
@@ -161,6 +168,11 @@ const styles = StyleSheet.create({
     display: 'flex',
     flexDirection: 'column',
     gap: 8,
+  },
+  boardControls: {
+    flexDirection: 'row',
+    gap: 6,
+    marginLeft: 'auto',
   },
   buttons: {
     display: 'flex',

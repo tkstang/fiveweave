@@ -114,6 +114,8 @@ export function CreateForm({
 
   return (
     <ScrollView
+      automaticallyAdjustKeyboardInsets
+      keyboardShouldPersistTaps="handled"
       contentContainerStyle={styles.scrollContent}
       testID={testId('create', 'scroll')}
     >

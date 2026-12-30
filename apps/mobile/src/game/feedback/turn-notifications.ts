@@ -5,6 +5,7 @@ import type { GameFeedback } from './toasts.ts';
 
 export interface StreamEventNotification {
   eventSeq: number;
+  eventType: string;
   feedback: GameFeedback;
 }
 
@@ -57,6 +58,13 @@ export function notificationForStreamEvent({
     }
     case 'SequenceCompleted': {
       const sequenceTeam = teamFromPayload(event);
+      if (view.local && sequenceTeam !== null) {
+        return {
+          haptic: 'success',
+          message: `Team ${sequenceTeam} locked a line.`,
+          tone: 'info',
+        };
+      }
       const ownTeam = myTeam(view);
       if (
         sequenceTeam !== null &&
@@ -103,7 +111,11 @@ export function collectTurnNotifications({
     if (event.seq <= minimumSeq) continue;
     const feedback = notificationForStreamEvent({ event, view });
     if (feedback) {
-      notifications.push({ eventSeq: event.seq, feedback });
+      notifications.push({
+        eventSeq: event.seq,
+        eventType: event.type,
+        feedback,
+      });
     }
   }
 

@@ -5,19 +5,14 @@ import type {
 import type { Card, Position, Team } from '@sequence/game-logic';
 import { BOARD_MAP, BOARD_SIZE, isCorner } from '@sequence/game-logic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
 
+import { Button } from '../../components/Button.tsx';
 import { useTheme } from '../../theme/use-theme.ts';
 import { BoardCell } from './BoardCell.tsx';
 import type { BoardCellFrame, BoardLayoutMap } from './layout-map.ts';
@@ -32,9 +27,11 @@ export interface GameBoardProps {
   currentTeam?: Team | null;
   highlightedCells?: readonly Position[];
   layoutMap?: BoardLayoutMap;
+  maxHeight?: number;
   maxWidth?: number;
   onCellPress?: (position: Position) => void;
   onCellRender?: (position: Position) => void;
+  rotation?: BoardRotation;
   selectedCard?: Card | null;
   sequences?: readonly SnapshotSequence[];
 }
@@ -56,23 +53,33 @@ export function GameBoard({
   currentTeam,
   highlightedCells = [],
   layoutMap,
+  maxHeight,
   maxWidth,
   onCellPress,
   onCellRender,
+  rotation = 0,
   selectedCard,
   sequences = [],
 }: GameBoardProps) {
   const { colors, largeBoardFaces } = useTheme();
   const window = useWindowDimensions();
-  const [rotation, setRotation] = useState<BoardRotation>(0);
   const animatedRotation = useSharedValue(0);
   const animatedScale = useSharedValue(1);
   const boardWidth = Math.min(maxWidth ?? window.width - 24, 430);
-  const cellWidth = Math.max(
-    24,
-    Math.floor((boardWidth - BOARD_PADDING * 2) / BOARD_SIZE),
+  // Keep the grid and drag map on the same whole-point cells. Below the
+  // minimum let the containing page scroll instead of shrinking targets.
+  const heightLimit =
+    maxHeight === undefined
+      ? Infinity
+      : Math.max(37, Math.floor((maxHeight - BOARD_PADDING * 2) / BOARD_SIZE));
+  const cellWidth = Math.min(
+    Math.max(24, Math.floor((boardWidth - BOARD_PADDING * 2) / BOARD_SIZE)),
+    Math.max(28, Math.round(heightLimit * CARD_ASPECT_RATIO)),
   );
-  const cellHeight = Math.round(cellWidth / CARD_ASPECT_RATIO);
+  const cellHeight = Math.min(
+    heightLimit,
+    Math.round(cellWidth / CARD_ASPECT_RATIO),
+  );
   const renderedBoardWidth = cellWidth * BOARD_SIZE + BOARD_PADDING * 2;
   const renderedBoardHeight = cellHeight * BOARD_SIZE + BOARD_PADDING * 2;
   const sequenceLookup = useMemo(
@@ -157,13 +164,6 @@ export function GameBoard({
     rotation,
   ]);
 
-  const rotateBoard = () => {
-    setRotation((current) => {
-      const currentIndex = ROTATIONS.indexOf(current);
-      return ROTATIONS[(currentIndex + 1) % ROTATIONS.length]!;
-    });
-  };
-
   return (
     <View
       accessibilityLabel="Fiveweave board"
@@ -226,27 +226,24 @@ export function GameBoard({
           </View>
         ))}
       </Animated.View>
-
-      <Pressable
-        accessibilityLabel={`Rotate board to ${nextRotation(rotation)} degrees`}
-        accessibilityRole="button"
-        onPress={rotateBoard}
-        style={({ pressed }) => [
-          styles.rotateButton,
-          {
-            backgroundColor: colors.surfaceRaised,
-            borderColor: colors.borderStrong,
-            opacity: pressed ? 0.78 : 1,
-          },
-        ]}
-        testID="board.rotate"
-      >
-        <Text style={[styles.rotateText, { color: colors.text }]}>
-          Rotate {rotation} deg
-        </Text>
-      </Pressable>
     </View>
   );
+}
+
+export function useBoardRotation() {
+  const [rotation, setRotation] = useState<BoardRotation>(0);
+  const rotateButton = (
+    <Button
+      accessibilityLabel={`Rotate board to ${nextRotation(rotation)} degrees`}
+      onPress={() => setRotation(nextRotation)}
+      size="sm"
+      testID="board.rotate"
+      variant="secondary"
+    >
+      ↻
+    </Button>
+  );
+  return { rotation, rotateButton };
 }
 
 function nextRotation(rotation: BoardRotation): BoardRotation {
@@ -348,24 +345,6 @@ function scalePoint(
 }
 
 const styles = StyleSheet.create({
-  rotateButton: {
-    alignItems: 'center',
-    borderRadius: 8,
-    borderWidth: 1,
-    minHeight: 32,
-    minWidth: 96,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    position: 'absolute',
-    right: BOARD_PADDING,
-    top: BOARD_PADDING,
-    zIndex: 10,
-  },
-  rotateText: {
-    fontSize: 13,
-    fontWeight: '700',
-    lineHeight: 16,
-  },
   root: {
     alignSelf: 'center',
     borderRadius: 8,

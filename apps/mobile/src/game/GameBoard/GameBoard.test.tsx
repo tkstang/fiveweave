@@ -25,7 +25,11 @@ jest.mock('react-native-reanimated', () => {
 });
 
 import { fallbackTheme, ThemeContext } from '../../theme/use-theme.ts';
-import { GameBoard } from './GameBoard.tsx';
+import {
+  GameBoard,
+  type GameBoardProps,
+  useBoardRotation,
+} from './GameBoard.tsx';
 import { createBoardLayoutMap } from './layout-map.ts';
 
 jest.mock('../cards/CardFace.tsx', () => {
@@ -52,13 +56,23 @@ function styleFor(testNode: { props: { style?: unknown } }): ViewStyle {
   return StyleSheet.flatten(testNode.props.style) ?? {};
 }
 
+function RotatableBoard(props: GameBoardProps) {
+  const { rotation, rotateButton } = useBoardRotation();
+  return (
+    <>
+      {rotateButton}
+      <GameBoard {...props} rotation={rotation} />
+    </>
+  );
+}
+
 describe('GameBoard', () => {
   it('updates memoized faces in place and retains targets, chips and corners', async () => {
     const onCellPress = jest.fn();
     const board = { '1AC': { chip: 1, lockedBy: 7 } } as const;
     const view = (largeBoardFaces: boolean) => (
       <ThemeContext.Provider value={{ ...fallbackTheme, largeBoardFaces }}>
-        <GameBoard
+        <RotatableBoard
           board={board}
           onCellPress={onCellPress}
           highlightedCells={['1TH']}
@@ -83,6 +97,11 @@ describe('GameBoard', () => {
     expect(getByTestId('board.cell.1TH.symbols')).toHaveTextContent(
       '10♥\uFE0E',
     );
+    // The turned index above a chip keeps both lines instead of clipping one.
+    const occupied = getByTestId('board.cell.1AC.symbols');
+    expect(occupied).toHaveTextContent(/A\s*♣/);
+    const { height, lineHeight } = StyleSheet.flatten(occupied.props.style);
+    expect(height).toBeGreaterThanOrEqual(2 * lineHeight);
     await user.press(getByTestId('board.cell.1TH'));
     expect(onCellPress).toHaveBeenCalledWith('1TH');
   });
@@ -233,11 +252,45 @@ describe('GameBoard', () => {
     });
   });
 
+  it('fits the available height and maps the scaled cells through rotation', async () => {
+    const layoutMap = createBoardLayoutMap();
+    const props = { board: {}, layoutMap, maxWidth: 366 };
+    const { getByTestId, rerender } = await render(
+      <GameBoard {...props} maxHeight={408} />,
+    );
+
+    expect(styleFor(getByTestId('board.grid'))).toMatchObject({
+      width: 296,
+      height: 406,
+    });
+    expect(layoutMap.getFrame('1AC')).toEqual({
+      width: 28,
+      height: 39,
+      x: 36,
+      y: 8,
+    });
+    await rerender(<GameBoard {...props} maxHeight={408} rotation={90} />);
+    expect(layoutMap.hitTest({ x: 276, y: 132 })).toBe('1AC');
+
+    await rerender(<GameBoard {...props} maxHeight={202} />);
+    expect(styleFor(getByTestId('board.cell.1AC')).width).toBe(28);
+    await rerender(<GameBoard {...props} maxHeight={466} />);
+    expect(styleFor(getByTestId('board.grid'))).toMatchObject({
+      width: 336,
+      height: 466,
+    });
+    await rerender(<GameBoard {...props} maxHeight={700} />);
+    expect(styleFor(getByTestId('board.grid'))).toMatchObject({
+      width: 366,
+      height: 506,
+    });
+  });
+
   it('cycles the board rotate control through all four orientations', async () => {
     const user = userEvent.setup();
     const layoutMap = createBoardLayoutMap();
     const { getByTestId } = await render(
-      <GameBoard board={{}} layoutMap={layoutMap} maxWidth={336} />,
+      <RotatableBoard board={{}} layoutMap={layoutMap} maxWidth={336} />,
     );
 
     await waitFor(() => {
@@ -294,7 +347,7 @@ describe('GameBoard', () => {
     const user = userEvent.setup();
     const layoutMap = createBoardLayoutMap();
     const { getByTestId } = await render(
-      <GameBoard board={{}} layoutMap={layoutMap} maxWidth={336} />,
+      <RotatableBoard board={{}} layoutMap={layoutMap} maxWidth={336} />,
     );
 
     await user.press(getByTestId('board.rotate'));

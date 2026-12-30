@@ -5,14 +5,20 @@ import { useMutation } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
 import { useTRPC } from '../../api/client.ts';
 import { mapTRPCErrorToPolicy } from '../../api/error-policy.ts';
 import { ConnectionBanner } from '../../components/ConnectionBanner.tsx';
 import { Screen } from '../../components/Screen.tsx';
 import { ActiveGameControls } from '../../game/ActiveGameControls.tsx';
-import { CardHand } from '../../game/CardHand/CardHand.tsx';
+import { CardHand, HAND_HEIGHT } from '../../game/CardHand/CardHand.tsx';
 import { useDeadCardControls } from '../../game/DeadCardControls.tsx';
 import { DragLayer } from '../../game/drag/DragLayer.tsx';
 import type { GameFeedback } from '../../game/feedback/toasts.ts';
@@ -20,7 +26,10 @@ import {
   collectTurnNotifications,
   type StreamEventNotification,
 } from '../../game/feedback/turn-notifications.ts';
-import { GameBoard } from '../../game/GameBoard/GameBoard.tsx';
+import {
+  GameBoard,
+  useBoardRotation,
+} from '../../game/GameBoard/GameBoard.tsx';
 import { createBoardLayoutMap } from '../../game/GameBoard/layout-map.ts';
 import { createBoardSpotlight } from '../../game/GameBoard/spotlight.ts';
 import { GameOver } from '../../game/GameOver.tsx';
@@ -159,18 +168,23 @@ function Placeholder({ title, view }: { title: string; view: GameViewState }) {
   );
 }
 
+const PLAY_TOP_PADDING = 6;
+
 function ActiveGameView({
   gameId,
   interactionDisabled = false,
+  viewportHeight,
   view,
 }: {
   gameId: string;
   interactionDisabled?: boolean;
+  viewportHeight: number;
   view: GameViewState;
 }) {
   const { colors } = useTheme();
   const trpc = useTRPC();
   const router = useRouter();
+  const [boardTop, setBoardTop] = useState<number | null>(null);
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [lifecycleError, setLifecycleError] = useState<string | null>(null);
@@ -189,6 +203,7 @@ function ActiveGameView({
   );
   const saveAndExit = useMutation(trpc.game.saveAndExit.mutationOptions());
   const concede = useMutation(trpc.game.concede.mutationOptions());
+  const { rotation, rotateButton } = useBoardRotation();
   const boardLayoutMap = useMemo(() => createBoardLayoutMap(), []);
   const currentPlayer = view.players.find(
     (player) => player.seat === view.currentSeat,
@@ -290,9 +305,6 @@ function ActiveGameView({
       setSelectedIndex(null);
     }
   };
-  const turnTitle = myTurn
-    ? 'Your turn'
-    : `${currentPlayer?.name ?? 'Opponent'}'s turn`;
   const controlsCopy = moveSubmit.submitting
     ? 'Submitting move...'
     : interactionDisabled
@@ -314,38 +326,14 @@ function ActiveGameView({
                 : `Waiting for ${currentPlayer?.name ?? 'the current player'}.`));
 
   return (
-    <View style={styles.activeStack} testID={testId('game', 'active')}>
-      <View
-        accessibilityLiveRegion="polite"
-        style={[
-          styles.turnBanner,
-          {
-            backgroundColor: myTurn ? colors.savedBg : colors.surfaceRaised,
-            borderColor: myTurn ? colors.savedFg : colors.border,
-          },
-        ]}
-        testID={testId('game', 'turn', 'banner')}
-      >
-        <Text
-          style={[
-            styles.turnTitle,
-            { color: myTurn ? colors.savedFg : colors.text },
-          ]}
-        >
-          {turnTitle}
-        </Text>
-        <Text
-          style={[
-            styles.turnBody,
-            { color: myTurn ? colors.savedFg : colors.textMuted },
-          ]}
-        >
-          Round {view.round} - Version {view.version}
-        </Text>
-      </View>
-
+    <View
+      style={[styles.activeStack, !interactionDisabled && styles.compactStack]}
+      testID={testId('game', 'active')}
+    >
       <PlayerRail
         currentSeat={view.currentSeat}
+        mySeat={view.mySeat}
+        local={view.local}
         players={view.players}
         round={view.round}
         sequences={view.sequences}
@@ -356,6 +344,7 @@ function ActiveGameView({
       />
 
       <ActiveGameControls
+        rotateButton={rotateButton}
         errorMessage={lifecycleError}
         gameId={gameId}
         isPending={lifecyclePending || interactionDisabled}
@@ -367,14 +356,35 @@ function ActiveGameView({
       />
 
       <View
-        style={styles.playSurface}
+        // This offset includes the player panel, controls and gaps, but
+        // excludes transient notices above the stack. Measure it once so a
+        // confirmation or error cannot resize the board mid-turn.
+        onLayout={({ nativeEvent: { layout } }) => {
+          if (!interactionDisabled)
+            setBoardTop((previous) => previous ?? layout.y);
+        }}
+        style={[
+          styles.playSurface,
+          !interactionDisabled &&
+            (!viewportHeight || boardTop === null) &&
+            styles.measuring,
+        ]}
         testID={testId('game', 'play', 'surface')}
       >
         <View style={styles.boardSurface}>
           <GameBoard
             board={view.board}
+            maxHeight={
+              interactionDisabled
+                ? undefined
+                : viewportHeight -
+                  PLAY_TOP_PADDING -
+                  (boardTop ?? 0) -
+                  HAND_HEIGHT
+            }
             currentTeam={selectionDisabled ? null : currentTeam}
             highlightedCells={choiceHighlightedCells}
+            rotation={rotation}
             layoutMap={boardLayoutMap}
             onCellPress={handleCellPress}
             selectedCard={selectionDisabled || dragMode ? null : selectedCard}
@@ -508,6 +518,7 @@ function GameStateView({
   onKick,
   onRandomize,
   onStart,
+  viewportHeight,
   view,
 }: {
   gameId: string;
@@ -518,25 +529,20 @@ function GameStateView({
   onKick: (seat: number) => void;
   onRandomize: () => void;
   onStart: () => void;
+  viewportHeight: number;
   view: GameViewState;
 }) {
   const { colors } = useTheme();
   const trpc = useTRPC();
   const router = useRouter();
   const [rematchError, setRematchError] = useState<string | null>(null);
-  const [revealedSeat, setRevealedSeat] = useState(view.mySeat);
-  const [handoffTargetSeat, setHandoffTargetSeat] = useState<number | null>(
-    null,
-  );
+  const [revealedSeat, setRevealedSeat] = useState<number | null>(view.mySeat);
   const rematch = useMutation(trpc.game.rematch.mutationOptions());
   const localActiveWithHands =
     view.local && view.status === 'active' && view.localHands !== undefined;
   const handoffVisible =
-    localActiveWithHands &&
-    (handoffTargetSeat !== null || view.currentSeat !== revealedSeat);
-  const activeSeat = localActiveWithHands
-    ? (handoffTargetSeat ?? view.currentSeat)
-    : view.mySeat;
+    localActiveWithHands && view.currentSeat !== revealedSeat;
+  const activeSeat = localActiveWithHands ? view.currentSeat : view.mySeat;
   const activeHand = visibleHandForSeat({
     fallbackHand: view.hand,
     local: localActiveWithHands,
@@ -547,6 +553,21 @@ function GameStateView({
   const activePlayerName =
     view.players.find((player) => player.seat === activeSeat)?.name ??
     `Seat ${activeSeat + 1}`;
+  const currentPlayerName =
+    view.players.find((player) => player.seat === view.currentSeat)?.name ??
+    `Seat ${view.currentSeat + 1}`;
+  const turnMessage =
+    view.status !== 'active'
+      ? null
+      : handoffVisible
+        ? `Pass to ${currentPlayerName}`
+        : view.currentSeat === activeSeat
+          ? 'Your turn'
+          : `${currentPlayerName}'s turn`;
+  // React Native live regions are Android-only. Announce turns to VoiceOver.
+  useEffect(() => {
+    if (turnMessage) AccessibilityInfo.announceForAccessibility(turnMessage);
+  }, [turnMessage, view.currentSeat]);
   const visibleActiveView: GameViewState = {
     ...view,
     hand: [...activeHand],
@@ -563,19 +584,13 @@ function GameStateView({
   };
 
   useEffect(() => {
-    if (!localActiveWithHands) {
-      setHandoffTargetSeat(null);
-      setRevealedSeat(view.currentSeat);
-      return;
-    }
-    if (view.currentSeat !== revealedSeat && handoffTargetSeat === null) {
-      setHandoffTargetSeat(view.currentSeat);
-    }
-  }, [handoffTargetSeat, localActiveWithHands, revealedSeat, view.currentSeat]);
+    // Keep both hands covered even if the timer cycles back before confirmation.
+    if (!localActiveWithHands) setRevealedSeat(view.currentSeat);
+    else if (handoffVisible) setRevealedSeat(null);
+  }, [handoffVisible, localActiveWithHands, view.currentSeat]);
 
   function revealHandoff() {
     setRevealedSeat(activeSeat);
-    setHandoffTargetSeat(null);
   }
 
   if (view.status === 'lobby') {
@@ -627,6 +642,7 @@ function GameStateView({
     if (handoffVisible) {
       return (
         <HandoffScreen
+          key={activeSeat}
           lastMoveLabel={view.lastMove?.label}
           onReveal={revealHandoff}
           playerName={activePlayerName}
@@ -634,7 +650,13 @@ function GameStateView({
       );
     }
 
-    return <ActiveGameView gameId={gameId} view={visibleActiveView} />;
+    return (
+      <ActiveGameView
+        gameId={gameId}
+        viewportHeight={viewportHeight}
+        view={visibleActiveView}
+      />
+    );
   }
   if (view.status === 'finished') {
     return (
@@ -654,7 +676,14 @@ function GameStateView({
     );
   }
   if (view.status === 'frozen') {
-    return <ActiveGameView gameId={gameId} interactionDisabled view={view} />;
+    return (
+      <ActiveGameView
+        gameId={gameId}
+        interactionDisabled
+        viewportHeight={viewportHeight}
+        view={view}
+      />
+    );
   }
   return <SavedGameView view={view} />;
 }
@@ -669,6 +698,9 @@ export default function GameRouteScreen() {
     useState<StreamEventNotification | null>(null);
   const lastNotifiedSeqRef = useRef<number | null>(null);
   const stream = useGameStream(gameId);
+  const [viewportHeight, setViewportHeight] = useState(0);
+  const { fontScale } = useWindowDimensions();
+  const playing = stream.view?.status === 'active';
 
   const mutationOptions = {
     onError(error: unknown) {
@@ -707,18 +739,69 @@ export default function GameRouteScreen() {
     });
     lastNotifiedSeqRef.current = stream.view.lastSeq;
 
-    if (notifications.length === 0) return;
-
     for (const notification of notifications) {
       triggerNotificationFeedback(notification.feedback);
     }
-    setStreamNotification(notifications[notifications.length - 1] ?? null);
+    // The draw and turn advance can arrive separately from the lock.
+    const view = stream.view;
+    setStreamNotification((previous) => {
+      const lock = view.recentEvents.find(
+        (event) =>
+          event.type === 'SequenceCompleted' && event.version === view.version,
+      );
+      if (lock) {
+        if (previous?.eventSeq === lock.seq) return previous;
+        const message = notifications.find(
+          (item) => item.eventSeq === lock.seq,
+        );
+        if (message) return message;
+      }
+      // VoiceOver already announces the turn and the rail shows it.
+      // Only the version check above can show a lock. A batch can span moves.
+      return (
+        notifications
+          .filter(
+            (item) =>
+              item.eventType !== 'TurnAdvanced' &&
+              item.eventType !== 'SequenceCompleted',
+          )
+          .at(-1) ?? null
+      );
+    });
   }, [stream.view]);
+
+  // A lock can last through the next turn. Use the empty header space
+  // instead of pushing the hand below the viewport for that whole turn.
+  // Above the standard iOS sizes, let the message scroll with the game
+  // so wrapped lines never consume the fixed header.
+  const headerNotice =
+    playing &&
+    fontScale <= 1.4 &&
+    streamNotification?.eventType === 'SequenceCompleted' ? (
+      <Text
+        accessibilityLiveRegion="polite"
+        accessibilityRole="alert"
+        style={[
+          styles.streamNotificationText,
+          styles.headerNotice,
+          { color: colors.text },
+        ]}
+        testID={testId('game', 'notification')}
+      >
+        {streamNotification.feedback.message}
+      </Text>
+    ) : undefined;
 
   return (
     <Screen
+      contentStyle={playing && styles.playContent}
+      onScrollLayout={({ nativeEvent: { layout } }) =>
+        setViewportHeight(layout.height)
+      }
       header={
         <Screen.Header
+          compact={playing}
+          actions={headerNotice}
           eyebrow="Live game"
           title="Fiveweave"
           testID={testId('game', 'header')}
@@ -740,7 +823,7 @@ export default function GameRouteScreen() {
           }
           paused={stream.view?.status === 'frozen'}
         />
-        {streamNotification ? (
+        {streamNotification && !headerNotice ? (
           <View
             accessibilityLiveRegion="polite"
             style={[
@@ -780,6 +863,7 @@ export default function GameRouteScreen() {
             onKick={(targetSeat) => kick.mutate({ gameId, targetSeat })}
             onRandomize={() => randomizeTeams.mutate({ gameId })}
             onStart={() => start.mutate({ gameId })}
+            viewportHeight={viewportHeight}
             view={stream.view}
           />
         ) : stream.connectionState === 'error' ? (
@@ -809,36 +893,30 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     gap: 12,
   },
+  playContent: {
+    paddingTop: PLAY_TOP_PADDING,
+  },
+  compactStack: {
+    gap: 6,
+  },
+  measuring: {
+    opacity: 0,
+  },
   activeStack: {
     display: 'flex',
     flexDirection: 'column',
     gap: 12,
     position: 'relative',
   },
-  turnBanner: {
-    borderRadius: 8,
-    borderWidth: 1,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 3,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  turnTitle: {
-    fontSize: 18,
-    fontWeight: '900',
-    lineHeight: 22,
-  },
-  turnBody: {
-    fontSize: 13,
-    fontWeight: '700',
-    lineHeight: 18,
-  },
   streamNotification: {
     borderRadius: 8,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 10,
+  },
+  headerNotice: {
+    flexShrink: 1,
+    textAlign: 'right',
   },
   streamNotificationText: {
     fontSize: 14,
@@ -848,8 +926,7 @@ const styles = StyleSheet.create({
   playSurface: {
     alignItems: 'center',
     display: 'flex',
-    minHeight: 600,
-    paddingBottom: 146,
+    paddingBottom: HAND_HEIGHT,
     position: 'relative',
   },
   boardSurface: {
