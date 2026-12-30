@@ -18,6 +18,8 @@ import {
 import { BoardCell } from './components/BoardCell.tsx';
 import { allCardAssetPaths, buildBoardCells } from './GameBoard.utils.ts';
 
+const FACE_KEY = 'sequence-board-faces';
+
 // Upright (portrait) the board is capped so its height fits the viewport
 // (0.717 = 224.225/312.808). Turned on its side it fills more width; the long
 // edge is shared via the `--board-long` custom property. The width cap and the
@@ -40,7 +42,26 @@ const styles = stylex.create({
   },
   toolbar: {
     display: 'flex',
-    justifyContent: 'flex-end',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: space.xs,
+  },
+  faceSelect: {
+    minWidth: 0,
+    paddingBlock: space.xs,
+    paddingInline: space.sm,
+    color: color.text,
+    backgroundColor: color.surface,
+    borderRadius: radius.pill,
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: color.borderStrong,
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.semibold,
+    outlineStyle: { default: 'none', ':focus-visible': 'solid' },
+    outlineWidth: { default: '0', ':focus-visible': '2px' },
+    outlineColor: color.focusRing,
+    outlineOffset: '2px',
   },
   frame: {
     position: 'relative',
@@ -53,7 +74,7 @@ const styles = stylex.create({
     gap: '2px',
     padding: space.xs,
     borderRadius: radius.md,
-    backgroundColor: color.feltDark,
+    backgroundColor: color.boardFelt,
     boxShadow: shadow.lg,
     transformOrigin: 'center center',
   },
@@ -124,6 +145,23 @@ export function GameBoard({
   onCellDrop,
 }: GameBoardProps) {
   usePreloadCardAssets();
+  const [largeFaces, setLargeFaces] = useState(false);
+  useEffect(() => {
+    try {
+      setLargeFaces(window.localStorage.getItem(FACE_KEY) === 'large');
+    } catch {
+      // A browser can deny storage. The control still works for this game.
+    }
+  }, []);
+
+  function chooseFaces(large: boolean) {
+    setLargeFaces(large);
+    try {
+      window.localStorage.setItem(FACE_KEY, large ? 'large' : 'full');
+    } catch {
+      // Keep the in-memory selection.
+    }
+  }
   // Optional whole-board rotation (0 / 90 / 180 / 270) — turn it like a physical
   // board to view from another "seat". Default upright; everything inside the
   // board rotates together, so cards/chips/highlights and tap targets stay correct.
@@ -194,6 +232,15 @@ export function GameBoard({
   return (
     <div className={shellProps.className} style={shellStyle}>
       <div {...stylex.props(styles.toolbar)}>
+        <select
+          aria-label="Board faces"
+          value={largeFaces ? 'large' : 'full'}
+          onChange={(event) => chooseFaces(event.target.value === 'large')}
+          {...stylex.props(styles.faceSelect)}
+        >
+          <option value="full">Full cards</option>
+          <option value="large">Large ranks and suits</option>
+        </select>
         <button
           type="button"
           onClick={() => setRotation((current) => (current + 90) % 360)}
@@ -217,6 +264,8 @@ export function GameBoard({
               position={cell.position}
               isCorner={cell.isCorner}
               cardCode={cell.cardCode}
+              face={largeFaces ? cell.face : null}
+              faceRotation={rotation}
               assetPath={cell.assetPath}
               chip={cell.chip}
               lockedBy={cell.lockedBy}

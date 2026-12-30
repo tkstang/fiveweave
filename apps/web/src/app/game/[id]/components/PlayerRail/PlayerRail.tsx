@@ -99,7 +99,7 @@ const styles = stylex.create({
   },
   playerActive: {
     outlineWidth: 2,
-    outlineColor: color.frozenFg,
+    outlineColor: color.gold,
   },
   swatch: {
     height: '10px',
@@ -128,7 +128,7 @@ const styles = stylex.create({
   },
   lastCardEmpty: {
     fontSize: '0.62rem',
-    color: 'rgba(255,255,255,0.4)',
+    color: 'rgba(255,255,255,0.7)',
   },
   metaGroup: {
     display: { default: 'grid', '@media (min-width: 640px)': 'flex' },
@@ -151,7 +151,7 @@ const styles = stylex.create({
     fontWeight: fontWeight.bold,
     letterSpacing: '0.04em',
     textTransform: 'uppercase',
-    color: 'rgba(255,255,255,0.55)',
+    color: 'rgba(255,255,255,0.7)',
   },
   statValue: {
     fontSize: fontSize.sm,

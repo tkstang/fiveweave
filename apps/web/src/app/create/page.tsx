@@ -9,7 +9,13 @@ import { AuthenticatedHeader } from '@/components/authenticated-header.tsx';
 import { useTRPC } from '@/lib/trpc/client.ts';
 import { useLogout } from '@/lib/use-logout.ts';
 import { useRequireSession } from '@/lib/use-session.ts';
-import { color, fontSize, fontWeight, space } from '@/styles/tokens.stylex.ts';
+import {
+  color,
+  fontFamily,
+  fontSize,
+  fontWeight,
+  space,
+} from '@/styles/tokens.stylex.ts';
 
 import { CreateGameForm } from './create-game-form.tsx';
 
@@ -38,8 +44,10 @@ const styles = stylex.create({
     padding: space.lg,
   },
   heading: {
-    fontSize: fontSize.xl,
-    fontWeight: fontWeight.bold,
+    fontFamily: fontFamily.display,
+    fontSize: fontSize.xxl,
+    fontWeight: fontWeight.regular,
+    letterSpacing: '-0.02em',
     color: color.text,
   },
 });

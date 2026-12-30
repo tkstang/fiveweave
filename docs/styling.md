@@ -50,6 +50,35 @@ Theming is layered:
 - `components/theme/theme-toggle.tsx` is the segmented control (built on a
   `<fieldset>`).
 
+## Clubhouse look
+
+Both clients share one look: felt green, ivory and warm gold, with serif
+headings. Light mode is ivory paper with green actions. Dark mode is deep felt
+with gold actions.
+
+- **Felt panels** carry the main invitation on the landing page and dashboard,
+  and the background of the sign-in pages. They use `felt` and `feltDark`, which
+  are the same in both themes. Put `textOnDark`, `feltMuted` or `gold` text on
+  them, and `feltLine` for hairlines.
+- **Actions on felt** use the `gold` and `felt` button variants. Use `primary`
+  and `secondary` everywhere else, because `accent` changes between themes.
+- **Headings** use `fontFamily.display` (Georgia) at regular weight. Body text
+  and controls stay in the sans-serif family. Reserve italics for headlines on
+  felt panels.
+- **`slate` and `slateSoft`** are the header and game-panel greens. The names
+  predate this palette.
+- **Game panels and boards** keep `teamBlue`, `teamGreen` and `teamRed` for chips
+  and team markers. Use `accent` with `accentText` for game actions, and
+  `danger` with `dangerText` for errors. A `gold` outline marks the active
+  player.
+- **Board tokens** (`boardFelt`, `boardPaper`, `boardInk`, `boardRed` and
+  `boardGold`) are the same in both themes, because the cards stay light.
+- **`CardFan`** is decorative and hidden from assistive technology. Never use it
+  to show game state.
+
+The palette test in `@sequence/design-tokens` holds text pairs at 4.5:1 or
+better in both themes. Add a pair there when you put text on a new surface.
+
 ## Build pipeline
 
 StyleX compiles at build time through Babel + PostCSS:

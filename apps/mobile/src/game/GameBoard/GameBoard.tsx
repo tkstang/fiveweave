@@ -62,7 +62,7 @@ export function GameBoard({
   selectedCard,
   sequences = [],
 }: GameBoardProps) {
-  const { colors } = useTheme();
+  const { colors, largeBoardFaces } = useTheme();
   const window = useWindowDimensions();
   const [rotation, setRotation] = useState<BoardRotation>(0);
   const animatedRotation = useSharedValue(0);
@@ -170,7 +170,7 @@ export function GameBoard({
       style={[
         styles.root,
         {
-          backgroundColor: colors.feltDark,
+          backgroundColor: colors.boardFelt,
           height: renderedBoardHeight,
           width: renderedBoardWidth,
         },
@@ -198,6 +198,8 @@ export function GameBoard({
               return (
                 <BoardCell
                   key={position}
+                  largeFace={largeBoardFaces}
+                  faceRotation={largeBoardFaces ? rotation : 0}
                   cellHeight={cellHeight}
                   cellWidth={cellWidth}
                   chip={chip}

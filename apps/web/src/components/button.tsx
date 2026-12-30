@@ -9,7 +9,14 @@ import {
   space,
 } from '@/styles/tokens.stylex.ts';
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+/** `gold` and `felt` are for actions placed on a felt surface. */
+type ButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'ghost'
+  | 'danger'
+  | 'gold'
+  | 'felt';
 type ButtonSize = 'md' | 'lg';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -62,12 +69,28 @@ const styles = stylex.create({
     backgroundColor: { default: color.danger, ':hover': color.dangerHover },
     color: color.dangerText,
   },
+  gold: {
+    backgroundColor: { default: color.gold, ':hover': color.goldHover },
+    color: color.feltDark,
+    outlineColor: color.textOnDark,
+  },
+  felt: {
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': 'rgba(255,246,226,0.1)',
+    },
+    color: color.textOnDark,
+    borderWidth: '1.5px',
+    borderColor: color.feltMuted,
+    outlineColor: color.textOnDark,
+  },
   md: {
     paddingBlock: space.sm,
     paddingInline: space.lg,
     fontSize: fontSize.sm,
   },
   lg: {
+    minHeight: '48px',
     paddingBlock: space.md,
     paddingInline: space.xl,
     fontSize: fontSize.md,

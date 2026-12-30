@@ -1,4 +1,10 @@
-import { fontSize, fontWeight, radius, space } from '@sequence/design-tokens';
+import {
+  fontFamily,
+  fontSize,
+  fontWeight,
+  radius,
+  space,
+} from '@sequence/design-tokens';
 import type { TextStyle, ViewStyle } from 'react-native';
 
 type FontWeight = NonNullable<TextStyle['fontWeight']>;
@@ -61,6 +67,10 @@ export const nativeFontWeight = {
   black: fontWeight.black,
 } as const satisfies Record<keyof typeof fontWeight, FontWeight>;
 
+// React Native takes one installed family, not a CSS stack. Georgia ships with
+// iOS, including the italic face.
+export const nativeDisplayFont = fontFamily.display.split(',')[0]!;
+
 export const nativeTypography = {
   body: {
     fontSize: nativeFontSize.md,
@@ -109,8 +119,10 @@ export const nativeTypography = {
     lineHeight: nativeSpace.lg,
   },
   title: {
+    fontFamily: nativeDisplayFont,
     fontSize: nativeFontSize.title,
-    fontWeight: nativeFontWeight.bold,
+    fontWeight: nativeFontWeight.regular,
+    letterSpacing: -0.4,
     lineHeight: 28,
   },
 } as const satisfies Record<string, TextStyle>;
@@ -132,7 +144,7 @@ export const nativeChromeSize = {
 export const nativeShadow = {
   raised: {
     elevation: 3,
-    shadowColor: '#0f172a',
+    shadowColor: '#082019',
     shadowOffset: { height: nativeSpace.sm, width: nativeSpace.none },
     shadowOpacity: 0.14,
     shadowRadius: nativeSpace.xxl,

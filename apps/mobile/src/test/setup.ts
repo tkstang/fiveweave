@@ -128,6 +128,8 @@ jest.mock('react-native/Libraries/Settings/NativeSettingsManager', () => ({
     setValues: jest.fn(),
   },
 }));
+// Decorative only, and Jest does not run the Metro SVG transform it needs.
+jest.mock('../components/CardFan.tsx', () => ({ CardFan: () => null }));
 
 if ('expect' in globalThis) {
   const { configure } =

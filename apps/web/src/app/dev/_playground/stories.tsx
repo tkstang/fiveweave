@@ -17,6 +17,7 @@ import { LobbyTeams } from '@/app/game/[id]/components/LobbyTeams/LobbyTeams.tsx
 import { PlayerRail } from '@/app/game/[id]/components/PlayerRail/PlayerRail.tsx';
 import { Badge } from '@/components/badge.tsx';
 import { Button } from '@/components/button.tsx';
+import { CardFan } from '@/components/card-fan.tsx';
 import { Card } from '@/components/card.tsx';
 import { color, fontSize, fontWeight, space } from '@/styles/tokens.stylex.ts';
 
@@ -104,11 +105,18 @@ function PrimitivesStory() {
           <Button size="lg">Large</Button>
         </div>
       </Stage>
+      <Stage title="Felt — fan and actions" background="felt">
+        <CardFan />
+        <div {...stylex.props(styles.controlRow)}>
+          <Button variant="gold">Gold</Button>
+          <Button variant="felt">Felt</Button>
+        </div>
+      </Stage>
       <Stage title="Card" background="cream">
         <Card className={stylex.props(styles.wMd).className}>
           <p {...stylex.props(styles.cardTitle)}>Surface container</p>
           <p {...stylex.props(styles.cardBody)}>
-            Cream/white surface used across dashboard, history, and join.
+            Ivory surface used across dashboard, history, and join.
           </p>
         </Card>
       </Stage>

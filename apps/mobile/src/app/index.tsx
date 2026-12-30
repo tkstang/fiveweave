@@ -15,12 +15,14 @@ import { mapTRPCErrorToPolicy } from '../api/error-policy.ts';
 import { useSession } from '../auth/client.ts';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
+import { CardFan } from '../components/CardFan.tsx';
 import { Screen } from '../components/Screen.tsx';
 import {
   GameCard,
   type DashboardGame,
 } from '../features/dashboard/GameCard.tsx';
 import { testId } from '../test/test-ids.ts';
+import { nativeDisplayFont, nativeRadius } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';
 
 function gameRoute(game: DashboardGame): string {
@@ -86,23 +88,41 @@ export default function HomeScreen() {
         }
         testID={testId('dashboard', 'scroll')}
       >
-        <View style={styles.actions}>
+        <View
+          style={[
+            styles.hero,
+            { backgroundColor: colors.felt, borderColor: colors.feltLine },
+          ]}
+        >
+          <CardFan />
+          <Text
+            accessibilityRole="header"
+            style={[styles.heroTitle, { color: colors.textOnDark }]}
+          >
+            Shall we play?
+          </Text>
           <Button
             accessibilityLabel="Create a new game"
+            block
             onPress={() => router.push('./create')}
             size="lg"
             testID={testId('dashboard', 'create')}
+            variant="gold"
           >
             Create game
           </Button>
           <Button
             accessibilityLabel="Join a game by invite code"
+            block
             onPress={() => router.push('./join')}
+            size="lg"
             testID={testId('dashboard', 'join')}
-            variant="secondary"
+            variant="felt"
           >
             Join game
           </Button>
+        </View>
+        <View style={styles.links}>
           <Button
             accessibilityLabel="Open game history"
             onPress={() => router.push('./history')}
@@ -205,9 +225,23 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  actions: {
-    display: 'flex',
-    flexDirection: 'column',
+  hero: {
+    borderRadius: nativeRadius.xl,
+    borderWidth: 1,
+    gap: 12,
+    padding: 16,
+  },
+  heroTitle: {
+    fontFamily: nativeDisplayFont,
+    fontSize: 32,
+    fontStyle: 'italic',
+    letterSpacing: -1,
+    lineHeight: 40,
+    textAlign: 'center',
+  },
+  links: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 10,
   },
   empty: {

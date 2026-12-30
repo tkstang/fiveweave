@@ -59,7 +59,7 @@ const styles = stylex.create({
     margin: 0,
     fontSize: fontSize.xs,
     fontWeight: fontWeight.semibold,
-    color: color.textMuted,
+    color: color.feltMuted,
   },
   prompt: {
     margin: 0,
@@ -73,10 +73,10 @@ const styles = stylex.create({
     paddingInline: space.xl,
     paddingBlock: space.sm,
     backgroundColor: {
-      default: color.teamGreen,
+      default: color.accent,
       ':hover': color.accentHover,
     },
-    color: color.textOnDark,
+    color: color.accentText,
     fontSize: fontSize.sm,
     fontWeight: fontWeight.bold,
     cursor: 'pointer',
@@ -85,7 +85,7 @@ const styles = stylex.create({
     transitionTimingFunction: 'ease',
     outlineStyle: { default: 'none', ':focus-visible': 'solid' },
     outlineWidth: { default: '0', ':focus-visible': '2px' },
-    outlineColor: color.focusRing,
+    outlineColor: color.textOnDark,
     outlineOffset: '2px',
   },
 });

@@ -1,11 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { palette } from '@sequence/design-tokens';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Appearance } from 'react-native';
 import type { ColorSchemeName } from 'react-native';
 
 import {
+  BOARD_FACE_KEY,
   THEME_STORAGE_KEY,
   ThemeContext,
   type ThemeMode,
@@ -34,6 +35,17 @@ function applyNativeOverride(mode: ThemeMode) {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
+  const [largeBoardFaces, setLarge] = useState(false);
+  const faceChosen = useRef(false);
+  const setLargeBoardFaces = useCallback((large: boolean) => {
+    faceChosen.current = true;
+    setLarge(large);
+    // Keep the setting for this session even when local storage is unavailable.
+    void AsyncStorage.setItem(BOARD_FACE_KEY, large ? 'large' : 'full').catch(
+      () => {},
+    );
+  }, []);
+
   const [mode, setModeState] = useState<ThemeMode>('system');
   const [systemScheme, setSystemScheme] = useState<ThemeScheme>(() =>
     resolveSystemScheme(Appearance.getColorScheme()),
@@ -45,6 +57,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     });
 
     let mounted = true;
+    void AsyncStorage.getItem(BOARD_FACE_KEY)
+      .then((stored) => {
+        if (mounted && !faceChosen.current) setLarge(stored === 'large');
+      })
+      .catch(() => {});
     void AsyncStorage.getItem(THEME_STORAGE_KEY).then((stored) => {
       if (!mounted || !isThemeMode(stored)) {
         return;
@@ -69,11 +86,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       mode,
+      largeBoardFaces,
+      setLargeBoardFaces,
       setMode,
       scheme,
       colors: palette[scheme],
     }),
-    [mode, setMode, scheme],
+    [mode, setMode, scheme, largeBoardFaces, setLargeBoardFaces],
   );
 
   return (

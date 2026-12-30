@@ -1,5 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { render, userEvent, waitFor } from '@testing-library/react-native';
+import {
+  fireEvent,
+  render,
+  userEvent,
+  waitFor,
+} from '@testing-library/react-native';
 import { Appearance } from 'react-native';
 
 import { ThemeProvider } from '../../theme/theme-provider.tsx';
@@ -56,6 +61,25 @@ afterEach(() => {
 });
 
 describe('SettingsScreen', () => {
+  it('restores large board faces and lets the player switch back to full cards', async () => {
+    asyncStorage.getItem.mockImplementation(async (key) =>
+      key === 'sequence-board-faces' ? 'large' : null,
+    );
+    const { getByLabelText } = await render(
+      <ThemeProvider>
+        <SettingsScreen />
+      </ThemeProvider>,
+    );
+    const control = () => getByLabelText('Large ranks and suits');
+    await waitFor(() => expect(control().props.value).toBe(true));
+    await fireEvent(control(), 'valueChange', false);
+    expect(control().props.value).toBe(false);
+    expect(asyncStorage.setItem).toHaveBeenCalledWith(
+      'sequence-board-faces',
+      'full',
+    );
+  });
+
   it('renders theme controls, logout, and the app version', async () => {
     const { getByLabelText, getByTestId, getByText } = await render(
       <ThemeProvider>

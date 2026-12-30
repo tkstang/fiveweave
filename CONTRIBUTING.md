@@ -120,8 +120,7 @@ See `AGENTS.md` for the full project guidance.
 
 ## Constraints
 
-Do not document not-yet-built features as if they exist:
-
-- There is no `/dev` UI playground yet; it is backlog work.
-- The board renders full card SVGs today. The symbolic/physical-board direction
-  is backlog work, not current behavior.
+- Keep the [UI playground](docs/development.md) development-only.
+- Boards default to full cards. Players can choose large ranks and suits on
+  each device. Keep the same positions and actions in both views, and keep
+  full cards in the hand.

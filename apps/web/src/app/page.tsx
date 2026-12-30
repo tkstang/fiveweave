@@ -3,9 +3,12 @@ import * as stylex from '@stylexjs/stylex';
 import Link from 'next/link';
 
 import { AppHeader } from '@/components/app-header.tsx';
+import { buttonProps } from '@/components/button.tsx';
+import { CardFan } from '@/components/card-fan.tsx';
 import { Card } from '@/components/card.tsx';
 import {
   color,
+  fontFamily,
   fontSize,
   fontWeight,
   lineHeight,
@@ -59,75 +62,66 @@ const styles = stylex.create({
     flexDirection: 'column',
   },
   hero: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: space.xxl,
+    display: 'grid',
+    justifyContent: 'center',
+    justifyItems: 'center',
+    alignContent: 'center',
+    columnGap: space.huge,
+    rowGap: space.xxl,
+    gridTemplateColumns: {
+      default: 'minmax(0, 36rem)',
+      '@media (min-width: 900px)': 'minmax(0, 30rem) minmax(0, 31rem)',
+    },
     paddingInline: space.xxl,
-    paddingBlock: '80px',
-    textAlign: 'center',
-    backgroundColor: color.felt,
+    paddingBlock: {
+      default: space.xxxl,
+      '@media (min-width: 640px)': '72px',
+    },
+    textAlign: { default: 'center', '@media (min-width: 900px)': 'start' },
+    backgroundColor: color.feltDark,
+    backgroundImage: `radial-gradient(ellipse at 50% 34%, ${color.felt}, ${color.feltDark} 76%)`,
     color: color.textOnDark,
   },
+  // Above the headline on small screens, beside it on wide ones.
+  heroFan: {
+    width: '100%',
+    alignSelf: 'center',
+    gridColumn: { default: 'auto', '@media (min-width: 900px)': '2' },
+    gridRow: { default: 'auto', '@media (min-width: 900px)': '1 / span 3' },
+  },
+  heroCopy: {
+    justifySelf: { default: 'center', '@media (min-width: 900px)': 'start' },
+  },
   heroTitle: {
-    maxWidth: '42rem',
+    fontFamily: fontFamily.display,
     fontSize: {
-      default: fontSize.xxl,
-      '@media (min-width: 640px)': '3rem',
+      default: '2.25rem',
+      '@media (min-width: 640px)': '3.25rem',
     },
-    fontWeight: fontWeight.black,
-    lineHeight: lineHeight.tight,
-    letterSpacing: '-0.02em',
+    fontStyle: 'italic',
+    fontWeight: fontWeight.regular,
+    lineHeight: 1.05,
+    letterSpacing: '-0.035em',
+    textWrap: 'balance',
   },
   heroLede: {
-    maxWidth: '36rem',
-    fontSize: fontSize.lg,
+    maxWidth: '32rem',
+    fontSize: {
+      default: fontSize.md,
+      '@media (min-width: 640px)': fontSize.lg,
+    },
     lineHeight: lineHeight.normal,
-    opacity: 0.92,
+    color: color.feltMuted,
   },
   ctaRow: {
     display: 'flex',
     flexWrap: 'wrap',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: space.md,
-  },
-  ctaPrimary: {
-    borderRadius: radius.lg,
-    paddingInline: space.xxl,
-    paddingBlock: space.md,
-    fontSize: fontSize.md,
-    fontWeight: fontWeight.semibold,
-    backgroundColor: color.teamGreen,
-    color: color.accentText,
-    filter: { default: 'none', ':hover': 'brightness(0.95)' },
-    transitionProperty: 'filter',
-    transitionDuration: '140ms',
-    outlineStyle: { default: 'none', ':focus-visible': 'solid' },
-    outlineWidth: { default: '0', ':focus-visible': '2px' },
-    outlineColor: color.textOnDark,
-    outlineOffset: '2px',
-  },
-  ctaSecondary: {
-    borderRadius: radius.lg,
-    borderStyle: 'solid',
-    borderWidth: '1.5px',
-    borderColor: 'rgba(255,255,255,0.7)',
-    paddingInline: space.xxl,
-    paddingBlock: space.md,
-    fontSize: fontSize.md,
-    fontWeight: fontWeight.semibold,
-    color: color.textOnDark,
-    backgroundColor: {
-      default: 'transparent',
-      ':hover': 'rgba(255,255,255,0.1)',
+    justifyContent: {
+      default: 'center',
+      '@media (min-width: 900px)': 'flex-start',
     },
-    transitionProperty: 'background-color',
-    transitionDuration: '140ms',
-    outlineStyle: { default: 'none', ':focus-visible': 'solid' },
-    outlineWidth: { default: '0', ':focus-visible': '2px' },
-    outlineColor: color.textOnDark,
-    outlineOffset: '2px',
+    gap: space.md,
   },
   howSection: {
     marginInline: 'auto',
@@ -139,8 +133,10 @@ const styles = stylex.create({
   howTitle: {
     marginBlockEnd: space.xxxl,
     textAlign: 'center',
-    fontSize: fontSize.xl,
-    fontWeight: fontWeight.bold,
+    fontFamily: fontFamily.display,
+    fontSize: fontSize.xxl,
+    fontWeight: fontWeight.regular,
+    letterSpacing: '-0.02em',
   },
   stepGrid: {
     display: 'grid',
@@ -155,19 +151,21 @@ const styles = stylex.create({
   },
   stepBadge: {
     display: 'inline-flex',
-    height: '28px',
-    width: '28px',
+    height: '36px',
+    width: '36px',
     alignItems: 'center',
     justifyContent: 'center',
     marginBlockEnd: space.md,
-    borderRadius: radius.pill,
-    backgroundColor: color.slate,
-    color: color.textOnDark,
-    fontSize: fontSize.sm,
-    fontWeight: fontWeight.bold,
+    borderRadius: radius.round,
+    backgroundColor: color.feltDark,
+    color: color.gold,
+    fontFamily: fontFamily.display,
+    fontSize: fontSize.lg,
   },
   stepTitle: {
     marginBlockEnd: space.xs,
+    fontFamily: fontFamily.display,
+    fontSize: fontSize.lg,
     fontWeight: fontWeight.bold,
   },
   stepBody: {
@@ -181,12 +179,18 @@ const styles = stylex.create({
     alignItems: 'center',
     gap: space.lg,
     paddingInline: space.xxl,
-    paddingBlockEnd: '80px',
+    paddingBlock: space.huge,
     textAlign: 'center',
+    backgroundColor: color.feltDark,
+    backgroundImage: `radial-gradient(ellipse at 50% 50%, ${color.felt}, ${color.feltDark} 76%)`,
+    color: color.textOnDark,
   },
   ctaSectionTitle: {
-    fontSize: fontSize.xl,
-    fontWeight: fontWeight.bold,
+    fontFamily: fontFamily.display,
+    fontSize: fontSize.xxl,
+    fontStyle: 'italic',
+    fontWeight: fontWeight.regular,
+    letterSpacing: '-0.02em',
   },
   footer: {
     paddingInline: space.xxl,
@@ -213,18 +217,27 @@ export default function HomePage() {
 
       <main {...stylex.props(styles.main)}>
         <section {...stylex.props(styles.hero)}>
-          <h1 {...stylex.props(styles.heroTitle)}>
+          <div {...stylex.props(styles.heroFan)}>
+            <CardFan size="large" />
+          </div>
+          <h1 {...stylex.props(styles.heroCopy, styles.heroTitle)}>
             Play a card. Make a line of five.
           </h1>
-          <p {...stylex.props(styles.heroLede)}>
+          <p {...stylex.props(styles.heroCopy, styles.heroLede)}>
             Gather 2, 3, 4 or 6 players for Fiveweave online, or pass one device
             between two players.
           </p>
-          <div {...stylex.props(styles.ctaRow)}>
-            <Link href="/signup" {...stylex.props(styles.ctaPrimary)}>
+          <div {...stylex.props(styles.heroCopy, styles.ctaRow)}>
+            <Link
+              href="/signup"
+              {...buttonProps({ variant: 'gold', size: 'lg' })}
+            >
               Get started
             </Link>
-            <Link href="/login" {...stylex.props(styles.ctaSecondary)}>
+            <Link
+              href="/login"
+              {...buttonProps({ variant: 'felt', size: 'lg' })}
+            >
               I have an account
             </Link>
           </div>
@@ -247,7 +260,10 @@ export default function HomePage() {
 
         <section {...stylex.props(styles.ctaSection)}>
           <h2 {...stylex.props(styles.ctaSectionTitle)}>Ready to play?</h2>
-          <Link href="/signup" {...stylex.props(styles.ctaPrimary)}>
+          <Link
+            href="/signup"
+            {...buttonProps({ variant: 'gold', size: 'lg' })}
+          >
             Create your free account
           </Link>
         </section>

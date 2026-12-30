@@ -38,15 +38,15 @@ const styles = stylex.create({
   },
   neutral: {
     backgroundColor: color.neutralBadgeBg,
-    color: color.slate,
+    color: color.text,
   },
   win: {
-    backgroundColor: color.teamGreen,
-    color: color.textOnDark,
+    backgroundColor: color.accent,
+    color: color.accentText,
   },
   loss: {
-    backgroundColor: color.teamRed,
-    color: color.textOnDark,
+    backgroundColor: color.danger,
+    color: color.dangerText,
   },
 });
 

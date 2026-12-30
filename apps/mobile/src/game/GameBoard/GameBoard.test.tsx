@@ -24,6 +24,7 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 
+import { fallbackTheme, ThemeContext } from '../../theme/use-theme.ts';
 import { GameBoard } from './GameBoard.tsx';
 import { createBoardLayoutMap } from './layout-map.ts';
 
@@ -52,6 +53,40 @@ function styleFor(testNode: { props: { style?: unknown } }): ViewStyle {
 }
 
 describe('GameBoard', () => {
+  it('updates memoized faces in place and retains targets, chips and corners', async () => {
+    const onCellPress = jest.fn();
+    const board = { '1AC': { chip: 1, lockedBy: 7 } } as const;
+    const view = (largeBoardFaces: boolean) => (
+      <ThemeContext.Provider value={{ ...fallbackTheme, largeBoardFaces }}>
+        <GameBoard
+          board={board}
+          onCellPress={onCellPress}
+          highlightedCells={['1TH']}
+        />
+      </ThemeContext.Provider>
+    );
+    const { getByTestId, queryByTestId, rerender } = await render(view(false));
+    expect(getByTestId('board.cell.1TH.card')).toBeTruthy();
+    await rerender(view(true));
+    expect(queryByTestId('board.cell.1TH.card')).toBeNull();
+    expect(getByTestId('board.cell.1TH.symbols')).toHaveTextContent(/10\s*♥/);
+    expect(getByTestId('board.cell.1TH.spotlight.target')).toBeTruthy();
+    expect(getByTestId('board.cell.1AC.lock')).toBeTruthy();
+    expect(getByTestId('board.cell.1WW.wild')).toBeTruthy();
+    expect(getByTestId('board.cell.1AC.symbols')).toHaveTextContent(/A♣/);
+    const user = userEvent.setup();
+    await user.press(getByTestId('board.rotate'));
+    expect(getByTestId('board.cell.1TH.symbols')).toHaveStyle({
+      transform: [{ rotate: '-90deg' }],
+    });
+    // Sideways cells put the rank and suit on one line.
+    expect(getByTestId('board.cell.1TH.symbols')).toHaveTextContent(
+      '10♥\uFE0E',
+    );
+    await user.press(getByTestId('board.cell.1TH'));
+    expect(onCellPress).toHaveBeenCalledWith('1TH');
+  });
+
   it('renders the 10x10 game-logic board with stable cell testIDs', async () => {
     const { getByTestId, getAllByTestId } = await render(
       <GameBoard board={{}} />,

@@ -171,7 +171,7 @@ const styles = stylex.create({
     flexShrink: 0,
     fontSize: fontSize.xs,
     fontWeight: fontWeight.bold,
-    color: color.teamGreen,
+    color: color.accent,
   },
   boardSection: {
     display: 'flex',
@@ -200,7 +200,7 @@ const styles = stylex.create({
     paddingBlock: space.sm,
     fontSize: fontSize.sm,
     fontWeight: fontWeight.bold,
-    color: color.teamBlue,
+    color: color.text,
     cursor: 'grab',
     transitionProperty: 'background-color, border-color',
     transitionDuration: '140ms',

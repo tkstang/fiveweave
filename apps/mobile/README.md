@@ -20,6 +20,11 @@ The home screen icon in `src/assets/icon.png` is a 1024 × 1024 RGB export of
 `../web/src/app/icon.svg`. Export without transparency or rounded corners.
 Changing the icon requires a native rebuild.
 
+In Settings, turn on **Large ranks and suits** to simplify the board.
+During a game, tap **A♠** beside Concede to switch views, including as a
+guest. The choice stays on this device. Both views show your hand as
+full cards.
+
 ## Commands
 
 ```bash

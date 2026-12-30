@@ -5,13 +5,15 @@ import type { DragEvent } from 'react';
 
 import { color, fontWeight, shadow } from '@/styles/tokens.stylex.ts';
 
-import type { CellHighlight } from '../GameBoard.utils.ts';
+import type { BoardCellView, CellHighlight } from '../GameBoard.utils.ts';
 import { Chip } from './Chip.tsx';
 
 export interface BoardCellProps {
   position: Position;
   isCorner: boolean;
   cardCode: string | null;
+  face?: BoardCellView['face'];
+  faceRotation?: number;
   assetPath: string | null;
   chip?: 1 | 2 | 3;
   lockedBy?: number;
@@ -37,7 +39,10 @@ const styles = stylex.create({
     borderStyle: 'solid',
     borderColor: color.border,
     backgroundColor: color.surface,
-    boxShadow: shadow.sm,
+    boxShadow: {
+      default: shadow.sm,
+      ':focus-visible': `0 0 0 5px ${color.boardInk}`,
+    },
     padding: 0,
     cursor: 'pointer',
     transitionProperty: 'box-shadow, filter, outline-color',
@@ -45,33 +50,71 @@ const styles = stylex.create({
     transitionTimingFunction: 'ease',
     outlineStyle: { default: 'none', ':focus-visible': 'solid' },
     outlineWidth: { default: '0', ':focus-visible': '2px' },
-    outlineColor: color.focusRing,
+    outlineColor: color.boardGold,
+    zIndex: { default: 'auto', ':focus-visible': 2 },
     outlineOffset: '1px',
   },
   corner: {
-    backgroundColor: '#e8d9b5',
+    backgroundColor: color.boardGold,
+  },
+  symbolic: {
+    containerType: 'size',
+    backgroundColor: color.boardPaper,
+  },
+  face: {
+    position: 'absolute',
+    inset: 0,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'column',
+    fontSize: 'min(64cqw, 46cqh)',
+    fontWeight: fontWeight.bold,
+    lineHeight: 1,
+    color: color.boardInk,
+    pointerEvents: 'none',
+  },
+  red: {
+    color: color.boardRed,
   },
   highlightValid: {
     // Spotlight: valid cells stay bright and lift above the dimmed board. The
     // dimming of the other cells (see `dimmed` + GameBoard) is the primary cue.
-    zIndex: 1,
-    boxShadow: shadow.lg,
+    zIndex: { default: 1, ':focus-visible': 2 },
+    boxShadow: {
+      default: shadow.lg,
+      ':focus-visible': `0 0 0 5px ${color.boardInk}`,
+    },
   },
   dimmed: {
     // Applied to every non-target cell while a card's targets are previewed.
-    filter: 'brightness(0.32) saturate(0.75)',
+    filter: {
+      default: 'brightness(0.32) saturate(0.75)',
+      ':focus-visible': 'none',
+    },
   },
-  highlightPending: {
-    boxShadow: 'inset 0 0 0 2px #ffffff',
+  index: {
+    insetBlockEnd: 'auto',
+    height: '32cqw',
+    fontSize: '29cqw',
   },
-  highlightConfirm: {
-    boxShadow: `inset 0 0 0 2px ${color.teamGreen}`,
-    filter: 'brightness(1.1)',
+  marks: { whiteSpace: 'pre', flexShrink: 0 },
+  ring: {
+    position: 'absolute',
+    inset: 0,
+    pointerEvents: 'none',
+    borderRadius: 'inherit',
+    boxShadow: `inset 0 0 0 2px ${color.boardInk}, inset 0 0 0 3px ${color.boardPaper}`,
+  },
+  // Leave the rank and suit above an occupied chip clear of the ring.
+  belowIndex: { insetBlockStart: '32cqw' },
+  selectedRing: {
+    boxShadow: `inset 0 0 0 1px ${color.boardInk}, inset 0 0 0 4px ${color.boardGold}, inset 0 0 0 5px ${color.boardInk}`,
   },
   winning: {
     outlineStyle: 'solid',
     outlineWidth: '2px',
-    outlineColor: color.highlight,
+    outlineColor: color.boardGold,
     outlineOffset: '1px',
   },
   image: {
@@ -85,21 +128,16 @@ const styles = stylex.create({
     justifyContent: 'center',
     fontSize: 'clamp(0.45rem, 1.6vw, 0.8rem)',
     fontWeight: fontWeight.black,
-    color: color.textFaint,
+    color: color.boardInk,
   },
 });
-
-const HIGHLIGHT_STYLE = {
-  'valid-target': styles.highlightValid,
-  'hover-confirm': styles.highlightConfirm,
-  'pending-choice': styles.highlightPending,
-  'choice-selected': styles.highlightConfirm,
-} satisfies Record<CellHighlight, unknown>;
 
 export function BoardCell({
   position,
   isCorner,
   cardCode,
+  face,
+  faceRotation = 0,
   assetPath,
   chip,
   lockedBy,
@@ -114,6 +152,11 @@ export function BoardCell({
   onDragOver,
   onDrop,
 }: BoardCellProps) {
+  const quarterTurn = faceRotation % 180 !== 0;
+  // The small index above a chip has the opposite aspect ratio to a free cell.
+  const stacked = chip ? quarterTurn : !quarterTurn;
+  const selected =
+    highlight === 'choice-selected' || highlight === 'hover-confirm';
   const label = isCorner ? 'wild corner' : (cardCode ?? position);
   const handleDragStart = (event: DragEvent<HTMLButtonElement>) => {
     if (!draggable) {
@@ -159,12 +202,29 @@ export function BoardCell({
       {...stylex.props(
         styles.cell,
         isCorner && styles.corner,
+        face && styles.symbolic,
         dimmed && styles.dimmed,
-        highlight ? HIGHLIGHT_STYLE[highlight] : null,
+        highlight === 'valid-target' && styles.highlightValid,
         winning && styles.winning,
       )}
     >
-      {assetPath ? (
+      {face ? (
+        <span
+          aria-hidden
+          {...stylex.props(
+            styles.face,
+            chip && styles.index,
+            face.red && styles.red,
+          )}
+        >
+          <span
+            {...stylex.props(styles.marks)}
+            style={{ transform: `rotate(${-faceRotation}deg)` }}
+          >
+            {`${face.rank}${stacked ? '\n' : ''}${face.suit}`}
+          </span>
+        </span>
+      ) : assetPath ? (
         <Image
           src={assetPath}
           alt=""
@@ -179,6 +239,16 @@ export function BoardCell({
           W
         </span>
       )}
+      {selected || highlight === 'pending-choice' ? (
+        <span
+          aria-hidden
+          {...stylex.props(
+            styles.ring,
+            selected && styles.selectedRing,
+            face && chip && styles.belowIndex,
+          )}
+        />
+      ) : null}
       {chip ? (
         <Chip team={chip} locked={lockedBy !== undefined} winning={winning} />
       ) : null}

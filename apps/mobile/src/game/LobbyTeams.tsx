@@ -302,9 +302,7 @@ export function LobbyTeams({
                 <Badge size="sm" variant={badgeVariant}>
                   T{team}
                 </Badge>
-                <Text
-                  style={[styles.teamLabel, { color: colors[badgeVariant] }]}
-                >
+                <Text style={[styles.teamLabel, { color: colors.text }]}>
                   {TEAM_META[team].label}
                 </Text>
               </View>

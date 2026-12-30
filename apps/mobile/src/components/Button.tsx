@@ -9,13 +9,21 @@ import {
 } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'destructive';
+/** `gold` and `felt` are for actions placed on a felt surface. */
+export type ButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'destructive'
+  | 'gold'
+  | 'felt';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps {
   children: ReactNode;
   variant?: ButtonVariant;
   size?: ButtonSize;
+  /** Stretch across the parent instead of hugging the label. */
+  block?: boolean;
   disabled?: boolean;
   testID?: string;
   accessibilityLabel?: string;
@@ -24,6 +32,7 @@ export interface ButtonProps {
 
 export function Button({
   accessibilityLabel,
+  block = false,
   children,
   disabled = false,
   onPress,
@@ -33,20 +42,29 @@ export function Button({
 }: ButtonProps) {
   const theme = useTheme();
   const colors = theme.colors;
-  const fill =
-    variant === 'primary'
-      ? colors.accent
-      : variant === 'destructive'
-        ? colors.danger
-        : colors.surfaceRaised;
-  const border =
-    variant === 'secondary'
-      ? colors.borderStrong
-      : variant === 'destructive'
-        ? colors.danger
-        : colors.accent;
-  const labelColor =
-    disabled || variant === 'secondary' ? colors.text : colors.accentText;
+  const { border, fill, label } = {
+    primary: {
+      border: colors.accent,
+      fill: colors.accent,
+      label: colors.accentText,
+    },
+    secondary: {
+      border: colors.borderStrong,
+      fill: colors.surfaceRaised,
+      label: colors.text,
+    },
+    destructive: {
+      border: colors.danger,
+      fill: colors.danger,
+      label: colors.dangerText,
+    },
+    gold: { border: colors.gold, fill: colors.gold, label: colors.feltDark },
+    felt: {
+      border: colors.feltMuted,
+      fill: 'transparent',
+      label: colors.textOnDark,
+    },
+  }[variant];
 
   return (
     <Pressable
@@ -58,13 +76,21 @@ export function Button({
       style={({ pressed }) => [
         styles.root,
         styles[size],
+        block ? styles.block : null,
         { backgroundColor: fill, borderColor: border },
-        pressed && !disabled ? styles.pressed : null,
+        pressed && !disabled
+          ? variant === 'primary'
+            ? {
+                backgroundColor: colors.accentHover,
+                borderColor: colors.accentHover,
+              }
+            : styles.pressed
+          : null,
         disabled ? styles.disabled : null,
       ]}
       testID={testID}
     >
-      <Text style={[styles.label, { color: labelColor }]}>{children}</Text>
+      <Text style={[styles.label, { color: label }]}>{children}</Text>
     </Pressable>
   );
 }
@@ -73,11 +99,14 @@ const styles = StyleSheet.create({
   root: {
     alignItems: 'center',
     alignSelf: 'flex-start',
-    borderRadius: nativeRadius.md,
+    borderRadius: nativeRadius.lg,
     borderStyle: 'solid',
     borderWidth: 1,
     display: 'flex',
     justifyContent: 'center',
+  },
+  block: {
+    alignSelf: 'stretch',
   },
   sm: {
     minHeight: nativeChromeSize.control.sm,

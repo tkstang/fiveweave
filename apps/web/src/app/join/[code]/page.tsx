@@ -10,6 +10,7 @@ import { useTRPC } from '@/lib/trpc/client.ts';
 import { useSession } from '@/lib/use-session.ts';
 import {
   color,
+  fontFamily,
   fontSize,
   fontWeight,
   lineHeight,
@@ -40,8 +41,10 @@ const styles = stylex.create({
     color: color.textFaint,
   },
   title: {
-    fontSize: fontSize.xl,
-    fontWeight: fontWeight.bold,
+    fontFamily: fontFamily.display,
+    fontSize: fontSize.xxl,
+    fontWeight: fontWeight.regular,
+    letterSpacing: '-0.02em',
     lineHeight: lineHeight.tight,
     color: color.text,
     margin: 0,

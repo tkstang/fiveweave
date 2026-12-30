@@ -86,7 +86,7 @@ describe('PlayerRail', () => {
       { selected: true },
     );
     expect(styleFor(getByTestId('game.player.1'))).toMatchObject({
-      borderColor: palette.light.highlight,
+      borderColor: palette.light.gold,
       borderWidth: 2,
     });
     expect(getByTestId('game.player.1.turn')).toBeTruthy();

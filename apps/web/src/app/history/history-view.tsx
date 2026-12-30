@@ -7,6 +7,7 @@ import { Button } from '@/components/button.tsx';
 import { Card } from '@/components/card.tsx';
 import {
   color,
+  fontFamily,
   fontSize,
   fontWeight,
   radius,
@@ -61,8 +62,10 @@ const styles = stylex.create({
   },
   pageTitle: {
     margin: 0,
-    fontSize: fontSize.xl,
-    fontWeight: fontWeight.bold,
+    fontFamily: fontFamily.display,
+    fontSize: fontSize.xxl,
+    fontWeight: fontWeight.regular,
+    letterSpacing: '-0.02em',
     color: color.text,
   },
   sectionLabel: {
@@ -97,8 +100,10 @@ const styles = stylex.create({
     gap: space.xxl,
   },
   recordValue: {
-    fontSize: fontSize.xl,
-    fontWeight: fontWeight.black,
+    fontFamily: fontFamily.display,
+    fontSize: fontSize.xxl,
+    fontWeight: fontWeight.regular,
+    fontVariantNumeric: 'tabular-nums',
     color: color.text,
   },
   recordLabel: {

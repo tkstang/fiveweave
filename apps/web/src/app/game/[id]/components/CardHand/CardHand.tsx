@@ -110,7 +110,7 @@ const styles = stylex.create({
   },
   cardSelected: {
     zIndex: zIndex.raised,
-    boxShadow: `0 0 0 2px ${color.teamGreen}, ${shadow.lg}`,
+    boxShadow: `0 0 0 2px ${color.accent}, ${shadow.lg}`,
   },
   cardImage: {
     borderRadius: radius.md,
@@ -122,11 +122,11 @@ const styles = stylex.create({
     insetInlineEnd: space.xs,
     borderRadius: radius.sm,
     paddingInline: space.xs,
-    backgroundColor: color.teamRed,
+    backgroundColor: color.danger,
     fontSize: '0.6rem',
     fontWeight: fontWeight.black,
     textTransform: 'uppercase',
-    color: color.textOnDark,
+    color: color.dangerText,
   },
 });
 

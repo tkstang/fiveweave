@@ -82,7 +82,7 @@ export function CardHand({
                 styles.cardButton,
                 {
                   backgroundColor: colors.surfaceRaised,
-                  borderColor: selected ? colors.teamGreen : colors.border,
+                  borderColor: selected ? colors.accent : colors.border,
                   transform: transformFor(index, hand.length, selected),
                 },
                 selected ? styles.cardSelected : null,
@@ -118,7 +118,11 @@ export function CardHand({
                   ]}
                   testID={`${cardTestId}.turnIn`}
                 >
-                  <Text style={styles.turnInText}>Turn in</Text>
+                  <Text
+                    style={[styles.turnInText, { color: colors.accentText }]}
+                  >
+                    Turn in
+                  </Text>
                 </Pressable>
               ) : null}
             </Pressable>
@@ -218,7 +222,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
   },
   turnInText: {
-    color: '#ffffff',
     fontSize: 10,
     fontWeight: '800',
     lineHeight: 12,

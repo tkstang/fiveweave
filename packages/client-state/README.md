@@ -7,6 +7,9 @@ This package is framework-free TypeScript. It depends only on
 React Native, tests, and dev playground fixtures without pulling in API or UI
 runtime code.
 
+`boardFace(card)` formats the rank and suit for the optional large board
+symbols on both clients. The underlying game card stays unchanged.
+
 ## Responsibilities
 
 - Define the redacted `GameSnapshotView` shape consumed by client routes.

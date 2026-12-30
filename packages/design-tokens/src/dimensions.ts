@@ -34,6 +34,7 @@ export const shadow = {
 } as const;
 
 export const fontFamily = {
+  display: 'Georgia, "Times New Roman", serif',
   sans: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
   mono: 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace',
 } as const;

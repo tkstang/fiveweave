@@ -107,6 +107,7 @@ The game route uses `GameSnapshotView` plus streamed events from
 `components/game-state.ts`. Leaf components are prop-driven and should stay
 usable from tests or the fixture-driven playground (see above).
 
-The board currently uses full card SVGs from `public/cards` and renders them
-with `object-fit: contain`. A symbolic/physical-board rendering direction is a
-backlog item, not an implemented mode.
+Use **Board faces** beside Rotate to switch between full cards (the default)
+and large ranks and suits. This browser remembers the choice. Your hand and
+other players’ boards stay the same. Full cards use SVGs from `public/cards`
+with `object-fit: contain`.

@@ -13,7 +13,8 @@ directly for native theme values and component styles.
 - Export static dimensions through `space`, `radius`, `shadow`, `fontFamily`,
   `fontSize`, `fontWeight`, `lineHeight`, and `zIndex`.
 - Generate web StyleX token/theme files under `apps/web/src/styles`.
-- Keep light and dark palette keys in parity through tests.
+- Keep light and dark palette keys in parity, and text contrast at 4.5:1 or
+  better, through tests.
 
 ## Public Surface
 
@@ -56,7 +57,8 @@ Mobile imports `palette` directly for:
 Mobile maps shared spacing, radius, and font-size values to React Native
 numbers in `apps/mobile/src/theme/native-tokens.ts`. Native-only chrome sizing
 and line-height exceptions also live there so component dimensions do not drift
-as scattered literals.
+as scattered literals. `nativeDisplayFont` takes the first family of
+`fontFamily.display`, because React Native does not accept a CSS font stack.
 
 When adding a token, update the shared source here first, then update the web
 generated files and mobile consumers as needed.

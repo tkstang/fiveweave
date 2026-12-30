@@ -73,6 +73,7 @@ const styles = stylex.create({
     borderRadius: radius.md,
     borderStyle: 'solid',
     borderWidth: '1.5px',
+    minHeight: '44px',
     paddingBlock: space.sm,
     paddingInline: space.sm,
     fontFamily: 'inherit',
@@ -93,9 +94,9 @@ const styles = stylex.create({
     borderColor: color.borderStrong,
   },
   optionButtonActive: {
-    backgroundColor: color.slate,
-    color: color.textOnDark,
-    borderColor: color.slate,
+    backgroundColor: color.text,
+    color: color.surface,
+    borderColor: color.text,
   },
   capitalize: {
     textTransform: 'capitalize',
@@ -152,7 +153,7 @@ const styles = stylex.create({
   },
   error: {
     fontSize: fontSize.sm,
-    color: color.teamRed,
+    color: color.danger,
   },
 });
 

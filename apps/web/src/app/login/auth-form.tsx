@@ -8,10 +8,12 @@ import type { FormEvent } from 'react';
 import { Button } from '@/components/button.tsx';
 import {
   color,
+  fontFamily,
   fontSize,
   fontWeight,
   lineHeight,
   radius,
+  shadow,
   space,
 } from '@/styles/tokens.stylex.ts';
 
@@ -22,11 +24,21 @@ const styles = stylex.create({
     gap: space.lg,
     width: '100%',
     maxWidth: '24rem',
+    borderRadius: radius.xl,
+    backgroundColor: color.surface,
+    color: color.text,
+    padding: {
+      default: space.xl,
+      '@media (min-width: 640px)': space.xxxl,
+    },
+    boxShadow: shadow.lg,
   },
   title: {
     margin: 0,
-    fontSize: fontSize.xl,
-    fontWeight: fontWeight.bold,
+    fontFamily: fontFamily.display,
+    fontSize: fontSize.xxl,
+    fontWeight: fontWeight.regular,
+    letterSpacing: '-0.02em',
     lineHeight: lineHeight.tight,
     color: color.text,
   },
@@ -42,9 +54,13 @@ const styles = stylex.create({
     borderRadius: radius.md,
     borderWidth: '1px',
     borderStyle: 'solid',
-    borderColor: { default: color.border, ':focus-visible': color.focusRing },
+    borderColor: {
+      default: color.borderStrong,
+      ':focus-visible': color.focusRing,
+    },
     backgroundColor: color.surface,
     color: color.text,
+    minHeight: '44px',
     paddingBlock: space.sm,
     paddingInline: space.md,
     fontSize: fontSize.md,
@@ -61,13 +77,13 @@ const styles = stylex.create({
     borderColor: color.danger,
   },
   fieldError: {
-    color: color.teamRed,
+    color: color.danger,
     fontSize: fontSize.xs,
     fontWeight: fontWeight.regular,
   },
   formError: {
     margin: 0,
-    color: color.teamRed,
+    color: color.danger,
     fontSize: fontSize.sm,
   },
   footer: {
@@ -77,12 +93,9 @@ const styles = stylex.create({
     color: color.textMuted,
   },
   link: {
-    color: { default: color.teamBlue, ':hover': color.accentHover },
+    color: color.accent,
     fontWeight: fontWeight.semibold,
     textDecorationLine: { default: 'none', ':hover': 'underline' },
-    transitionProperty: 'color',
-    transitionDuration: '120ms',
-    transitionTimingFunction: 'ease',
     outlineStyle: { default: 'none', ':focus-visible': 'solid' },
     outlineWidth: { default: '0', ':focus-visible': '2px' },
     outlineColor: color.focusRing,

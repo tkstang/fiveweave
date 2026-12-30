@@ -27,7 +27,60 @@ describe('GameBoard utilities', () => {
   });
 });
 
+const menu = () => screen.getByRole('combobox', { name: 'Board faces' });
+const ten = () => screen.getByLabelText('TH 1TH');
+
 describe('<GameBoard>', () => {
+  it('remembers large ranks and suits without changing cell actions or labels', async () => {
+    const user = userEvent.setup();
+    const onCellSelect = vi.fn();
+    const view = (
+      <GameBoard
+        board={{ '1AC': { chip: 1, lockedBy: 7 } }}
+        onCellSelect={onCellSelect}
+      />
+    );
+    // Node 26 can expose an unavailable localStorage in the jsdom worker.
+    const storage = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value),
+    });
+    try {
+      const first = render(view);
+      expect(menu()).toHaveValue('full');
+      expect(ten().querySelector('img')).toHaveAttribute(
+        'src',
+        '/cards/TH.svg',
+      );
+      await user.selectOptions(menu(), 'large');
+      expect(ten()).toHaveTextContent(/10\s*♥/);
+      expect(ten().querySelector('img')).toBeNull();
+      const occupied = screen.getByLabelText('AC 1AC');
+      expect(occupied).toHaveTextContent('A♣');
+      expect(
+        within(occupied).getByLabelText('Team 1 chip locked'),
+      ).toBeVisible();
+      await user.click(screen.getByRole('button', { name: /rotate board/i }));
+      expect(within(ten()).getByText(/10♥/)).toHaveStyle({
+        transform: 'rotate(-90deg)',
+      });
+      expect(screen.getByLabelText('wild corner 1WW')).toHaveTextContent('W');
+      await user.click(ten());
+      expect(onCellSelect).toHaveBeenCalledWith('1TH');
+      first.unmount();
+      render(view);
+      expect(menu()).toHaveValue('large');
+      await user.selectOptions(menu(), 'full');
+      expect(ten().querySelector('img')).toHaveAttribute(
+        'src',
+        '/cards/TH.svg',
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('renders 100 accessible cells with card images and chips', () => {
     render(
       <GameBoard

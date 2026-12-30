@@ -75,12 +75,14 @@ const styles = stylex.create({
     color: color.textOnDark,
   },
   toastSuccess: {
-    borderColor: color.teamGreen,
-    backgroundColor: color.teamGreen,
+    borderColor: color.accent,
+    backgroundColor: color.accent,
+    color: color.accentText,
   },
   toastError: {
-    borderColor: color.teamRed,
-    backgroundColor: color.teamRed,
+    borderColor: color.danger,
+    backgroundColor: color.danger,
+    color: color.dangerText,
   },
   toastInfo: {
     borderColor: color.slate,
@@ -99,7 +101,6 @@ const styles = stylex.create({
   toastDetail: {
     marginBlockStart: space.xxs,
     fontSize: fontSize.xs,
-    opacity: 0.8,
   },
   dismiss: {
     backgroundColor: 'transparent',
@@ -108,13 +109,10 @@ const styles = stylex.create({
     color: 'inherit',
     fontSize: fontSize.sm,
     fontWeight: fontWeight.black,
-    opacity: { default: 0.7, ':hover': 1 },
     cursor: 'pointer',
-    transitionProperty: 'opacity',
-    transitionDuration: '140ms',
     outlineStyle: { default: 'none', ':focus-visible': 'solid' },
     outlineWidth: { default: '0', ':focus-visible': '2px' },
-    outlineColor: color.textOnDark,
+    outlineColor: 'currentColor',
     outlineOffset: '2px',
   },
   banner: {

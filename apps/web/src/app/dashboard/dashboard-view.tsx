@@ -6,14 +6,23 @@ import Link from 'next/link';
 import { AuthenticatedHeader } from '@/components/authenticated-header.tsx';
 import { Badge } from '@/components/badge.tsx';
 import { buttonProps } from '@/components/button.tsx';
+import { CardFan } from '@/components/card-fan.tsx';
 import { Card } from '@/components/card.tsx';
-import { color, fontSize, fontWeight, space } from '@/styles/tokens.stylex.ts';
+import {
+  color,
+  fontFamily,
+  fontSize,
+  fontWeight,
+  radius,
+  space,
+} from '@/styles/tokens.stylex.ts';
 
 import { ExpiryCountdown } from './expiry-countdown.tsx';
 
 const styles = stylex.create({
   fullWidth: {
     width: '100%',
+    justifyContent: 'space-between',
   },
   cardBody: {
     display: 'flex',
@@ -27,17 +36,19 @@ const styles = stylex.create({
     gap: space.sm,
   },
   resumeName: {
-    fontWeight: fontWeight.medium,
+    minWidth: 0,
+    overflowWrap: 'anywhere',
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.semibold,
   },
   resumeLink: {
     marginInlineStart: 'auto',
-    fontSize: fontSize.xs,
+    flexShrink: 0,
+    paddingBlock: space.sm,
+    fontSize: fontSize.sm,
     fontWeight: fontWeight.bold,
-    color: { default: color.teamGreen, ':hover': color.accentHover },
+    color: color.accent,
     textDecorationLine: { default: 'none', ':hover': 'underline' },
-    transitionProperty: 'color',
-    transitionDuration: '140ms',
-    transitionTimingFunction: 'ease',
     outlineStyle: { default: 'none', ':focus-visible': 'solid' },
     outlineWidth: { default: '0', ':focus-visible': '2px' },
     outlineColor: color.focusRing,
@@ -53,6 +64,10 @@ const styles = stylex.create({
     display: 'flex',
     alignItems: 'center',
     gap: space.sm,
+    borderBlockStartWidth: '1px',
+    borderBlockStartStyle: 'solid',
+    borderBlockStartColor: color.border,
+    paddingBlock: space.md,
     fontSize: fontSize.sm,
     color: color.text,
   },
@@ -65,15 +80,49 @@ const styles = stylex.create({
     marginInline: 'auto',
     display: 'flex',
     width: '100%',
-    maxWidth: '36rem',
+    maxWidth: '40rem',
     flexDirection: 'column',
-    gap: space.xxl,
+    gap: space.xxxl,
     padding: space.lg,
   },
-  actions: {
+  hero: {
     display: 'flex',
     flexDirection: 'column',
+    alignItems: 'center',
+    gap: space.lg,
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: color.feltLine,
+    borderRadius: radius.xl,
+    padding: {
+      default: space.lg,
+      '@media (min-width: 640px)': space.xxl,
+    },
+    textAlign: 'center',
+    backgroundColor: color.feltDark,
+    backgroundImage: `radial-gradient(ellipse at 50% 34%, ${color.felt}, ${color.feltDark} 76%)`,
+    color: color.textOnDark,
+  },
+  heroTitle: {
+    fontFamily: fontFamily.display,
+    fontSize: {
+      default: fontSize.xxl,
+      '@media (min-width: 640px)': '2.75rem',
+    },
+    fontStyle: 'italic',
+    fontWeight: fontWeight.regular,
+    lineHeight: 1.05,
+    letterSpacing: '-0.035em',
+  },
+  actions: {
+    display: 'grid',
+    gridTemplateColumns: {
+      default: '1fr',
+      '@media (min-width: 640px)': '1fr 1fr',
+    },
     gap: space.sm,
+    width: '100%',
+    maxWidth: '34rem',
   },
   sectionHeading: {
     marginBlockStart: 0,
@@ -97,25 +146,22 @@ const styles = stylex.create({
   stackTight: {
     display: 'flex',
     flexDirection: 'column',
-    gap: space.xs,
   },
   footer: {
     display: 'flex',
     flexWrap: 'wrap',
     gap: space.lg,
     fontSize: fontSize.sm,
-    color: color.accentHover,
+    color: color.accent,
   },
   historyLink: {
     marginBlockStart: space.md,
     display: 'inline-block',
-    fontSize: fontSize.xs,
+    paddingBlock: space.xs,
+    fontSize: fontSize.sm,
     fontWeight: fontWeight.semibold,
-    color: { default: color.teamBlue, ':hover': color.accentHover },
+    color: color.accent,
     textDecorationLine: { default: 'none', ':hover': 'underline' },
-    transitionProperty: 'color',
-    transitionDuration: '140ms',
-    transitionTimingFunction: 'ease',
     outlineStyle: { default: 'none', ':focus-visible': 'solid' },
     outlineWidth: { default: '0', ':focus-visible': '2px' },
     outlineColor: color.focusRing,
@@ -229,8 +275,8 @@ export function DashboardView({
   recents,
   isLoading = false,
 }: DashboardViewProps) {
-  const createProps = buttonProps({ size: 'lg' });
-  const localProps = buttonProps({ variant: 'secondary' });
+  const createProps = buttonProps({ variant: 'gold', size: 'lg' });
+  const localProps = buttonProps({ variant: 'felt', size: 'lg' });
   const createFull = stylex.props(styles.fullWidth);
   return (
     <div {...stylex.props(styles.page)}>
@@ -241,21 +287,27 @@ export function DashboardView({
       />
 
       <main {...stylex.props(styles.main)}>
-        <section {...stylex.props(styles.actions)}>
-          <Link
-            href="/create"
-            className={`${createProps.className ?? ''} ${createFull.className ?? ''}`.trim()}
-            style={{ ...createProps.style, ...createFull.style }}
-          >
-            + Create game
-          </Link>
-          <Link
-            href="/create?local=1"
-            className={`${localProps.className ?? ''} ${createFull.className ?? ''}`.trim()}
-            style={{ ...localProps.style, ...createFull.style }}
-          >
-            Pass &amp; play (local)
-          </Link>
+        <section {...stylex.props(styles.hero)}>
+          <CardFan />
+          <h1 {...stylex.props(styles.heroTitle)}>Shall we play?</h1>
+          <div {...stylex.props(styles.actions)}>
+            <Link
+              href="/create"
+              className={`${createProps.className ?? ''} ${createFull.className ?? ''}`.trim()}
+              style={{ ...createProps.style, ...createFull.style }}
+            >
+              Create game
+              <span aria-hidden="true">+</span>
+            </Link>
+            <Link
+              href="/create?local=1"
+              className={`${localProps.className ?? ''} ${createFull.className ?? ''}`.trim()}
+              style={{ ...localProps.style, ...createFull.style }}
+            >
+              Pass &amp; play (local)
+              <span aria-hidden="true">→</span>
+            </Link>
+          </div>
         </section>
 
         <section>

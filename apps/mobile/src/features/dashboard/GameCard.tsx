@@ -69,7 +69,7 @@ function statusVariant(status: string) {
 
 function resultVariant(result: DashboardGame['result']) {
   if (result === 'win') {
-    return 'teamGreen';
+    return 'accent';
   }
   if (result === 'loss') {
     return 'teamRed';
@@ -143,7 +143,7 @@ export function GameCard({ game, kind, onPress }: GameCardProps) {
                 <Badge
                   size="sm"
                   testID={testId('dashboard', cardKind, game.gameId, 'local')}
-                  variant="accent"
+                  variant="neutral"
                 >
                   LOCAL
                 </Badge>

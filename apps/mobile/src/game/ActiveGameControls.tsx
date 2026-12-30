@@ -38,7 +38,7 @@ export function ActiveGameControls({
   players,
   version,
 }: ActiveGameControlsProps) {
-  const { colors } = useTheme();
+  const { colors, largeBoardFaces, setLargeBoardFaces } = useTheme();
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
   const canSaveAndExit = local || !containsGuest(players);
   const mutationInput = { gameId, version };
@@ -125,6 +125,19 @@ export function ActiveGameControls({
               variant="destructive"
             >
               Concede
+            </Button>
+            <Button
+              accessibilityLabel={
+                largeBoardFaces
+                  ? 'Show full cards on the board'
+                  : 'Show large ranks and suits on the board'
+              }
+              size="sm"
+              variant={largeBoardFaces ? 'primary' : 'secondary'}
+              testID={testId('board', 'faces')}
+              onPress={() => setLargeBoardFaces(!largeBoardFaces)}
+            >
+              {'A\u2660\uFE0E'}
             </Button>
           </>
         )}

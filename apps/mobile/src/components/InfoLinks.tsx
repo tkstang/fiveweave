@@ -12,7 +12,7 @@ export function InfoLinks({ screen }: { screen: 'auth' | 'settings' }) {
       <Text
         accessibilityRole="link"
         onPress={() => router.push('/credits')}
-        style={[styles.link, { color: colors.accentHover }]}
+        style={[styles.link, { color: colors.accent }]}
         testID={testId(screen, 'credits')}
       >
         Credits

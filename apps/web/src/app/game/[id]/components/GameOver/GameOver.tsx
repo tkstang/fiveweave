@@ -60,7 +60,7 @@ const styles = stylex.create({
     marginBlockStart: space.xs,
     fontSize: fontSize.sm,
     fontWeight: fontWeight.bold,
-    color: color.teamRed,
+    color: color.danger,
   },
   actions: {
     display: 'flex',
@@ -89,7 +89,7 @@ const styles = stylex.create({
     borderWidth: 0,
     borderStyle: 'solid',
     backgroundColor: {
-      default: color.teamGreen,
+      default: color.accent,
       ':hover': color.accentHover,
     },
     color: color.accentText,
@@ -97,7 +97,7 @@ const styles = stylex.create({
   },
   rematchDisabled: {
     backgroundColor: { default: color.slateSoft, ':hover': color.slateSoft },
-    color: color.textFaint,
+    color: color.textOnDark,
     cursor: 'not-allowed',
   },
   dashboard: {

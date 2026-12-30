@@ -78,8 +78,7 @@ export function PlayerRail({
                 styles.player,
                 {
                   backgroundColor: colors.slateSoft,
-                  borderColor: active ? colors.highlight : 'transparent',
-                  opacity: connected ? 1 : 0.62,
+                  borderColor: active ? colors.gold : 'transparent',
                 },
                 active ? styles.activePlayer : null,
               ]}
@@ -139,7 +138,7 @@ export function PlayerRail({
                         styles.connectionBadge,
                         {
                           backgroundColor: colors.danger,
-                          color: colors.textOnDark,
+                          color: colors.dangerText,
                         },
                       ]}
                       testID={`${playerTestId}.offline`}
@@ -253,7 +252,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     lineHeight: 14,
-    opacity: 0.62,
+    opacity: 0.8,
   },
   turnBadge: {
     borderRadius: 999,
@@ -275,7 +274,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '800',
     lineHeight: 12,
-    opacity: 0.72,
+    opacity: 0.8,
   },
   metaRow: {
     alignItems: 'center',

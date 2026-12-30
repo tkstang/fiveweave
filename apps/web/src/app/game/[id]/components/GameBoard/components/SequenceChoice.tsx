@@ -55,10 +55,10 @@ const styles = stylex.create({
     fontWeight: fontWeight.bold,
     cursor: { default: 'pointer', ':disabled': 'not-allowed' },
     backgroundColor: {
-      default: color.teamGreen,
+      default: color.accent,
       ':disabled': color.slateSoft,
     },
-    color: { default: color.textOnDark, ':disabled': color.textFaint },
+    color: { default: color.accentText, ':disabled': color.textOnDark },
     transitionProperty: 'background-color, color',
     transitionDuration: '140ms',
     transitionTimingFunction: 'ease',
@@ -90,9 +90,9 @@ const styles = stylex.create({
     outlineOffset: '2px',
   },
   chipSelected: {
-    borderColor: color.teamGreen,
-    backgroundColor: color.teamGreen,
-    color: color.textOnDark,
+    borderColor: color.accent,
+    backgroundColor: color.accent,
+    color: color.accentText,
   },
   chipUnselected: {
     borderColor: color.border,
@@ -100,7 +100,7 @@ const styles = stylex.create({
     color: color.textMuted,
   },
   chipPinned: {
-    boxShadow: `0 0 0 2px ${color.highlight}`,
+    boxShadow: `0 0 0 1px ${color.savedBg}, 0 0 0 3px ${color.text}`,
   },
 });
 
