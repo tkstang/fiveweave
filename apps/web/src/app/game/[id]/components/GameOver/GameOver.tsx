@@ -20,7 +20,7 @@ import { TEAM_META } from '../LobbyTeams/LobbyTeams.tsx';
 export interface GameOverProps {
   winnerTeam?: Team | null;
   endReason?: string | null;
-  concededTeam?: number | null;
+  concededTeam?: Team | null;
   players: readonly SnapshotPlayer[];
   isRematching?: boolean;
   onRematch: () => void;
@@ -143,7 +143,9 @@ export function GameOver({
           </p>
         ) : null}
         {endReason === 'concede' && concededTeam ? (
-          <p {...stylex.props(styles.conceded)}>Team {concededTeam} conceded</p>
+          <p {...stylex.props(styles.conceded)}>
+            {TEAM_META[concededTeam].name} conceded
+          </p>
         ) : null}
       </div>
       <div {...stylex.props(styles.actions)}>

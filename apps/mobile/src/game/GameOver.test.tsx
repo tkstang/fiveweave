@@ -98,7 +98,7 @@ describe('GameOver', () => {
     );
 
     expect(getByText('Game conceded')).toBeTruthy();
-    expect(getByText('Team 2 conceded')).toBeTruthy();
+    expect(getByText('Green conceded')).toBeTruthy();
     expect(getByText('Your team won.')).toBeTruthy();
   });
 
@@ -152,7 +152,7 @@ describe('GameOver', () => {
     );
 
     expect(getByText('Game conceded')).toBeTruthy();
-    expect(getByText('Team 2 conceded')).toBeTruthy();
+    expect(getByText('Green conceded')).toBeTruthy();
     expect(getByText('No winner was recorded.')).toBeTruthy();
     expect(queryByTestId('game.over.sequence.1')).toBeNull();
   });

@@ -125,7 +125,7 @@ export function GameOver({
 
       {endReason === 'concede' && concededTeam ? (
         <Text style={[styles.conceded, { color: colors.danger }]}>
-          Team {concededTeam} conceded
+          {TEAM_META[concededTeam].label} conceded
         </Text>
       ) : null}
 
