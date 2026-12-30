@@ -5,7 +5,7 @@ description: Authoring conventions, context, and Markdown navigation rules.
 
 # Contributing to documentation
 
-Maintain documentation for **Sequence Online** as authored Markdown pages. Start
+Maintain documentation for **Fiveweave** as authored Markdown pages. Start
 from the [documentation index](index.md) to understand the intended audience and
 where each topic belongs.
 
@@ -34,7 +34,7 @@ The accepted record is
 
 | Track | Readers | Organizing principle |
 | --- | --- | --- |
-| `docs/` | Maintainers and agents building and operating Sequence Online | Flat pages; the root index groups Contents by page type: Concepts, Getting started, Reference, and Operations |
+| `docs/` | Maintainers and agents building and operating Fiveweave | Flat pages; the root index groups Contents by page type: Concepts, Getting started, Reference, and Operations |
 
 - Add new pages flat in `docs/` and list them under the matching index group.
   Do not add directory layers; moving to directories is a restructure that

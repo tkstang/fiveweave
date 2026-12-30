@@ -35,11 +35,11 @@ test.describe('remote game critical path', () => {
 
     await hostPage.goto(`/game/${gameId}`);
     await expect(
-      hostPage.getByRole('grid', { name: /sequence board/i }),
+      hostPage.getByRole('grid', { name: /fiveweave board/i }),
     ).toBeVisible();
     await guestPage.goto(`/game/${gameId}`);
     await expect(
-      guestPage.getByRole('grid', { name: /sequence board/i }),
+      guestPage.getByRole('grid', { name: /fiveweave board/i }),
     ).toBeVisible();
 
     await hostPage.getByRole('button', { name: /^TC$/ }).dispatchEvent('click');

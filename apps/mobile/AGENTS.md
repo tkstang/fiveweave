@@ -1,6 +1,6 @@
 # @sequence/mobile
 
-Expo SDK 57 iOS client for Sequence Online. Inherits the root `AGENTS.md`;
+Expo SDK 57 iOS client for Fiveweave. Inherits the root `AGENTS.md`;
 this file adds the mobile-specific command loop, simulator tooling, and
 testID conventions.
 
@@ -35,7 +35,7 @@ Run this loop as build -> launch -> screenshot -> drive by testID -> logs.
    - Fallback for a deep link into an already-running app:
      `xcrun simctl openurl booted 'exp+sequence-online://expo-development-client/?url=http%3A%2F%2F<lan-ip>%3A8081%3FdisableOnboarding%3D1&disableOnboarding=1'`
    - Prefer `launch --initialUrl` over `openurl` for startup; `openurl` can
-     surface the iOS "Open in Sequence Online?" confirmation prompt.
+     surface the iOS confirmation prompt with the installed app’s display name.
    - Replace `<lan-ip>` with the LAN URL printed by Expo when Metro starts.
 4. See the app:
    - Expo MCP local tool: `automation_take_screenshot`.

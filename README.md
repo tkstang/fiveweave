@@ -1,13 +1,14 @@
-# Sequence Online
+# Fiveweave
 
-Sequence Online is a web and iOS MVP for playing the Sequence board game online
-or as a local pass-and-play game. It includes account sessions, guest invite
+Fiveweave is a web and iOS MVP for playing a card and board game online or as a
+local pass-and-play game. Play a card, place a chip on a matching space, and
+make a line of five. It includes account sessions, guest invite
 joins, lobby/team management, tap and drag play modes, timers,
 reconnect/freeze behavior, save/resume, concede, rematch, and game history.
 
 Current public MVP:
 
-- Web: `https://sequence-online.vercel.app`
+- Web: `https://fiveweave.vercel.app`
 - API health: `https://sequence-api-production-8687.up.railway.app/health`
 
 No secrets belong in this repository. Keep runtime values in local ignored env
@@ -154,7 +155,7 @@ surfaces. Start the API first, then open the collection in Bruno with the
 Start at [`docs/index.md`](docs/index.md) for the full documentation map. Key pages:
 
 - `docs/architecture.md` - system boundaries and request/event flow
-- `docs/game-rules.md` - the Sequence ruleset as implemented
+- `docs/game-rules.md` - the Fiveweave ruleset as implemented
 - `docs/development.md` - local workflows, testing, and UI iteration
 - `docs/configuration.md` - environment-variable reference
 - `docs/deployment.md` - Railway/Vercel deployment and operator checks

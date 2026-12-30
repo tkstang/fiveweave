@@ -79,7 +79,9 @@ describe('SequenceChoiceSheet', () => {
     );
 
     expect(getByText('2KC - 2QC - 2JC - 2TC - 29C')).toBeTruthy();
-    expect(getByText('1 more run to choose after this')).toBeTruthy();
+    expect(
+      getByText('After you lock this line, you may need to choose again.'),
+    ).toBeTruthy();
     expect(onHighlightedCellsChange).toHaveBeenLastCalledWith([
       '2KC',
       '2QC',
@@ -107,7 +109,7 @@ describe('SequenceChoiceSheet', () => {
     );
 
     expect(queryByTestId('sequenceChoice.sheet')).toBeNull();
-    expect(getByText('Waiting for seat 1 to choose a sequence.')).toBeTruthy();
+    expect(getByText('Waiting for seat 2 to choose a line.')).toBeTruthy();
     expect(onHighlightedCellsChange).toHaveBeenLastCalledWith([]);
   });
 
@@ -130,7 +132,7 @@ describe('SequenceChoiceSheet', () => {
     );
 
     expect(
-      getByText('No valid five-cell sequence includes the placed chip.'),
+      getByText('No valid line of five includes the chip you placed.'),
     ).toBeTruthy();
     expect(
       getByTestId('sequenceChoice.submit').props.accessibilityState,

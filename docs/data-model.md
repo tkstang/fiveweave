@@ -5,7 +5,7 @@ description: Postgres and Drizzle schema for games, game_players, and game_event
 
 # Data Model
 
-Sequence Online persists to Postgres (Neon) through the Drizzle ORM. The schema
+Fiveweave persists to Postgres (Neon) through the Drizzle ORM. The schema
 is defined in TypeScript under `packages/api/src/db/schema`; generated SQL
 migrations live under `packages/api/drizzle`. For the generate/migrate workflow
 see [development.md](development.md); for how this data flows through the runtime

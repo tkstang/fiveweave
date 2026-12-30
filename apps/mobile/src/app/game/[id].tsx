@@ -300,9 +300,9 @@ function ActiveGameView({
       : deadCardControls.submitting
         ? 'Turning in dead card...'
         : choiceForMySeat
-          ? 'Choose which five chips will become the locked sequence.'
+          ? 'Choose a line of five.'
           : pendingChoice
-            ? `Waiting for seat ${pendingChoice.seat} to choose a sequence.`
+            ? `Waiting for seat ${pendingChoice.seat + 1} to choose a line.`
             : (deadCardControls.feedback?.message ??
               moveSubmit.feedback?.message ??
               (myTurn
@@ -720,7 +720,7 @@ export default function GameRouteScreen() {
       header={
         <Screen.Header
           eyebrow="Live game"
-          title="Sequence"
+          title="Fiveweave"
           testID={testId('game', 'header')}
         />
       }

@@ -162,7 +162,7 @@ export function PlayerRail({
         </View>
         <View style={styles.stat} testID={testId('game', 'sequences')}>
           <Text style={[styles.statValue, { color: colors.textOnDark }]}>
-            Seq {counts[1]}/{counts[2]}/{counts[3]}
+            Lines {counts[1]}/{counts[2]}/{counts[3]}
           </Text>
         </View>
         <TimerBadge

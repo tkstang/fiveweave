@@ -1,11 +1,11 @@
 ---
 title: Development
-description: "Local setup for Sequence Online: install, env files, running web and mobile apps, test gates, Playwright, database workflow, and UI iteration."
+description: "Local setup for Fiveweave: install, env files, running web and mobile apps, test gates, Playwright, database workflow, and UI iteration."
 ---
 
 # Development
 
-This document covers local workflows for Sequence Online. For system
+This document covers local workflows for Fiveweave. For system
 boundaries, see `docs/architecture.md`.
 
 ## Install

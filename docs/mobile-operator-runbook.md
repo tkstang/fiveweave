@@ -148,7 +148,7 @@ remote Expo MCP access; repeat these steps only for a new operator or machine.
 ### Prerequisites
 
 - Expo account credentials for the operator.
-- Access to the Expo organization or project that will own Sequence Online.
+- Access to the Expo organization or project that will own Fiveweave.
 - A repository checkout with `.mcp.json` containing the `expo` remote MCP
   server entry.
 
@@ -170,7 +170,7 @@ remote Expo MCP access; repeat these steps only for a new operator or machine.
    ```
 
 5. Required in Phase 12: create or select the Expo project that will own
-   Sequence Online. Run EAS project-linking commands from `apps/mobile`, not
+   Fiveweave. Run EAS project-linking commands from `apps/mobile`, not
    from the monorepo root.
 6. Optional before Phase 12: connect the remote Expo MCP server named `expo`
    from the host MCP client and complete the browser OAuth flow.
@@ -225,7 +225,7 @@ before Phase 12 only if the operator wants to remove account-access risk early.
    will manage the app.
 2. Confirm the account belongs to the Apple Developer Program. If enrollment is
    missing, complete Apple's enrollment flow before continuing.
-3. Select the team that will own Sequence Online.
+3. Select the team that will own Fiveweave.
 4. Confirm the operator has enough access to manage identifiers, certificates,
    provisioning profiles, App Store Connect app records, TestFlight builds, and
    tester groups. Account Holder or Admin access is the lowest-risk path.
@@ -272,7 +272,9 @@ Section 4.
 
 - Apple Developer Program access from Section 2.
 - Confirmed iOS bundle identifier: `com.tkstang.sequenceonline`.
-- Confirmed display name: `Sequence Online`.
+- Confirmed display name: `Fiveweave`.
+- App icon: the opaque 1024 × 1024 `apps/mobile/src/assets/icon.png`, set in
+  `apps/mobile/app.config.ts`. Check it on a device after a native build.
 - App Store Connect access for the selected Apple team.
 
 ### Steps
@@ -287,7 +289,7 @@ Section 4.
    | Field | Required value or default |
    | --- | --- |
    | Platform | iOS |
-   | Name | `Sequence Online` |
+   | Name | `Fiveweave` |
    | Bundle ID | `com.tkstang.sequenceonline` |
    | SKU | `sequence-online-ios` |
    | Primary locale | English (U.S.) |
@@ -308,7 +310,7 @@ Section 4.
 
 ### Verify
 
-The App Store Connect app record opens for `Sequence Online`, the visible bundle
+The App Store Connect app record opens for `Fiveweave`, the visible bundle
 identifier is `com.tkstang.sequenceonline`, and `apps/mobile/app.config.ts`
 matches that bundle identifier.
 
@@ -317,7 +319,7 @@ matches that bundle identifier.
 - If the bundle identifier already exists under a different Apple team, resolve
   ownership before starting EAS credentials work.
 - If the app name is unavailable, pick the owner-approved App Store display
-  name and keep the native display name `Sequence Online` unless the owner
+  name and keep the native display name `Fiveweave` unless the owner
   decides otherwise.
 - If App Store Connect asks for compliance metadata that is not yet known,
   capture the exact field name and value needed before submitting a build for
@@ -432,13 +434,13 @@ Store Connect.
 
 ### Steps
 
-1. In App Store Connect, open `Sequence Online` and select TestFlight.
+1. In App Store Connect, open `Fiveweave` and select TestFlight.
 2. Confirm the uploaded build finished processing and is available for testing.
 3. Create or select an internal tester group:
 
    | Field | Default |
    | --- | --- |
-   | Group name | `Sequence Online Internal` |
+   | Group name | `Fiveweave Internal` |
    | Purpose | Operator smoke and owner validation |
    | Minimum install proof | One operator installs and launches the build |
 
@@ -449,7 +451,7 @@ Store Connect.
 
    | Field | Default |
    | --- | --- |
-   | Group name | `Sequence Online External` |
+   | Group name | `Fiveweave External` |
    | Purpose | External MVP validation |
    | Minimum install proof | One external tester installs through TestFlight |
 

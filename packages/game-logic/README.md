@@ -1,6 +1,6 @@
 # `@sequence/game-logic`
 
-Pure TypeScript rules engine for Sequence Online.
+Pure TypeScript rules engine for Fiveweave.
 
 This package has no React, Next, Fastify, database, or auth dependencies. Keep
 it framework-free so the API, web app, tests, and future clients can share the

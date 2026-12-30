@@ -1,6 +1,6 @@
 # @sequence/web
 
-Next.js App Router client for Sequence Online. Inherits the root `AGENTS.md`;
+Next.js App Router client for Fiveweave. Inherits the root `AGENTS.md`;
 this file adds only the web-specific delta.
 
 ## Commands

@@ -67,7 +67,7 @@ export function notificationForStreamEvent({
       }
       return {
         haptic: 'warning',
-        message: 'Opponent completed a sequence.',
+        message: 'Opponent locked a line.',
         tone: 'info',
       };
     }

@@ -5,7 +5,7 @@ description: Workspace boundaries, game data flow, auth and guests, realtime pre
 
 # Architecture
 
-Sequence Online is a pnpm workspace with four runtime boundaries and two shared
+Fiveweave is a pnpm workspace with four runtime boundaries and two shared
 client packages:
 
 - `apps/web` renders the browser experience with Next.js.

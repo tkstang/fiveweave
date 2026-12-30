@@ -1,6 +1,9 @@
 # `@sequence/web`
 
-Next.js App Router application for the Sequence Online browser experience.
+Next.js App Router application for the Fiveweave browser experience.
+
+Next.js uses `src/app/icon.svg` as the browser tab icon. This is the source
+drawing for the iPhone icon too.
 
 ## Responsibilities
 

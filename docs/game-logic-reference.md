@@ -228,7 +228,7 @@ Types:
 
 ## Deck + RNG (`deck.ts`)
 
-Sequence uses two standard 52-card decks (104 cards). Jacks never appear on the
+Fiveweave uses two standard 52-card decks (104 cards). Jacks never appear on the
 board: two-eyed jacks (♦/♣) are wild placements; one-eyed jacks (♠/♥) remove an
 opponent chip.
 

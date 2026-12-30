@@ -20,15 +20,15 @@ import {
 const steps: { title: string; body: string }[] = [
   {
     title: 'Create or join',
-    body: 'Start a game and share the invite link, or hop into a friend’s game as a guest — no account needed to play.',
+    body: 'Sign in to start a game. Share your link so friends can join as guests.',
   },
   {
-    title: 'Play in real time',
-    body: 'Place chips, build five-in-a-row sequences, and watch every move sync instantly across 2 to 6 players.',
+    title: 'Match a card',
+    body: 'Play a card from your hand and put a chip on a matching space. The four corners count for every team.',
   },
   {
-    title: 'Win the board',
-    body: 'Claim sequences (corners are wild!) until your team hits the target. Rematch with one tap.',
+    title: 'Lock a line',
+    body: 'Make a line of five across, down or diagonally. With two teams, the first to two lines wins. With three teams, one line wins.',
   },
 ];
 
@@ -214,11 +214,11 @@ export default function HomePage() {
       <main {...stylex.props(styles.main)}>
         <section {...stylex.props(styles.hero)}>
           <h1 {...stylex.props(styles.heroTitle)}>
-            Sequence, the way you play it round the table — online.
+            Play a card. Make a line of five.
           </h1>
           <p {...stylex.props(styles.heroLede)}>
-            Real-time, rule-faithful multiplayer Sequence for 2 to 6 players.
-            Users, guests, or pass-and-play on one device.
+            Gather 2, 3, 4 or 6 players for Fiveweave online, or pass one device
+            between two players.
           </p>
           <div {...stylex.props(styles.ctaRow)}>
             <Link href="/signup" {...stylex.props(styles.ctaPrimary)}>

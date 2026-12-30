@@ -33,7 +33,7 @@ test.describe('pass-and-play and hard mode', () => {
     await page.getByRole('button', { name: 'Start local game' }).click();
     await expect(page).toHaveURL(/\/game\/[0-9a-f-]+$/);
 
-    const board = page.getByRole('grid', { name: /sequence board/i });
+    const board = page.getByRole('grid', { name: /fiveweave board/i });
     await expect(board).toBeVisible();
     await expect(page.getByLabel('Your hand')).toBeVisible();
     await expect(page.getByText(/\d\/2 connected/)).toBeVisible();
@@ -58,7 +58,7 @@ test.describe('pass-and-play and hard mode', () => {
 
     await page.goto(`/game/${gameId}`);
     await expect(
-      page.getByRole('grid', { name: /sequence board/i }),
+      page.getByRole('grid', { name: /fiveweave board/i }),
     ).toBeVisible();
     await expect(page.locator('[data-highlight="valid-target"]')).toHaveCount(
       0,

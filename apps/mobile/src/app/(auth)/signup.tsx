@@ -86,7 +86,7 @@ export default function SignupScreen() {
       <Card elevation="raised" testID={testId('auth', 'signup', 'card')}>
         <View style={styles.form}>
           <Text style={[styles.copy, { color: colors.textMuted }]}>
-            Start a registered Sequence Online session.
+            Create your Fiveweave account.
           </Text>
           <TextField
             accessibilityLabel="Name"

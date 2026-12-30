@@ -23,7 +23,7 @@ test.describe('reconnect recovery', () => {
     const { gameId } = await createLocalGame(context, 'ReloadHost');
 
     await page.goto(`/game/${gameId}`);
-    const board = page.getByRole('grid', { name: /sequence board/i });
+    const board = page.getByRole('grid', { name: /fiveweave board/i });
     await expect(board).toBeVisible();
     await playFirstHighlightedMove(page);
     await expect(

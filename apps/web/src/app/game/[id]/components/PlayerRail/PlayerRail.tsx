@@ -268,7 +268,7 @@ export function PlayerRail({
           <div {...stylex.props(styles.statValue)}>{round}</div>
         </div>
         <div {...stylex.props(styles.stat)}>
-          <div {...stylex.props(styles.statLabel)}>Seq</div>
+          <div {...stylex.props(styles.statLabel)}>Lines</div>
           <div {...stylex.props(styles.statValue)}>
             {counts[1]}/{counts[2]}/{counts[3]}
           </div>

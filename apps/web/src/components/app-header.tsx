@@ -25,7 +25,7 @@ const styles = stylex.create({
   brand: {
     fontSize: fontSize.sm,
     fontWeight: fontWeight.black,
-    letterSpacing: '0.1em',
+    letterSpacing: '-0.02em',
     color: color.textOnDark,
     textDecorationLine: 'none',
     outlineStyle: { default: 'none', ':focus-visible': 'solid' },
@@ -46,7 +46,7 @@ export function AppHeader({ right, homeHref = '/dashboard' }: AppHeaderProps) {
   return (
     <header {...stylex.props(styles.header)}>
       <Link href={homeHref} {...stylex.props(styles.brand)}>
-        SEQUENCE
+        Fiveweave
       </Link>
       <div {...stylex.props(styles.cluster)}>
         <ThemeToggle />

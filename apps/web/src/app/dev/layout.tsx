@@ -19,7 +19,7 @@ import { SECTIONS } from './_playground/sections.ts';
 // route metadata is collected statically even when the component calls notFound().
 export function generateMetadata() {
   if (process.env.NODE_ENV === 'production') return {};
-  return { title: 'UI Playground · Sequence' };
+  return { title: 'UI Playground · Fiveweave' };
 }
 
 const styles = stylex.create({

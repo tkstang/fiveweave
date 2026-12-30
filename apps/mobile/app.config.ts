@@ -31,7 +31,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 
   return {
     ...config,
-    name: 'Sequence Online',
+    name: 'Fiveweave',
+    icon: './src/assets/icon.png',
     slug: 'sequence-online',
     scheme: 'sequence',
     version: '0.1.0',

@@ -66,7 +66,7 @@ export function SequenceChoiceSheet({
   const ownsChoice = pendingChoice?.seat === mySeat;
   const selectedWindow =
     windows.find((window) => window.id === selectedId) ?? windows[0] ?? null;
-  const additionalRunCount = pendingChoice?.additionalRuns?.length ?? 0;
+  const hasAdditionalRuns = (pendingChoice?.additionalRuns?.length ?? 0) > 0;
 
   useEffect(() => {
     setSelectedId(windows[0]?.id ?? null);
@@ -93,7 +93,7 @@ export function SequenceChoiceSheet({
         testID={testId('sequenceChoice', 'frozen')}
       >
         <Text style={[styles.frozenText, { color: colors.text }]}>
-          Waiting for seat {pendingChoice.seat} to choose a sequence.
+          Waiting for seat {pendingChoice.seat + 1} to choose a line.
         </Text>
       </View>
     );
@@ -103,7 +103,7 @@ export function SequenceChoiceSheet({
 
   return (
     <View
-      accessibilityLabel="Choose sequence cells"
+      accessibilityLabel="Choose a line of five"
       style={[
         styles.sheet,
         { backgroundColor: colors.surfaceRaised, borderColor: colors.border },
@@ -112,7 +112,7 @@ export function SequenceChoiceSheet({
     >
       <View style={styles.header}>
         <Text style={[styles.title, { color: colors.text }]}>
-          Choose the five chips to lock
+          Choose a line of five
         </Text>
         <Text style={[styles.body, { color: colors.textMuted }]}>
           Placed chip: {pendingChoice.placed ?? 'unknown'}
@@ -153,14 +153,13 @@ export function SequenceChoiceSheet({
           accessibilityRole="alert"
           style={[styles.errorText, { color: colors.danger }]}
         >
-          No valid five-cell sequence includes the placed chip.
+          No valid line of five includes the chip you placed.
         </Text>
       ) : null}
 
-      {additionalRunCount > 0 ? (
+      {hasAdditionalRuns ? (
         <Text style={[styles.body, { color: colors.textMuted }]}>
-          {additionalRunCount} more run
-          {additionalRunCount === 1 ? '' : 's'} to choose after this
+          After you lock this line, you may need to choose again.
         </Text>
       ) : null}
 
@@ -198,7 +197,7 @@ export function SequenceChoiceSheet({
             },
           ]}
         >
-          {isSubmitting ? 'Submitting...' : 'Lock sequence'}
+          {isSubmitting ? 'Submitting...' : 'Lock line'}
         </Text>
       </Pressable>
     </View>

@@ -8,13 +8,14 @@ export const RULE_VIOLATION_MESSAGES: Record<RuleViolationCode, string> = {
   'space-occupied': 'That space is already occupied.',
   'wrong-card-for-space': 'That card cannot be played there.',
   'not-a-one-eyed-jack': 'A one-eyed jack is required.',
-  'chip-locked': 'That chip is locked in a sequence.',
+  'chip-locked': 'That chip is locked in a line of five.',
   'own-chip': 'You can only remove an opponent chip.',
   'empty-cell': 'There is no chip to remove.',
   'not-a-dead-card': 'That card is still playable.',
-  'pending-choice-unresolved': 'Resolve the sequence choice first.',
-  'no-pending-choice': 'There is no sequence choice to resolve.',
-  'invalid-sequence-choice': 'Choose exactly five valid sequence cells.',
+  'pending-choice-unresolved': 'Choose a line first.',
+  'no-pending-choice': 'There is no line to choose.',
+  'invalid-sequence-choice':
+    'Choose five consecutive spaces including your new chip. Use at most one locked space.',
   'game-not-active': 'This game is not active.',
 };
 

@@ -59,7 +59,11 @@ describe('<SequenceChoice>', () => {
     for (const cell of pendingChoice.cells.slice(1, 5)) {
       await userEvent.click(screen.getByRole('button', { name: cell }));
     }
-    expect(screen.getByText('5/5 - 1 next')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        '5/5 · Another choice may follow once this line is locked.',
+      ),
+    ).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /confirm/i }));
 
     expect(onConfirm).toHaveBeenCalledWith(['1AC', '1KC', '1QC', '1JC', '1TC']);
