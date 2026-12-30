@@ -53,10 +53,9 @@ export async function logout(): Promise<void> {
     requestSucceeded = !result?.error;
   } catch {
     // The device check below decides the outcome.
-  } finally {
-    clearTimeout(timeout);
   }
 
-  const cleared = await isSignedOutOnDevice(requestSucceeded);
+  const cleared = await isSignedOutOnDevice(requestSucceeded, signal);
+  clearTimeout(timeout);
   setStatus(cleared ? 'idle' : 'failed');
 }

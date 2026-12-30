@@ -3,13 +3,28 @@ import * as SecureStore from 'expo-secure-store';
 type SignOutArgs = { fetchOptions: { signal: AbortSignal } };
 
 const mockSession = { data: null as object | null, isRefetching: false };
+const mockListeners = new Set<() => void>();
+function finishRefresh() {
+  mockSession.isRefetching = false;
+  for (const listener of mockListeners) listener();
+}
 const mockSignOut = jest.fn<Promise<unknown>, [SignOutArgs]>();
 
 jest.mock('expo-secure-store', () => ({ getItemAsync: jest.fn() }));
 jest.mock('@better-auth/expo/client', () => ({ expoClient: jest.fn() }));
 jest.mock('better-auth/react', () => ({
   createAuthClient: () => ({
-    $store: { atoms: { session: { get: () => mockSession } } },
+    $store: {
+      atoms: {
+        session: {
+          get: () => mockSession,
+          listen: (listener: () => void) => {
+            mockListeners.add(listener);
+            return () => mockListeners.delete(listener);
+          },
+        },
+      },
+    },
     signOut: (args: SignOutArgs) => mockSignOut(args),
   }),
 }));
@@ -35,6 +50,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  finishRefresh();
   // The status is module state, so leave it idle for the next test.
   mockSignOut.mockImplementation(async () => clearDevice());
   getItemAsync.mockImplementation(async (key) => stored[key] ?? null);
@@ -114,11 +130,53 @@ it('keeps login blocked if an earlier refresh outlasts a failed logout', async (
   await logout();
   expect(getLogoutStatus()).toBe('failed');
 
-  // A successful retry can itself trigger a new refresh.
+  finishRefresh();
   mockSession.data = { user: { id: 'player' } };
   mockSignOut.mockImplementationOnce(async () => clearDevice());
   await logout();
   expect(getLogoutStatus()).toBe('idle');
+});
+
+it.each(['empty', 'session', 'cache'])(
+  'waits for a refresh overlapping successful logout before checking %s',
+  async (outcome) => {
+    mockSession.isRefetching = true;
+    mockSignOut.mockImplementationOnce(async () => clearDevice());
+    const pending = logout();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(getLogoutStatus()).toBe('pending');
+    if (outcome === 'session') mockSession.data = { user: { id: 'player' } };
+    if (outcome === 'cache') stored[SESSION_KEY] = '{"user":{}}';
+    finishRefresh();
+    await pending;
+    expect(getLogoutStatus()).toBe(outcome === 'empty' ? 'idle' : 'failed');
+    expect(mockListeners.size).toBe(0);
+  },
+);
+
+it('allows a new signed-out refresh during the storage check', async () => {
+  mockSignOut.mockImplementationOnce(async () => clearDevice());
+  getItemAsync.mockImplementationOnce(async () => {
+    mockSession.isRefetching = true;
+    return '{}';
+  });
+  await logout();
+  expect(getLogoutStatus()).toBe('idle');
+});
+
+it('allows retry if the overlapping refresh never settles', async () => {
+  jest.useFakeTimers();
+  try {
+    mockSession.isRefetching = true;
+    mockSignOut.mockImplementationOnce(async () => clearDevice());
+    const pending = logout();
+    await jest.advanceTimersByTimeAsync(SIGN_OUT_TIMEOUT_MS);
+    await pending;
+    expect(getLogoutStatus()).toBe('failed');
+    expect(mockListeners.size).toBe(0);
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 it('keeps login blocked when the live session survives storage cleanup', async () => {

@@ -43,17 +43,32 @@ export function hasCachedSession(): boolean {
  */
 export async function isSignedOutOnDevice(
   requestSucceeded: boolean,
+  signal: AbortSignal,
 ): Promise<boolean> {
   try {
+    const session = authClient.$store.atoms.session;
+    // Better Auth schedules cancellation after sign-out succeeds. The old
+    // refresh can still write to SecureStore and the live session meanwhile.
+    if (session?.get().isRefetching) {
+      if (!requestSucceeded || signal.aborted) return false;
+      await new Promise<void>((resolve) => {
+        const stop = session.listen(() => {
+          if (!session.get().isRefetching) finish();
+        });
+        function finish() {
+          stop();
+          signal.removeEventListener('abort', finish);
+          resolve();
+        }
+        signal.addEventListener('abort', finish);
+      });
+      if (signal.aborted) return false;
+    }
     const stored = await Promise.all(
       AUTH_SECURE_STORE_KEYS.map((key) => SecureStore.getItemAsync(key)),
     );
-    const session = authClient.$store.atoms.session?.get();
-    // Only successful sign-out cancels an earlier authenticated refresh.
-    // Otherwise keep login blocked until the player can retry safely.
-    if (session?.data || (!requestSucceeded && session?.isRefetching)) {
-      return false;
-    }
+    // A new refresh started during the reads uses the cleared credentials.
+    if (session?.get().data) return false;
     return stored.every(isEmptyAuthValue);
   } catch {
     return false;
