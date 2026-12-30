@@ -15,6 +15,7 @@ const transpiledPackages = [
   '@react-navigation',
   '@react-navigation/.+',
   'react-native-.+',
+  'standard-navigation',
   '@sequence',
   '@sequence/.+',
 ];

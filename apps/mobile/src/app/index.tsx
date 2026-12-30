@@ -52,7 +52,7 @@ export default function HomeScreen() {
       myGames.isError &&
       mapTRPCErrorToPolicy(myGames.error) === 'redirect-login'
     ) {
-      router.replace('./login');
+      router.replace('/login');
     }
   }, [myGames.error, myGames.isError]);
 

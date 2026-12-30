@@ -105,6 +105,9 @@ Use `screen.element[.qualifier]`.
   the hand off a 390-point iPhone, so keep turn state in the player bar and
   short notices in the compact header. The page must still scroll when the
   minimum board does not fit.
+- Redirect to login with the absolute `/login`. Game, join and credits routes
+  stay mounted when the auth guard removes the signed-in ones, so a relative
+  path can resolve against a game (`/game/login`).
 - Do not commit generated native folders, Expo local state, local env files, or
   simulator screenshots.
 
