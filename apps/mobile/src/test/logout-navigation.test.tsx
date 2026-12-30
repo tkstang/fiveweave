@@ -1,3 +1,4 @@
+import { QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
@@ -23,11 +24,10 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   default: { getItem: async () => null, setItem: async () => {} },
 }));
 
+const mockQueryClient = new QueryClient();
+
 jest.mock('../api/client.ts', () => ({
-  createSequenceQueryClient: () =>
-    new (jest.requireActual<typeof import('@tanstack/react-query')>(
-      '@tanstack/react-query',
-    ).QueryClient)(),
+  createSequenceQueryClient: () => mockQueryClient,
   createSequenceTRPCClient: () => ({}),
   TRPCProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
@@ -106,6 +106,7 @@ beforeEach(() => {
 it('drops open games at once and holds login until logout settles', async () => {
   await openSettingsOverGames();
   expect(openStreams.size).toBe(3);
+  mockQueryClient.setQueryData(['game', 'myGames'], ['Ada’s game']);
 
   await fireEvent.press(screen.getByTestId('settings.logout'));
 
@@ -126,6 +127,7 @@ it('drops open games at once and holds login until logout settles', async () => 
   await act(async () => router.replace('/'));
   expect(screen.getByText('Dashboard')).toBeOnTheScreen();
   expect(router.canGoBack()).toBe(false);
+  expect(mockQueryClient.getQueryData(['game', 'myGames'])).toBeUndefined();
 });
 
 it('offers a retry when the device still holds the login', async () => {

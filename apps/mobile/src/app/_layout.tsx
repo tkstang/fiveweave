@@ -26,6 +26,11 @@ export default function RootLayout() {
   const isLoggingOut = useLogoutStatus() !== 'idle';
   const [isRestoring, setIsRestoring] = useState(hasCachedSession);
 
+  useEffect(() => {
+    // The next player on this device must not inherit cached game data.
+    if (isLoggingOut) queryClient.clear();
+  }, [isLoggingOut, queryClient]);
+
   if (isRestoring && (session.data || !session.isPending)) {
     setIsRestoring(false);
   }
