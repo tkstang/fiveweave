@@ -642,6 +642,7 @@ function GameStateView({
     if (handoffVisible) {
       return (
         <HandoffScreen
+          key={activeSeat}
           lastMoveLabel={view.lastMove?.label}
           onReveal={revealHandoff}
           playerName={activePlayerName}

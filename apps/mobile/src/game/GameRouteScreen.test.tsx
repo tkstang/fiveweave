@@ -610,9 +610,12 @@ describe('GameRouteScreen active turn flow', () => {
     );
     expect(getByText('Pass to Riya')).toBeTruthy();
 
+    const previousConfirm = getByTestId('handoff.confirm');
     mockStreamView = localTurnView(0, { timerSeconds: 30 });
     await rerender(<GameRouteScreen />);
     expect(getByText('Pass to You')).toBeTruthy();
+    // A press begun by the previous recipient must not carry over.
+    expect(previousConfirm).not.toBeOnTheScreen();
     expect(AccessibilityInfo.announceForAccessibility).toHaveBeenLastCalledWith(
       'Pass to You',
     );
