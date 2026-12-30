@@ -757,10 +757,14 @@ export default function GameRouteScreen() {
         if (message) return message;
       }
       // VoiceOver already announces the turn and the rail shows it.
-      // Keep haptics above, and never let that duplicate hide other notices.
+      // Only the version check above can show a lock. A batch can span moves.
       return (
         notifications
-          .filter((item) => item.eventType !== 'TurnAdvanced')
+          .filter(
+            (item) =>
+              item.eventType !== 'TurnAdvanced' &&
+              item.eventType !== 'SequenceCompleted',
+          )
           .at(-1) ?? null
       );
     });

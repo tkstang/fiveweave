@@ -542,6 +542,28 @@ describe('GameRouteScreen active turn flow', () => {
     },
   );
 
+  it('skips an expired lock when the next move arrives in the same render', async () => {
+    mockStreamView = fixtureView('active-not-your-turn', { mySeat: 0 });
+    const { queryByText, rerender } = await render(<GameRouteScreen />);
+
+    mockStreamView = {
+      ...mockStreamView,
+      version: 14,
+      lastSeq: 6,
+      recentEvents: [
+        {
+          type: 'SequenceCompleted',
+          seq: 5,
+          version: 13,
+          payload: { team: 2 },
+        },
+        { type: 'ChipPlaced', seq: 6, version: 14, payload: {} },
+      ],
+    };
+    await rerender(<GameRouteScreen />);
+    expect(queryByText('Opponent locked a line.')).toBeNull();
+  });
+
   it('does not notify for already-applied events in the initial stream view', async () => {
     mockStreamView = fixtureView('active-your-turn', {
       currentSeat: 0,
