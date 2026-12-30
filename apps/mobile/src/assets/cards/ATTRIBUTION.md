@@ -1,34 +1,17 @@
-# Card SVG Attribution
+# Card artwork
 
-The playing-card SVG assets in this directory are derived from the
-**Vectorized Playing Cards 1.3** graphics library.
+The SVG files in this folder are Clubhouse Classic, Fiveweave's own deck: 52
+faces and two woven backs, drawn for the app in December 2026.
 
-- **Author:** Chris Aguilar (`webmaster@totalnonsense.com`)
-- **Source:** http://code.google.com/p/vectorized-playing-cards/
-- **Copyright:** © 2011 Chris Aguilar
-- **License:** GNU Lesser General Public License, version 3 (LGPL-3.0-or-later)
+`scripts/generate-cards.mjs` draws every shape from path data written for this
+deck. The cards contain no outside artwork, traced shapes, text or fonts. The
+script writes the same files to `apps/web/public/cards/` and
+`apps/mobile/src/assets/cards/`, so change the script and run it again instead
+of editing a card by hand.
 
-## License terms
+## Earlier artwork
 
-The Vectorized Playing Cards 1.3 Graphics Library is free software: you can
-redistribute it and/or modify it under the terms of the GNU Lesser General
-Public License as published by the Free Software Foundation, either version 3
-of the License, or (at your option) any later version.
-
-It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
-without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR
-PURPOSE. See the GNU Lesser General Public License for more details:
-<http://www.gnu.org/licenses/>.
-
-## Modifications in this repository
-
-- 52 card faces + 2 card backs (`BLUE_BACK`, `RED_BACK`) were optimized with
-  [SVGO](https://github.com/svg/svgo) via `scripts/optimize-cards.mjs`
-  (preset-default + `removeDimensions`; `viewBox` preserved for responsive
-  scaling).
-- The ten cards use the `T` naming convention (`TC.svg`, `TD.svg`, …) to match
-  the board position codes in `@sequence/game-logic`. The legacy `10*.svg`
-  aliases (byte-identical duplicates) were dropped.
-
-No artwork was altered; only metadata/whitespace were stripped during
-optimization.
+Up to commit `fda7b89`, this folder held Vectorized Playing Cards 1.3,
+© 2011 Chris Aguilar, under the GNU Lesser General Public License, version 3 or
+later. None of those files remain here. Copies in the Git history and in any
+earlier build keep that license and their original notices.

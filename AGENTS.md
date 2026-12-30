@@ -74,6 +74,9 @@ TestFlight in the final operator phase. Canonical commands live in
   generated token values in `apps/web/src/styles`.
 - Treat `packages/api` as the authority for auth, persistence, move validation,
   version guards, redaction, timers, and realtime subscriptions.
+- Card SVGs are generated for web and mobile by `scripts/generate-cards.mjs`. Edit
+  the script and rerun it; never hand-edit or add outside artwork to either card
+  folder. See `docs/styling.md`.
 - Boards default to contained full card SVGs. Large ranks and suits are a
   device-local display choice. Keep both views on the same game positions and
   leave hand cards, interaction targets and accessible cell labels intact.

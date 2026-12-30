@@ -12,9 +12,9 @@ Use this file as the package quick reference. Repo-wide workflow details live in
 TestFlight work in
 [`../../docs/mobile-operator-runbook.md`](../../docs/mobile-operator-runbook.md).
 
-Credits is available from Log in and Settings. It links to the card artwork and
-includes the full LGPL and GPL texts for offline reading. The strings in
-`src/assets/cards/licenses.ts` mirror the GNU texts in `../web/public/cards/`.
+Credits is available from Log in and Settings. It says where the card artwork
+comes from and links to the SVG files. The cards in `src/assets/cards/` are
+generated; see [Card artwork](../../docs/styling.md#card-artwork).
 
 The home screen icon in `src/assets/icon.png` is a 1024 × 1024 RGB export of
 `../web/src/app/icon.svg`. Export without transparency or rounded corners.
