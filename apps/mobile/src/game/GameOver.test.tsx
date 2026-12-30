@@ -41,7 +41,7 @@ describe('GameOver', () => {
     );
 
     expect(getByTestId('game.over')).toBeTruthy();
-    expect(getByText('Team 1 wins')).toBeTruthy();
+    expect(getByText('Blue wins')).toBeTruthy();
     expect(getByText('Your team won.')).toBeTruthy();
     expect(getByText('You, Marcus')).toBeTruthy();
     expect(getByTestId('game.over.sequence.1')).toBeTruthy();
@@ -72,7 +72,7 @@ describe('GameOver', () => {
       />,
     );
 
-    expect(getByText('Team 1 wins')).toBeTruthy();
+    expect(getByText('Blue wins')).toBeTruthy();
     expect(getByText('Your team lost.')).toBeTruthy();
   });
 
@@ -174,7 +174,7 @@ describe('GameOver', () => {
       />,
     );
 
-    expect(getByText('Team 2 wins')).toBeTruthy();
+    expect(getByText('Green wins')).toBeTruthy();
     expect(getByText('Timer expired.')).toBeTruthy();
     expect(getByText('Your team lost.')).toBeTruthy();
   });

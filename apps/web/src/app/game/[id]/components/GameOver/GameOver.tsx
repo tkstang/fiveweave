@@ -1,6 +1,7 @@
 'use client';
 
 import type { SnapshotPlayer } from '@sequence/client-state';
+import type { Team } from '@sequence/game-logic';
 import * as stylex from '@stylexjs/stylex';
 import Link from 'next/link';
 
@@ -14,8 +15,10 @@ import {
   space,
 } from '@/styles/tokens.stylex.ts';
 
+import { TEAM_META } from '../LobbyTeams/LobbyTeams.tsx';
+
 export interface GameOverProps {
-  winnerTeam?: number | null;
+  winnerTeam?: Team | null;
   endReason?: string | null;
   concededTeam?: number | null;
   players: readonly SnapshotPlayer[];
@@ -109,9 +112,9 @@ const styles = stylex.create({
   },
 });
 
-function resultTitle(winnerTeam?: number | null, endReason?: string | null) {
+function resultTitle(winnerTeam?: Team | null, endReason?: string | null) {
   if (endReason === 'concede') return 'Game conceded';
-  if (winnerTeam) return `Team ${winnerTeam} wins`;
+  if (winnerTeam) return `${TEAM_META[winnerTeam].name} wins`;
   return 'Game over';
 }
 

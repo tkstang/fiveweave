@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '../components/Button.tsx';
 import { testId } from '../test/test-ids.ts';
 import { useTheme } from '../theme/use-theme.ts';
+import { TEAM_META } from './LobbyTeams.tsx';
 
 export interface GameOverProps {
   concededTeam?: Team | null;
@@ -22,7 +23,7 @@ export interface GameOverProps {
 
 function resultTitle(winnerTeam?: Team | null, endReason?: string | null) {
   if (endReason === 'concede') return 'Game conceded';
-  if (winnerTeam) return `Team ${winnerTeam} wins`;
+  if (winnerTeam) return `${TEAM_META[winnerTeam].label} wins`;
   return 'Game over';
 }
 

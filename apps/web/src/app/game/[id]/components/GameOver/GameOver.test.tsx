@@ -35,7 +35,7 @@ describe('<GameOver>', () => {
       />,
     );
 
-    expect(screen.getByText('Team 2 wins')).toBeInTheDocument();
+    expect(screen.getByText('Green wins')).toBeInTheDocument();
     expect(screen.getByText('Guest')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /dashboard/i })).toHaveAttribute(
       'href',

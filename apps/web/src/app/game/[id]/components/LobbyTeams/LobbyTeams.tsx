@@ -31,7 +31,7 @@ export interface LobbyTeamsProps {
   isMutating?: boolean;
 }
 
-const TEAM_META: Record<TeamId, { name: string }> = {
+export const TEAM_META: Record<TeamId, { name: string }> = {
   1: { name: 'Blue' },
   2: { name: 'Green' },
   3: { name: 'Red' },

@@ -867,7 +867,7 @@ describe('GameRouteScreen active turn flow', () => {
     );
 
     expect(getByTestId('game.over')).toBeTruthy();
-    expect(getByText('Team 1 wins')).toBeTruthy();
+    expect(getByText('Blue wins')).toBeTruthy();
     expect(getByText('Your team won.')).toBeTruthy();
     expect(queryByTestId('game.placeholder')).toBeNull();
 
