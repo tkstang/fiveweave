@@ -97,7 +97,7 @@ export default function LoginScreen() {
       <Card elevation="raised" testID={testId('auth', 'login', 'card')}>
         <View style={styles.form}>
           <Text style={[styles.copy, { color: colors.textMuted }]}>
-            Continue to your Sequence Online games.
+            Continue to your Fiveweave games.
           </Text>
           <TextField
             accessibilityLabel="Email"

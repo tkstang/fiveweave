@@ -71,7 +71,7 @@ describe('PlayerRail', () => {
       position: 'absolute',
     });
     expect(getByText('Round 4')).toBeTruthy();
-    expect(getByText('Seq 1/1/0')).toBeTruthy();
+    expect(getByText('Lines 1/1/0')).toBeTruthy();
 
     expect(styleFor(getByTestId('game.player.0.team')).backgroundColor).toBe(
       palette.light.teamBlue,

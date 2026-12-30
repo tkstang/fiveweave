@@ -1,7 +1,7 @@
 # Contributing
 
 This guide covers the prerequisites, quality gates, commit convention, and code
-rules for contributing to Sequence Online. For full local setup see
+rules for contributing to Fiveweave. For full local setup see
 `docs/development.md`; for environment variables see `docs/configuration.md`.
 
 ## Prerequisites

@@ -1,6 +1,6 @@
 ---
 title: Testing
-description: Test layers for Sequence Online (game-logic unit, shared client, API integration, web, mobile Jest, Playwright e2e) and DATABASE_URL_TEST gating.
+description: Test layers for Fiveweave (game-logic unit, shared client, API integration, web, mobile Jest, Playwright e2e) and DATABASE_URL_TEST gating.
 ---
 
 # Testing
@@ -10,7 +10,7 @@ the exact commands, see `development.md`. For the environment variables that gat
 DB-backed tests, see `configuration.md`. For system boundaries, see
 `architecture.md`.
 
-Sequence Online tests in six layers, each living next to the code it covers:
+Fiveweave tests in six layers, each living next to the code it covers:
 
 | Layer | Where | Runner | Needs a DB? |
 | --- | --- | --- | --- |

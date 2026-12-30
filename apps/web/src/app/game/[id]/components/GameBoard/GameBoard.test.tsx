@@ -38,7 +38,7 @@ describe('<GameBoard>', () => {
       />,
     );
 
-    const grid = screen.getByRole('grid', { name: /sequence board/i });
+    const grid = screen.getByRole('grid', { name: /fiveweave board/i });
     expect(grid).toBeInTheDocument();
     // 100 cells live inside the grid; the Rotate control sits outside it.
     expect(within(grid).getAllByRole('button')).toHaveLength(100);

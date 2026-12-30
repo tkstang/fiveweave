@@ -49,7 +49,7 @@ describe('rule violation messages', () => {
       ruleViolationMessage({
         data: { ruleViolation: { code: 'chip-locked' } },
       }),
-    ).toBe('That chip is locked in a sequence.');
+    ).toBe('That chip is locked in a line of five.');
     expect(ruleViolationMessage({ data: { code: 'CONFLICT' } })).toBe(
       'Game changed. Try again.',
     );

@@ -207,7 +207,7 @@ export function GameBoard({
       <div className={frameProps.className} style={frameStyle}>
         <div
           role="grid"
-          aria-label="Sequence board"
+          aria-label="Fiveweave board"
           className={boardProps.className}
           style={boardStyle}
         >

@@ -1,6 +1,6 @@
 # Bruno API Collection
 
-This directory contains the Bruno collection for local Sequence API smoke
+This directory contains the Bruno collection for local Fiveweave API smoke
 testing. It exercises Better Auth endpoints and tRPC HTTP routes without using
 the browser UI.
 

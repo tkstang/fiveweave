@@ -13,7 +13,7 @@ import {
   space,
 } from '@/styles/tokens.stylex.ts';
 
-export const metadata = { title: 'Credits · Sequence' };
+export const metadata = { title: 'Credits · Fiveweave' };
 
 export default function CreditsPage() {
   return (

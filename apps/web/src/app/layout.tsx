@@ -9,8 +9,9 @@ import { color, fontFamily } from '@/styles/tokens.stylex.ts';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Sequence',
-  description: 'Multiplayer Sequence — server-authoritative, real-time.',
+  title: 'Fiveweave',
+  description:
+    'Play a card, place a chip and connect five. Play online with friends or share one device.',
 };
 
 const styles = stylex.create({

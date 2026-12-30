@@ -439,7 +439,7 @@ function GameRoutePlaceholder({
     trpc.game.chooseSequenceCells.mutationOptions({
       onSuccess: (result) => {
         showLocalHandoffAfterTurn(result);
-        pushToast({ tone: 'success', title: 'Sequence locked' });
+        pushToast({ tone: 'success', title: 'Line locked' });
         setChoiceCells([]);
       },
       onError: notifyGameError,

@@ -5,7 +5,7 @@ description: tRPC procedures (health, game, history), auth levels, the version c
 
 # API Reference
 
-The Sequence Online API is a [tRPC](https://trpc.io) router served by Fastify. It
+The Fiveweave API is a [tRPC](https://trpc.io) router served by Fastify. It
 is consumed type-safely by the web and mobile apps, which import only the
 `AppRouter` _type_ from `@sequence/api`. The router is the multi-client contract;
 API runtime code does not ship to the browser or mobile bundle.

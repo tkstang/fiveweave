@@ -15,7 +15,7 @@ OAT tool packs are user-scoped. Installed OAT skills live under `~/.agents/skill
 
 ## Project Snapshot
 
-Sequence Online is a pnpm + Node 26 monorepo with four runtime boundaries:
+Fiveweave is a pnpm + Node 26 monorepo with four runtime boundaries:
 `apps/web` (Next.js App Router client), `apps/mobile` (Expo SDK 57 iOS client),
 `packages/api` (Fastify + tRPC + Drizzle/Postgres server), and
 `packages/game-logic` (framework-free rules engine shared by API, web, and
@@ -26,7 +26,7 @@ the API to Railway, the database to Neon, and mobile ships through EAS /
 TestFlight in the final operator phase. Canonical commands live in
 `package.json`; see the gates below.
 
-## Sequence Project Guidance
+## Fiveweave Project Guidance
 
 - Use Node `v26` from `.nvmrc` and pnpm `10.34.10+`.
 - Before adding material complexity for a speculative failure mode or unconfirmed

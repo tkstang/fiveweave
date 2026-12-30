@@ -1,30 +1,30 @@
 ---
-title: Sequence Game Rules
-description: "The Sequence ruleset as the digital rules engine enforces it: teams, the deal, turns, jacks, dead cards, completing sequences, and digital play."
+title: Fiveweave Game Rules
+description: "The Fiveweave ruleset as the digital rules engine enforces it: teams, the deal, turns, jacks, dead cards, completing lines, and digital play."
 ---
 
-# Sequence Game Rules
+# Fiveweave Game Rules
 
-This is the Sequence board game ruleset adapted for the digital MVP. It describes
-what the rules engine in `packages/game-logic` actually enforces, not the full
-physical tabletop game. The engine is the authority: it deals, draws, reshuffles,
-detects sequences, and advances turns for you.
+These are the Fiveweave rules as the engine in `packages/game-logic` enforces
+them. The engine is the authority: it deals, draws, reshuffles, detects completed
+lines, and advances turns for you.
 
-A **sequence** is a connected line of five same-color chips — horizontal,
-vertical, or diagonal — on the 10x10 board.
+A **line of five** is a connected line of five same-color chips — horizontal,
+vertical, or diagonal — on the 10x10 board. The engine calls a completed line a
+**sequence**.
 
 The four corners are printed wild spaces. Every team treats a corner as one of
-its own chips, so a line through a corner needs only four placed chips to make a
-sequence. More than one team may use the same corner.
+its own chips, so a line through a corner needs only four placed chips to be
+complete. More than one team may use the same corner.
 
 ## Object of the Game
 
-Be the first team to complete the required number of sequences:
+Be the first team to complete the required number of lines:
 
-- **2 teams** — complete **two** sequences to win.
-- **3 teams** — complete **one** sequence to win.
+- **2 teams** — complete **two** lines to win.
+- **3 teams** — complete **one** line to win.
 
-A team's first and second sequences may share at most one board cell.
+A team's first and second lines may share at most one board cell.
 
 ## Players and Teams
 
@@ -61,7 +61,7 @@ you never lose a card by forgetting to draw.
 Each non-jack card matches two cells on the board (the card is printed twice).
 You may take either matching cell, as long as it is not already covered. Once a
 chip is placed, an opponent can only remove it with a one-eyed jack, and never if
-it is part of a completed sequence — a completed sequence can never be broken.
+it is part of a completed line — a completed line can never be broken.
 
 ## The Jacks
 
@@ -71,7 +71,7 @@ There are 8 jacks. They never match a board cell; they are action cards.
   on any open cell. Corners are wild free spaces and are never placed on.
 - **One-eyed jacks (J of spades / hearts) are anti-wild.** Play one to remove a
   single opponent chip from the board. You cannot remove your own chip, an empty
-  cell, or a chip that is locked into a completed sequence. A one-eyed jack
+  cell, or a chip that is locked into a completed line. A one-eyed jack
   removal ends your turn, so you cannot re-cover the freed cell on the same turn.
 
 If a one-eyed jack has no legal target (no removable opponent chip on the board),
@@ -93,24 +93,23 @@ Dead-card handling depends on the input mode:
 Dead status is re-checked every turn, never flagged permanently: a one-eyed jack
 that frees a cell can bring a previously dead card back to life.
 
-## Completing Sequences
+## Completing Lines
 
 When you place a chip that completes a line of five, the engine detects and locks
 it automatically.
 
 - A line of exactly five locks immediately.
-- A single placement can complete two crossing sequences at once; both are
+- A single placement can complete two crossing lines at once; both are
   recorded, and if that meets your win threshold you win on the spot.
-- One cell of your first sequence may be reused in your second. A new sequence is
-  valid only if it reuses at most one cell already locked in your earlier
-  sequences.
+- One cell of your first line may be reused in your second. A new line is valid
+  only if it reuses at most one cell already locked in your earlier lines.
 
 ## Game Flow
 
 - Turns advance automatically in seat order once a play resolves.
 - When the draw deck runs out, the discard pile is automatically reshuffled into
   a new draw deck.
-- Play continues until a team reaches the required number of sequences and wins.
+- Play continues until a team reaches the required number of lines and wins.
 
 These are all handled server-side. There is no physical seating, manual
 shuffling, table-talk forfeit, or loss-of-card penalty in the digital game — the
@@ -123,9 +122,9 @@ A few concepts exist only in the digital game:
 - **Input mode.** Games run in `tap` mode (the default, with automatic dead-card
   swaps) or `drag` mode (hard mode, where you manage dead cards manually).
 
-- **Choosing your sequence cells.** If a placement creates a straight run *longer
+- **Choosing your line of five.** If a placement creates a straight run *longer
   than five*, the engine freezes your turn and asks you to pick exactly five
-  contiguous cells (including the cell you just covered) to lock as the sequence.
+  contiguous cells (including the cell you just covered) to lock as the line.
   The turn does not advance until you resolve this choice. If a single placement
   produces more than one such run, you resolve them one at a time.
 

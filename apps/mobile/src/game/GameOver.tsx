@@ -28,7 +28,7 @@ function resultTitle(winnerTeam?: Team | null, endReason?: string | null) {
 
 function reasonLabel(endReason?: string | null): string | null {
   if (endReason === 'expired') return 'Timer expired.';
-  if (endReason === 'win') return 'Completed by sequence.';
+  if (endReason === 'win') return 'Won by completing a line of five.';
   return null;
 }
 
@@ -131,7 +131,7 @@ export function GameOver({
       {winningSequences.length > 0 ? (
         <View style={styles.section}>
           <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
-            Winning sequences
+            Winning lines
           </Text>
           {winningSequences.map((sequence) => (
             <View
@@ -140,7 +140,7 @@ export function GameOver({
               testID={testId('game', 'over', 'sequence', sequence.id)}
             >
               <Text style={[styles.sequenceTitle, { color: colors.text }]}>
-                Sequence {sequence.id}
+                Line {sequence.id}
               </Text>
               <Text style={[styles.sequenceCells, { color: colors.textMuted }]}>
                 {sequence.cells.join(', ')}

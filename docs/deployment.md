@@ -11,7 +11,7 @@ shape.
 
 ## Production URLs
 
-- Web: `https://sequence-online.vercel.app`
+- Web: `https://fiveweave.vercel.app`
 - API health: `https://sequence-api-production-8687.up.railway.app/health`
 - API origin: `https://sequence-api-production-8687.up.railway.app`
 - API WebSocket origin: `wss://sequence-api-production-8687.up.railway.app`
@@ -81,7 +81,7 @@ Vercel project:
 - Root directory: `apps/web`
 - Install command: `pnpm install --frozen-lockfile`
 - Build command: `pnpm --filter @sequence/web build`
-- Production alias: `https://sequence-online.vercel.app`
+- Production alias: `https://fiveweave.vercel.app`
 
 Required Vercel environment variables:
 

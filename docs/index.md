@@ -1,12 +1,12 @@
 ---
-title: Sequence Online Documentation
-description: Entry point for Sequence Online docs, routing to architecture, rules, development, reference, and operations guides for the web and iOS clients.
+title: Fiveweave Documentation
+description: Entry point for Fiveweave docs, routing to architecture, rules, development, reference, and operations guides for the web and iOS clients.
 ---
 
-# Sequence Online Documentation
+# Fiveweave Documentation
 
-Documentation for Sequence Online — web and iOS clients for the Sequence board
-game with online multiplayer and local pass-and-play. For a project overview and
+Documentation for Fiveweave — web and iOS clients for a card and board game
+with online multiplayer and local pass-and-play. For a project overview and
 quickstart, see the root [`../README.md`](../README.md); the pages below go
 deeper. For code-contribution prerequisites, quality gates, the commit
 convention, and code rules, see [`../CONTRIBUTING.md`](../CONTRIBUTING.md).
@@ -16,7 +16,7 @@ convention, and code rules, see [`../CONTRIBUTING.md`](../CONTRIBUTING.md).
 ### Concepts
 
 - [`architecture.md`](architecture.md) — workspace boundaries, request/event flow, auth and guests, realtime, timers, shared client state, scaling limits, and security notes.
-- [`game-rules.md`](game-rules.md) — the Sequence ruleset as the engine enforces it: objective, jacks, dead cards, sequences, and digital-only behavior.
+- [`game-rules.md`](game-rules.md) — the Fiveweave ruleset as the engine enforces it: objective, jacks, dead cards, lines of five, and digital-only behavior.
 
 ### Getting started
 

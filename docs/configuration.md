@@ -1,11 +1,11 @@
 ---
 title: Configuration
-description: Canonical environment-variable reference for the Sequence Online API, web, mobile, and deploy targets, including auth, database, and OAuth settings.
+description: Canonical environment-variable reference for the Fiveweave API, web, mobile, and deploy targets, including auth, database, and OAuth settings.
 ---
 
 # Configuration
 
-This is the canonical environment-variable reference for Sequence Online. The
+This is the canonical environment-variable reference for Fiveweave. The
 committed `.env.example` is the example template (variable names only, no real
 values). For local API development, copy it to `packages/api/.env` — the API dev
 script runs from `packages/api` with `node --env-file=.env`:

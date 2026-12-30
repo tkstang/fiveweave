@@ -114,7 +114,7 @@ export function lobbyIsStartable({
 async function shareInvite(inviteCode: string) {
   const url = `sequence://join/${encodeURIComponent(inviteCode)}`;
   await Share.share({
-    message: `Join my Sequence Online game with invite code ${inviteCode}: ${url}`,
+    message: `Join my Fiveweave game with invite code ${inviteCode}: ${url}`,
     url,
   });
 }

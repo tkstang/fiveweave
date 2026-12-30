@@ -67,7 +67,7 @@ export default function HomeScreen() {
             user?.name ??
             (session.isPending ? 'Loading' : 'Mobile')
           }
-          title="Sequence Online"
+          title="Fiveweave"
           testID={testId('dashboard', 'header')}
         />
       }

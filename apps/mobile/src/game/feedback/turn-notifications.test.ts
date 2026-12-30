@@ -78,7 +78,7 @@ describe('turn notifications', () => {
         event: event('SequenceCompleted', { team: 2 }),
         view: currentView,
       })?.message,
-    ).toBe('Opponent completed a sequence.');
+    ).toBe('Opponent locked a line.');
     expect(
       notificationForStreamEvent({
         event: event('GameConceded', { team: 2 }),

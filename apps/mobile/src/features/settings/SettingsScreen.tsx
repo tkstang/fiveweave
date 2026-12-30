@@ -44,7 +44,7 @@ export function SettingsScreen() {
               Theme
             </Text>
             <Text style={[styles.body, { color: colors.textMuted }]}>
-              Choose how Sequence Online appears on this device.
+              Choose how Fiveweave appears on this device.
             </Text>
           </View>
           <View

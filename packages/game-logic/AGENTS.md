@@ -1,6 +1,6 @@
 # @sequence/game-logic
 
-The framework-free, authoritative Sequence rules engine shared by the API and
+The framework-free, authoritative Fiveweave rules engine shared by the API and
 web. Inherits the root `AGENTS.md`; this file adds only the engine delta. The
 package README's **Design Rules** are the canonical reference.
 

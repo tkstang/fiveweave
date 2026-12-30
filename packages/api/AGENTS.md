@@ -1,6 +1,6 @@
 # @sequence/api
 
-Fastify + tRPC + Drizzle API for Sequence Online — the authority for auth,
+Fastify + tRPC + Drizzle API for Fiveweave — the authority for auth,
 persistence, move validation, redaction, realtime, and timers. Inherits the root
 `AGENTS.md`; this file adds the API-specific delta.
 

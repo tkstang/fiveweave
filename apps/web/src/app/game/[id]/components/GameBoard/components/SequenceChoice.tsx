@@ -157,7 +157,7 @@ export function SequenceChoice({
       <div {...stylex.props(styles.header)}>
         <div>
           <p {...stylex.props(styles.title)}>
-            {isActor ? 'Choose sequence' : `${actorName} choosing`}
+            {isActor ? 'Choose a line of five' : `${actorName} choosing`}
           </p>
           <p {...stylex.props(styles.count)}>
             {selectedCells.length}/{REQUIRED_CELLS}

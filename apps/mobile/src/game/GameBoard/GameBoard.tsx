@@ -166,7 +166,7 @@ export function GameBoard({
 
   return (
     <View
-      accessibilityLabel="Sequence board"
+      accessibilityLabel="Fiveweave board"
       style={[
         styles.root,
         {

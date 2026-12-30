@@ -75,7 +75,7 @@ describe('HomeScreen', () => {
   it('renders the dashboard shell and empty states', async () => {
     const { getByTestId, getByText } = await render(<HomeScreen />);
 
-    expect(getByText('Sequence Online')).toBeTruthy();
+    expect(getByText('Fiveweave')).toBeTruthy();
     expect(getByText('No games to resume right now.')).toBeTruthy();
     expect(getByText('No finished games yet.')).toBeTruthy();
     expect(getByTestId('dashboard.settings')).toBeTruthy();

@@ -1,6 +1,6 @@
 # `@sequence/api`
 
-Fastify API service for Sequence Online.
+Fastify API service for Fiveweave.
 
 ## Responsibilities
 

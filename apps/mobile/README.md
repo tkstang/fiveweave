@@ -1,6 +1,6 @@
 # `@sequence/mobile`
 
-Expo SDK 57 iOS client for Sequence Online. The app consumes the existing
+Expo SDK 57 iOS client for Fiveweave. The app consumes the existing
 server-authoritative tRPC API, shares redacted game-view state with the web
 client, and uses shared design tokens for light/dark theming. Game rules,
 persistence, auth, redaction, timers, and realtime behavior remain owned by
@@ -15,6 +15,10 @@ TestFlight work in
 Credits is available from Log in and Settings. It links to the card artwork and
 includes the full LGPL and GPL texts for offline reading. The strings in
 `src/assets/cards/licenses.ts` mirror the GNU texts in `../web/public/cards/`.
+
+The home screen icon in `src/assets/icon.png` is a 1024 × 1024 RGB export of
+`../web/src/app/icon.svg`. Export without transparency or rounded corners.
+Changing the icon requires a native rebuild.
 
 ## Commands
 

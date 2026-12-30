@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="1024" height="1024">
+  <title>Fiveweave</title>
+  <defs>
+    <radialGradient id="felt" cx=".32" cy=".08" r="1">
+      <stop stop-color="#23705a"/>
+      <stop offset="1" stop-color="#052f29"/>
+    </radialGradient>
+    <linearGradient id="brass" gradientUnits="userSpaceOnUse" x1="90" y1="39" x2="144" y2="203">
+      <stop stop-color="#fff0b7"/>
+      <stop offset=".48" stop-color="#ffda80"/>
+      <stop offset="1" stop-color="#e6a94d"/>
+    </linearGradient>
+    <path id="five" d="M174 52H84L76 119C106 97 169 96 169 147C169 196 101 207 67 164"/>
+    <path id="thread" d="M41 85L111 146Q120 154 129 146L199 85"/>
+    <clipPath id="over"><path d="M120 70H220V176H120Z"/></clipPath>
+  </defs>
+  <rect width="240" height="240" fill="url(#felt)"/>
+  <g fill="none" stroke-linejoin="round">
+    <use href="#thread" stroke="#093c32" stroke-width="36"/>
+    <use href="#thread" stroke="#fff9e9" stroke-width="22"/>
+    <use href="#five" stroke="#093c32" stroke-width="40"/>
+    <use href="#five" stroke="url(#brass)" stroke-width="27"/>
+    <g clip-path="url(#over)">
+      <use href="#thread" stroke="#093c32" stroke-width="36"/>
+      <use href="#thread" stroke="#fff9e9" stroke-width="22"/>
+    </g>
+  </g>
+</svg>
