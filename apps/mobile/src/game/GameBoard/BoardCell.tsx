@@ -108,6 +108,18 @@ function BoardCellImpl({
         />
       )}
 
+      {spotlight === 'target' ? (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.spotlightTarget,
+            face || corner ? styles.inkTarget : null,
+            face && chip ? { top: faceSize + 2 } : null,
+          ]}
+          testID={`${cellTestId}.spotlight.target`}
+        />
+      ) : null}
+
       {chip && teamColor ? (
         <View
           accessibilityLabel={`team ${chip} chip`}
@@ -126,17 +138,6 @@ function BoardCellImpl({
             <View style={styles.lockDot} testID={`${cellTestId}.lock`} />
           )}
         </View>
-      ) : null}
-
-      {spotlight === 'target' ? (
-        <View
-          pointerEvents="none"
-          style={[
-            styles.spotlightTarget,
-            face || corner ? styles.inkTarget : null,
-          ]}
-          testID={`${cellTestId}.spotlight.target`}
-        />
       ) : null}
 
       {spotlight === 'dimmed' ? (
