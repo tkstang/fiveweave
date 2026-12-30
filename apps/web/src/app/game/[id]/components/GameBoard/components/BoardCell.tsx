@@ -106,6 +106,8 @@ const styles = stylex.create({
     borderRadius: 'inherit',
     boxShadow: `inset 0 0 0 2px ${color.boardInk}, inset 0 0 0 3px ${color.boardPaper}`,
   },
+  // Leave the rank and suit above an occupied chip clear of the ring.
+  belowIndex: { insetBlockStart: '32cqw' },
   selectedRing: {
     boxShadow: `inset 0 0 0 1px ${color.boardInk}, inset 0 0 0 4px ${color.boardGold}, inset 0 0 0 5px ${color.boardInk}`,
   },
@@ -237,14 +239,18 @@ export function BoardCell({
           W
         </span>
       )}
-      {chip ? (
-        <Chip team={chip} locked={lockedBy !== undefined} winning={winning} />
-      ) : null}
       {selected || highlight === 'pending-choice' ? (
         <span
           aria-hidden
-          {...stylex.props(styles.ring, selected && styles.selectedRing)}
+          {...stylex.props(
+            styles.ring,
+            selected && styles.selectedRing,
+            face && chip && styles.belowIndex,
+          )}
         />
+      ) : null}
+      {chip ? (
+        <Chip team={chip} locked={lockedBy !== undefined} winning={winning} />
       ) : null}
     </button>
   );

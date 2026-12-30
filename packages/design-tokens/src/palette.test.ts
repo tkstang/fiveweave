@@ -101,6 +101,7 @@ describe('palette', () => {
         ['danger', 'surface'],
         ['danger', 'bg'],
         ['danger', 'surfaceSunken'],
+        ['danger', 'surfaceRaised'],
       ] as const) {
         expect(
           contrast(colors[text], colors[fill]),

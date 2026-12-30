@@ -49,7 +49,7 @@ export const color = stylex.defineVars({
   accent: { default: '#1c6049', [DARK]: '#ffda86' },
   accentHover: { default: '#123e34', [DARK]: '#f2c768' },
   accentText: { default: '#fff6e2', [DARK]: '#08201a' },
-  danger: { default: '#b03a32', [DARK]: '#ea857b' },
+  danger: { default: '#b03a32', [DARK]: '#ee9389' },
   dangerHover: { default: '#8f2c26', [DARK]: '#f09b92' },
   dangerText: { default: '#fff8ec', [DARK]: '#1f0b09' },
   hoverWash: {

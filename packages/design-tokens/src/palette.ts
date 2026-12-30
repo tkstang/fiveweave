@@ -73,7 +73,7 @@ export const darkPalette = {
   accent: '#ffda86',
   accentHover: '#f2c768',
   accentText: '#08201a',
-  danger: '#ea857b',
+  danger: '#ee9389',
   dangerHover: '#f09b92',
   dangerText: '#1f0b09',
   hoverWash: 'rgba(255,246,226,0.09)',
