@@ -161,7 +161,7 @@ export function SequenceChoice({
           </p>
           <p {...stylex.props(styles.count)}>
             {selectedCells.length}/{REQUIRED_CELLS}
-            {queued > 0 ? ` - ${queued} next` : ''}
+            {queued > 0 ? ` · ${queued} more possible` : ''}
           </p>
         </div>
         {isActor ? (

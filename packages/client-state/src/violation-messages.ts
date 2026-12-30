@@ -14,7 +14,8 @@ export const RULE_VIOLATION_MESSAGES: Record<RuleViolationCode, string> = {
   'not-a-dead-card': 'That card is still playable.',
   'pending-choice-unresolved': 'Choose a line first.',
   'no-pending-choice': 'There is no line to choose.',
-  'invalid-sequence-choice': 'Choose a line of five.',
+  'invalid-sequence-choice':
+    'Choose five consecutive spaces including your new chip. Use at most one locked space.',
   'game-not-active': 'This game is not active.',
 };
 
