@@ -41,12 +41,19 @@ export function hasCachedSession(): boolean {
  * Whether logout will survive a restart. The Expo plugin logs and swallows
  * SecureStore write errors, so an empty `useSession()` alone does not prove it.
  */
-export async function isSignedOutOnDevice(): Promise<boolean> {
-  if (authClient.$store.atoms.session?.get().data) return false;
+export async function isSignedOutOnDevice(
+  requestSucceeded: boolean,
+): Promise<boolean> {
   try {
     const stored = await Promise.all(
       AUTH_SECURE_STORE_KEYS.map((key) => SecureStore.getItemAsync(key)),
     );
+    const session = authClient.$store.atoms.session?.get();
+    // Only successful sign-out cancels an earlier authenticated refresh.
+    // Otherwise keep login blocked until the player can retry safely.
+    if (session?.data || (!requestSucceeded && session?.isRefetching)) {
+      return false;
+    }
     return stored.every(isEmptyAuthValue);
   } catch {
     return false;

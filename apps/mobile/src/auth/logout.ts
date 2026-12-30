@@ -47,13 +47,16 @@ export async function logout(): Promise<void> {
   const timeout = setTimeout(() => controller.abort(), SIGN_OUT_TIMEOUT_MS);
   // React Native and the DOM both declare AbortSignal, and Better Auth wants both.
   const signal = controller.signal as AbortSignal & RequestInit['signal'];
+  let requestSucceeded = false;
   try {
-    await signOut({ fetchOptions: { signal } });
+    const result = await signOut({ fetchOptions: { signal } });
+    requestSucceeded = !result?.error;
   } catch {
     // The device check below decides the outcome.
   } finally {
     clearTimeout(timeout);
   }
 
-  setStatus((await isSignedOutOnDevice()) ? 'idle' : 'failed');
+  const cleared = await isSignedOutOnDevice(requestSucceeded);
+  setStatus(cleared ? 'idle' : 'failed');
 }

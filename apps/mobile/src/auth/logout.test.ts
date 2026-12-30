@@ -2,7 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 
 type SignOutArgs = { fetchOptions: { signal: AbortSignal } };
 
-const mockSession: { data: object | null } = { data: null };
+const mockSession = { data: null as object | null, isRefetching: false };
 const mockSignOut = jest.fn<Promise<unknown>, [SignOutArgs]>();
 
 jest.mock('expo-secure-store', () => ({ getItemAsync: jest.fn() }));
@@ -27,6 +27,7 @@ function clearDevice() {
 }
 
 beforeEach(() => {
+  mockSession.isRefetching = false;
   mockSession.data = { user: { id: 'player' } };
   stored = { [COOKIE_KEY]: 'ba-chunks:2:0', [SESSION_KEY]: '{"user":{}}' };
   getItemAsync.mockImplementation(async (key) => stored[key] ?? null);
@@ -103,6 +104,22 @@ it.each([
     expect(getLogoutStatus()).toBe('idle');
   },
 );
+
+it('keeps login blocked if an earlier refresh outlasts a failed logout', async () => {
+  mockSession.isRefetching = true;
+  mockSignOut.mockImplementationOnce(async () => {
+    clearDevice();
+    return { error: { status: 503 } };
+  });
+  await logout();
+  expect(getLogoutStatus()).toBe('failed');
+
+  mockSession.isRefetching = false;
+  mockSession.data = { user: { id: 'player' } };
+  mockSignOut.mockImplementationOnce(async () => clearDevice());
+  await logout();
+  expect(getLogoutStatus()).toBe('idle');
+});
 
 it('fails when secure storage cannot be read back', async () => {
   mockSignOut.mockImplementationOnce(async () => clearDevice());
