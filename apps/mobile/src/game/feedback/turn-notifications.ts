@@ -58,6 +58,13 @@ export function notificationForStreamEvent({
     }
     case 'SequenceCompleted': {
       const sequenceTeam = teamFromPayload(event);
+      if (view.local && sequenceTeam !== null) {
+        return {
+          haptic: 'success',
+          message: `Team ${sequenceTeam} locked a line.`,
+          tone: 'info',
+        };
+      }
       const ownTeam = myTeam(view);
       if (
         sequenceTeam !== null &&

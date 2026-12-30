@@ -603,6 +603,25 @@ describe('GameRouteScreen active turn flow', () => {
     expect(queryByTestId('hand.card.5C')).toBeNull();
   });
 
+  it('keeps the hand covered and updates the recipient when a turn expires during handoff', async () => {
+    mockStreamView = localTurnView(1, { timerSeconds: 30 });
+    const { getByText, getByTestId, queryByTestId, rerender } = await render(
+      <GameRouteScreen />,
+    );
+    expect(getByText('Pass to Riya')).toBeTruthy();
+
+    mockStreamView = localTurnView(0, { timerSeconds: 30 });
+    await rerender(<GameRouteScreen />);
+    expect(getByText('Pass to You')).toBeTruthy();
+    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenLastCalledWith(
+      'Pass to You',
+    );
+    expect(queryByTestId('hand.dock')).toBeNull();
+    await userEvent.setup().press(getByTestId('handoff.confirm'));
+    expect(getByTestId('hand.card.5C')).toBeTruthy();
+    expect(queryByTestId('hand.card.AH')).toBeNull();
+  });
+
   it('resumes a local game behind the handoff veil when another seat is active', async () => {
     const user = userEvent.setup();
     mockStreamView = localTurnView(1);

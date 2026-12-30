@@ -536,19 +536,13 @@ function GameStateView({
   const trpc = useTRPC();
   const router = useRouter();
   const [rematchError, setRematchError] = useState<string | null>(null);
-  const [revealedSeat, setRevealedSeat] = useState(view.mySeat);
-  const [handoffTargetSeat, setHandoffTargetSeat] = useState<number | null>(
-    null,
-  );
+  const [revealedSeat, setRevealedSeat] = useState<number | null>(view.mySeat);
   const rematch = useMutation(trpc.game.rematch.mutationOptions());
   const localActiveWithHands =
     view.local && view.status === 'active' && view.localHands !== undefined;
   const handoffVisible =
-    localActiveWithHands &&
-    (handoffTargetSeat !== null || view.currentSeat !== revealedSeat);
-  const activeSeat = localActiveWithHands
-    ? (handoffTargetSeat ?? view.currentSeat)
-    : view.mySeat;
+    localActiveWithHands && view.currentSeat !== revealedSeat;
+  const activeSeat = localActiveWithHands ? view.currentSeat : view.mySeat;
   const activeHand = visibleHandForSeat({
     fallbackHand: view.hand,
     local: localActiveWithHands,
@@ -590,19 +584,13 @@ function GameStateView({
   };
 
   useEffect(() => {
-    if (!localActiveWithHands) {
-      setHandoffTargetSeat(null);
-      setRevealedSeat(view.currentSeat);
-      return;
-    }
-    if (view.currentSeat !== revealedSeat && handoffTargetSeat === null) {
-      setHandoffTargetSeat(view.currentSeat);
-    }
-  }, [handoffTargetSeat, localActiveWithHands, revealedSeat, view.currentSeat]);
+    // Keep both hands covered even if the timer cycles back before confirmation.
+    if (!localActiveWithHands) setRevealedSeat(view.currentSeat);
+    else if (handoffVisible) setRevealedSeat(null);
+  }, [handoffVisible, localActiveWithHands, view.currentSeat]);
 
   function revealHandoff() {
     setRevealedSeat(activeSeat);
-    setHandoffTargetSeat(null);
   }
 
   if (view.status === 'lobby') {
