@@ -66,7 +66,7 @@ export function SequenceChoiceSheet({
   const ownsChoice = pendingChoice?.seat === mySeat;
   const selectedWindow =
     windows.find((window) => window.id === selectedId) ?? windows[0] ?? null;
-  const additionalRunCount = pendingChoice?.additionalRuns?.length ?? 0;
+  const hasAdditionalRuns = (pendingChoice?.additionalRuns?.length ?? 0) > 0;
 
   useEffect(() => {
     setSelectedId(windows[0]?.id ?? null);
@@ -157,10 +157,9 @@ export function SequenceChoiceSheet({
         </Text>
       ) : null}
 
-      {additionalRunCount > 0 ? (
+      {hasAdditionalRuns ? (
         <Text style={[styles.body, { color: colors.textMuted }]}>
-          {additionalRunCount} other possible line
-          {additionalRunCount === 1 ? '' : 's'}
+          After you lock this line, you may need to choose again.
         </Text>
       ) : null}
 

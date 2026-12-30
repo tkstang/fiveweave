@@ -79,7 +79,9 @@ describe('SequenceChoiceSheet', () => {
     );
 
     expect(getByText('2KC - 2QC - 2JC - 2TC - 29C')).toBeTruthy();
-    expect(getByText('1 other possible line')).toBeTruthy();
+    expect(
+      getByText('After you lock this line, you may need to choose again.'),
+    ).toBeTruthy();
     expect(onHighlightedCellsChange).toHaveBeenLastCalledWith([
       '2KC',
       '2QC',

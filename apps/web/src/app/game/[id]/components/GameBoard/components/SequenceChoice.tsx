@@ -149,7 +149,7 @@ export function SequenceChoice({
 }: SequenceChoiceProps) {
   const selected = new Set(selectedCells);
   const ready = selectedCells.length === REQUIRED_CELLS;
-  const queued = pendingChoice.additionalRuns?.length ?? 0;
+  const hasAdditionalRuns = (pendingChoice.additionalRuns?.length ?? 0) > 0;
   const cardProps = stylex.props(styles.card);
 
   return (
@@ -161,7 +161,9 @@ export function SequenceChoice({
           </p>
           <p {...stylex.props(styles.count)}>
             {selectedCells.length}/{REQUIRED_CELLS}
-            {queued > 0 ? ` · ${queued} more possible` : ''}
+            {hasAdditionalRuns
+              ? ' · Another choice may follow once this line is locked.'
+              : ''}
           </p>
         </div>
         {isActor ? (
