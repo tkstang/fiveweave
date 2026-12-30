@@ -1,3 +1,4 @@
+import { GAME_UPDATING_MESSAGE } from '@sequence/client-state';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { Href } from 'expo-router';
@@ -124,6 +125,7 @@ export default function JoinPreviewScreen() {
   const data = preview.data as JoinPreview | undefined;
   const unavailableMessage = data ? getPreviewUnavailableMessage(data) : null;
   const errorCode = preview.isError ? getErrorCode(preview.error) : null;
+  const gameUpdating = preview.error?.message === GAME_UPDATING_MESSAGE;
   const genericPreviewError = preview.isError && errorCode !== 'NOT_FOUND';
 
   return (
@@ -148,10 +150,12 @@ export default function JoinPreviewScreen() {
         <Card variant="raised" testID={testId('join', 'preview', 'error')}>
           <View style={styles.stateCard}>
             <Text style={[styles.stateTitle, { color: colors.text }]}>
-              Could not load invite
+              {gameUpdating ? 'Update in progress' : 'Could not load invite'}
             </Text>
             <Text style={[styles.body, { color: colors.textMuted }]}>
-              Check your connection and try again.
+              {gameUpdating
+                ? GAME_UPDATING_MESSAGE
+                : 'Check your connection and try again.'}
             </Text>
             <Button
               onPress={() => {
