@@ -27,6 +27,7 @@ export interface GameBoardProps {
   currentTeam?: Team | null;
   highlightedCells?: readonly Position[];
   layoutMap?: BoardLayoutMap;
+  maxHeight?: number;
   maxWidth?: number;
   onCellPress?: (position: Position) => void;
   onCellRender?: (position: Position) => void;
@@ -52,6 +53,7 @@ export function GameBoard({
   currentTeam,
   highlightedCells = [],
   layoutMap,
+  maxHeight,
   maxWidth,
   onCellPress,
   onCellRender,
@@ -64,11 +66,20 @@ export function GameBoard({
   const animatedRotation = useSharedValue(0);
   const animatedScale = useSharedValue(1);
   const boardWidth = Math.min(maxWidth ?? window.width - 24, 430);
-  const cellWidth = Math.max(
-    24,
-    Math.floor((boardWidth - BOARD_PADDING * 2) / BOARD_SIZE),
+  // Keep the grid and drag map on the same whole-point cells. Below the
+  // minimum let the containing page scroll instead of shrinking targets.
+  const heightLimit =
+    maxHeight === undefined
+      ? Infinity
+      : Math.max(37, Math.floor((maxHeight - BOARD_PADDING * 2) / BOARD_SIZE));
+  const cellWidth = Math.min(
+    Math.max(24, Math.floor((boardWidth - BOARD_PADDING * 2) / BOARD_SIZE)),
+    Math.max(28, Math.round(heightLimit * CARD_ASPECT_RATIO)),
   );
-  const cellHeight = Math.round(cellWidth / CARD_ASPECT_RATIO);
+  const cellHeight = Math.min(
+    heightLimit,
+    Math.round(cellWidth / CARD_ASPECT_RATIO),
+  );
   const renderedBoardWidth = cellWidth * BOARD_SIZE + BOARD_PADDING * 2;
   const renderedBoardHeight = cellHeight * BOARD_SIZE + BOARD_PADDING * 2;
   const sequenceLookup = useMemo(

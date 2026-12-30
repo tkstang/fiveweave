@@ -5,6 +5,7 @@ import type { GameFeedback } from './toasts.ts';
 
 export interface StreamEventNotification {
   eventSeq: number;
+  eventType: string;
   feedback: GameFeedback;
 }
 
@@ -103,7 +104,11 @@ export function collectTurnNotifications({
     if (event.seq <= minimumSeq) continue;
     const feedback = notificationForStreamEvent({ event, view });
     if (feedback) {
-      notifications.push({ eventSeq: event.seq, feedback });
+      notifications.push({
+        eventSeq: event.seq,
+        eventType: event.type,
+        feedback,
+      });
     }
   }
 

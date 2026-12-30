@@ -13,6 +13,8 @@ import { TimerBadge } from './TimerBadge.tsx';
 
 export interface PlayerRailProps {
   currentSeat: number;
+  mySeat?: number;
+  local?: boolean;
   nowMs?: number;
   players: readonly SnapshotPlayer[];
   round: number;
@@ -28,6 +30,8 @@ type SequenceCounts = Record<Team, number>;
 
 export function PlayerRail({
   currentSeat,
+  mySeat,
+  local = false,
   nowMs,
   players,
   round,
@@ -50,6 +54,7 @@ export function PlayerRail({
       accessibilityLabel="Players"
       style={[
         styles.root,
+        status === 'active' && styles.compact,
         {
           backgroundColor: colors.slate,
         },
@@ -60,6 +65,8 @@ export function PlayerRail({
         {players.map((player) => {
           const active = player.seat === currentSeat;
           const connected = player.connected;
+          // Pass-and-play seats share this device, so neither is "yours".
+          const mine = !local && player.seat === mySeat;
           const playerTestId = testId('game', 'player', player.seat);
 
           return (
@@ -67,7 +74,7 @@ export function PlayerRail({
               accessibilityLabel={`${player.name}, seat ${player.seat + 1}, team ${
                 player.team
               }, ${connected ? 'connected' : 'offline'}${
-                active ? ', current turn' : ''
+                active ? (mine ? ', your turn' : ', current turn') : ''
               }`}
               accessibilityState={{
                 disabled: !connected,
@@ -111,7 +118,7 @@ export function PlayerRail({
                       ]}
                       testID={`${playerTestId}.turn`}
                     >
-                      Turn
+                      {mine ? 'Your turn' : 'Turn'}
                     </Text>
                   ) : null}
                 </View>
@@ -193,6 +200,10 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     gap: 10,
     padding: 10,
+  },
+  compact: {
+    gap: 6,
+    paddingVertical: 4,
   },
   players: {
     display: 'flex',

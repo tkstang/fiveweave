@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { LayoutChangeEvent, StyleProp, ViewStyle } from 'react-native';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -11,7 +12,9 @@ import { useTheme } from '../theme/use-theme.ts';
 
 export interface ScreenProps {
   children: ReactNode;
+  contentStyle?: StyleProp<ViewStyle>;
   header?: ReactNode;
+  onScrollLayout?: (event: LayoutChangeEvent) => void;
   scroll?: boolean;
   testID?: string;
 }
@@ -19,6 +22,7 @@ export interface ScreenProps {
 export interface ScreenHeaderProps {
   title: ReactNode;
   actions?: ReactNode;
+  compact?: boolean;
   eyebrow?: ReactNode;
   testID?: string;
 }
@@ -30,7 +34,14 @@ function renderContent(children: ReactNode, color: string): ReactNode {
   return children;
 }
 
-function ScreenRoot({ children, header, scroll = false, testID }: ScreenProps) {
+function ScreenRoot({
+  children,
+  contentStyle,
+  header,
+  onScrollLayout,
+  scroll = false,
+  testID,
+}: ScreenProps) {
   const { colors } = useTheme();
   const content = renderContent(children, colors.text);
   const contentTestID = testID === undefined ? undefined : `${testID}.content`;
@@ -46,11 +57,12 @@ function ScreenRoot({ children, header, scroll = false, testID }: ScreenProps) {
         {scroll ? (
           <ScrollView
             contentContainerStyle={styles.scrollContent}
+            onLayout={onScrollLayout}
             keyboardShouldPersistTaps="handled"
             style={styles.scroll}
             testID={scrollTestID}
           >
-            <View style={styles.content} testID={contentTestID}>
+            <View style={[styles.content, contentStyle]} testID={contentTestID}>
               {content}
             </View>
           </ScrollView>
@@ -67,18 +79,25 @@ function ScreenRoot({ children, header, scroll = false, testID }: ScreenProps) {
   );
 }
 
-function ScreenHeader({ actions, eyebrow, testID, title }: ScreenHeaderProps) {
+function ScreenHeader({
+  actions,
+  compact,
+  eyebrow,
+  testID,
+  title,
+}: ScreenHeaderProps) {
   const { colors } = useTheme();
 
   return (
     <View
       style={[
         styles.header,
+        compact && styles.compactHeader,
         { backgroundColor: colors.surface, borderBottomColor: colors.border },
       ]}
       testID={testID}
     >
-      <View style={styles.headerText}>
+      <View style={[styles.headerText, compact && styles.compactText]}>
         {eyebrow === undefined ? null : (
           <Text style={[styles.eyebrow, { color: colors.textMuted }]}>
             {eyebrow}
@@ -87,7 +106,9 @@ function ScreenHeader({ actions, eyebrow, testID, title }: ScreenHeaderProps) {
         <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
       </View>
       {actions === undefined ? null : (
-        <View style={styles.headerActions}>{actions}</View>
+        <View style={[styles.headerActions, compact && styles.compactActions]}>
+          {actions}
+        </View>
       )}
     </View>
   );
@@ -135,6 +156,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: nativeSpace.lg,
     paddingVertical: 10,
   },
+  compactHeader: {
+    height: 'auto',
+    minHeight: 44,
+    paddingVertical: 0,
+  },
+  compactText: {
+    gap: 0,
+  },
   headerText: {
     display: 'flex',
     flexDirection: 'column',
@@ -149,6 +178,9 @@ const styles = StyleSheet.create({
   },
   bodyText: {
     ...nativeTypography.body,
+  },
+  compactActions: {
+    flexShrink: 1,
   },
   headerActions: {
     alignItems: 'center',

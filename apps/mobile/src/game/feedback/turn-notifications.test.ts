@@ -109,6 +109,7 @@ describe('turn notifications', () => {
     ).toEqual([
       {
         eventSeq: 7,
+        eventType: 'TurnAdvanced',
         feedback: {
           haptic: 'success',
           message: 'Your turn.',

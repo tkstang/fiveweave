@@ -252,6 +252,40 @@ describe('GameBoard', () => {
     });
   });
 
+  it('fits the available height and maps the scaled cells through rotation', async () => {
+    const layoutMap = createBoardLayoutMap();
+    const props = { board: {}, layoutMap, maxWidth: 366 };
+    const { getByTestId, rerender } = await render(
+      <GameBoard {...props} maxHeight={408} />,
+    );
+
+    expect(styleFor(getByTestId('board.grid'))).toMatchObject({
+      width: 296,
+      height: 406,
+    });
+    expect(layoutMap.getFrame('1AC')).toEqual({
+      width: 28,
+      height: 39,
+      x: 36,
+      y: 8,
+    });
+    await rerender(<GameBoard {...props} maxHeight={408} rotation={90} />);
+    expect(layoutMap.hitTest({ x: 276, y: 132 })).toBe('1AC');
+
+    await rerender(<GameBoard {...props} maxHeight={202} />);
+    expect(styleFor(getByTestId('board.cell.1AC')).width).toBe(28);
+    await rerender(<GameBoard {...props} maxHeight={466} />);
+    expect(styleFor(getByTestId('board.grid'))).toMatchObject({
+      width: 336,
+      height: 466,
+    });
+    await rerender(<GameBoard {...props} maxHeight={700} />);
+    expect(styleFor(getByTestId('board.grid'))).toMatchObject({
+      width: 366,
+      height: 506,
+    });
+  });
+
   it('cycles the board rotate control through all four orientations', async () => {
     const user = userEvent.setup();
     const layoutMap = createBoardLayoutMap();

@@ -8,6 +8,9 @@ import { testId } from '../../test/test-ids.ts';
 import { useTheme } from '../../theme/use-theme.ts';
 import { CardFace } from '../cards/CardFace.tsx';
 
+// Reserve the full fan, including the selected lift above it and the
+// rotated corners extending below the untransformed buttons.
+export const HAND_HEIGHT = 156;
 const CARD_WIDTH = 72;
 const BUTTON_WIDTH = CARD_WIDTH + 6; // Both edges have 2 pt padding and a 1 pt border.
 
@@ -192,7 +195,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     bottom: 0,
     left: 0,
-    paddingBottom: 8,
+    paddingBottom: 22,
     paddingHorizontal: 6,
     position: 'absolute',
     right: 0,
