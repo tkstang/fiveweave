@@ -142,6 +142,10 @@ minimal timers/bridge state needed for React Native 0.86 tests. Mobile route
 tests stay outside `apps/mobile/src/app`; Expo Router can bundle route-local
 tests into Metro/export output.
 
+Most route tests mock `expo-router`. When the behavior depends on the navigation
+stack or auth guards, use `renderRouter` from `expo-router/testing-library`, as
+`logout-navigation.test.tsx` does.
+
 Run the suite directly with:
 
 ```bash

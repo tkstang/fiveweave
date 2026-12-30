@@ -76,6 +76,9 @@ jest.mock('react-native/Libraries/TurboModule/TurboModuleRegistry', () => {
       getConstants: () => ({ settings: {} }),
       setValues: jest.fn(),
     },
+    NativeAnimatedModule: jest.requireActual(
+      '@react-native/jest-preset/jest/mocks/NativeModules',
+    ).default.NativeAnimatedModule,
     PlatformConstants: {
       getConstants: () => ({
         forceTouchAvailable: false,

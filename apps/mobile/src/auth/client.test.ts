@@ -1,6 +1,7 @@
 jest.mock('@better-auth/expo/client', () => ({
   expoClient: jest.fn((options: unknown) => ({
     id: 'expo',
+    fetchPlugins: [],
     options,
   })),
 }));
@@ -62,6 +63,7 @@ describe('mobile auth client config', () => {
     expect(config.plugins).toEqual([
       {
         id: 'expo',
+        fetchPlugins: [],
         options: {
           scheme: 'sequence',
           storage: secureStoreSessionStorage,

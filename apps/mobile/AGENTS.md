@@ -105,6 +105,13 @@ Use `screen.element[.qualifier]`.
   the hand off a 390-point iPhone, so keep turn state in the player bar and
   short notices in the compact header. The page must still scroll when the
   minimum board does not fit.
+- Sign out with `logout()` from `src/auth/logout.ts`, never `signOut()`
+  directly. It holds the app on `signing-out` until the request settles and
+  SecureStore is confirmed clear. List new root routes in a `Stack.Protected`
+  group in `src/app/_layout.tsx`; an unlisted route stays open during logout.
+- Redirect to login with the absolute `/login`. Game, join and credits routes
+  outlive the signed-in ones, so a relative path can resolve against a game
+  (`/game/login`).
 - Do not commit generated native folders, Expo local state, local env files, or
   simulator screenshots.
 

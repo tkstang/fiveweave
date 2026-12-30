@@ -1,7 +1,6 @@
-import { router } from 'expo-router';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
-import { signOut } from '../../auth/client.ts';
+import { logout } from '../../auth/logout.ts';
 import { Button } from '../../components/Button.tsx';
 import { Card } from '../../components/Card.tsx';
 import { InfoLinks } from '../../components/InfoLinks.tsx';
@@ -15,11 +14,6 @@ const THEME_OPTIONS: Array<{ mode: ThemeMode; label: string }> = [
   { mode: 'light', label: 'Light' },
   { mode: 'dark', label: 'Dark' },
 ];
-
-async function logout() {
-  await signOut();
-  router.replace('./login');
-}
 
 export function SettingsScreen() {
   const theme = useTheme();
@@ -125,7 +119,7 @@ export function SettingsScreen() {
             </Text>
           </View>
           <Button
-            onPress={logout}
+            onPress={() => void logout()}
             testID={testId('settings', 'logout')}
             variant="destructive"
           >

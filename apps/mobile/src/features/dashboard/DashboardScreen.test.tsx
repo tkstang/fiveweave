@@ -182,7 +182,7 @@ describe('DashboardScreen', () => {
     await render(<HomeScreen />);
 
     await waitFor(() => {
-      expect(mockRouterReplace).toHaveBeenCalledWith('./login');
+      expect(mockRouterReplace).toHaveBeenCalledWith('/login');
     });
   });
 
