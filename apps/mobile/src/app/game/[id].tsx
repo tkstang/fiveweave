@@ -20,7 +20,10 @@ import {
   collectTurnNotifications,
   type StreamEventNotification,
 } from '../../game/feedback/turn-notifications.ts';
-import { GameBoard } from '../../game/GameBoard/GameBoard.tsx';
+import {
+  GameBoard,
+  useBoardRotation,
+} from '../../game/GameBoard/GameBoard.tsx';
 import { createBoardLayoutMap } from '../../game/GameBoard/layout-map.ts';
 import { createBoardSpotlight } from '../../game/GameBoard/spotlight.ts';
 import { GameOver } from '../../game/GameOver.tsx';
@@ -189,6 +192,7 @@ function ActiveGameView({
   );
   const saveAndExit = useMutation(trpc.game.saveAndExit.mutationOptions());
   const concede = useMutation(trpc.game.concede.mutationOptions());
+  const { rotation, rotateButton } = useBoardRotation();
   const boardLayoutMap = useMemo(() => createBoardLayoutMap(), []);
   const currentPlayer = view.players.find(
     (player) => player.seat === view.currentSeat,
@@ -356,6 +360,7 @@ function ActiveGameView({
       />
 
       <ActiveGameControls
+        rotateButton={rotateButton}
         errorMessage={lifecycleError}
         gameId={gameId}
         isPending={lifecyclePending || interactionDisabled}
@@ -375,6 +380,7 @@ function ActiveGameView({
             board={view.board}
             currentTeam={selectionDisabled ? null : currentTeam}
             highlightedCells={choiceHighlightedCells}
+            rotation={rotation}
             layoutMap={boardLayoutMap}
             onCellPress={handleCellPress}
             selectedCard={selectionDisabled || dragMode ? null : selectedCard}

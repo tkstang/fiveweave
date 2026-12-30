@@ -11,6 +11,7 @@ import {
   render,
   userEvent,
   waitFor,
+  within,
 } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 
@@ -292,6 +293,10 @@ describe('GameRouteScreen active turn flow', () => {
     const { getByTestId } = await render(<GameRouteScreen />);
 
     expect(getByTestId('board.grid')).toBeTruthy();
+    const controls = within(getByTestId('game.lifecycle'));
+    expect(controls.getByTestId('board.rotate')).toHaveAccessibleName(
+      'Rotate board to 90 degrees',
+    );
     expect(getByTestId('game.rail')).toBeTruthy();
     expect(getByTestId('game.timer')).toBeTruthy();
     expect(getByTestId('hand.dock')).toBeTruthy();

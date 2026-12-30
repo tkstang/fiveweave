@@ -21,8 +21,8 @@ The home screen icon in `src/assets/icon.png` is a 1024 × 1024 RGB export of
 Changing the icon requires a native rebuild.
 
 In Settings, turn on **Large ranks and suits** to simplify the board.
-During a game, tap **A♠** beside Concede to switch views, including as a
-guest. The choice stays on this device. Both views show your hand as
+During a game, tap **A♠** beside the rotation arrow to switch views, including
+as a guest. The choice stays on this device. Both views show your hand as
 full cards.
 
 ## Commands

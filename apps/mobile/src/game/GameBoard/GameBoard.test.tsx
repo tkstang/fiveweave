@@ -25,7 +25,11 @@ jest.mock('react-native-reanimated', () => {
 });
 
 import { fallbackTheme, ThemeContext } from '../../theme/use-theme.ts';
-import { GameBoard } from './GameBoard.tsx';
+import {
+  GameBoard,
+  type GameBoardProps,
+  useBoardRotation,
+} from './GameBoard.tsx';
 import { createBoardLayoutMap } from './layout-map.ts';
 
 jest.mock('../cards/CardFace.tsx', () => {
@@ -52,13 +56,23 @@ function styleFor(testNode: { props: { style?: unknown } }): ViewStyle {
   return StyleSheet.flatten(testNode.props.style) ?? {};
 }
 
+function RotatableBoard(props: GameBoardProps) {
+  const { rotation, rotateButton } = useBoardRotation();
+  return (
+    <>
+      {rotateButton}
+      <GameBoard {...props} rotation={rotation} />
+    </>
+  );
+}
+
 describe('GameBoard', () => {
   it('updates memoized faces in place and retains targets, chips and corners', async () => {
     const onCellPress = jest.fn();
     const board = { '1AC': { chip: 1, lockedBy: 7 } } as const;
     const view = (largeBoardFaces: boolean) => (
       <ThemeContext.Provider value={{ ...fallbackTheme, largeBoardFaces }}>
-        <GameBoard
+        <RotatableBoard
           board={board}
           onCellPress={onCellPress}
           highlightedCells={['1TH']}
@@ -83,6 +97,11 @@ describe('GameBoard', () => {
     expect(getByTestId('board.cell.1TH.symbols')).toHaveTextContent(
       '10♥\uFE0E',
     );
+    // The turned index above a chip keeps both lines instead of clipping one.
+    const occupied = getByTestId('board.cell.1AC.symbols');
+    expect(occupied).toHaveTextContent(/A\s*♣/);
+    const { height, lineHeight } = StyleSheet.flatten(occupied.props.style);
+    expect(height).toBeGreaterThanOrEqual(2 * lineHeight);
     await user.press(getByTestId('board.cell.1TH'));
     expect(onCellPress).toHaveBeenCalledWith('1TH');
   });
@@ -237,7 +256,7 @@ describe('GameBoard', () => {
     const user = userEvent.setup();
     const layoutMap = createBoardLayoutMap();
     const { getByTestId } = await render(
-      <GameBoard board={{}} layoutMap={layoutMap} maxWidth={336} />,
+      <RotatableBoard board={{}} layoutMap={layoutMap} maxWidth={336} />,
     );
 
     await waitFor(() => {
@@ -294,7 +313,7 @@ describe('GameBoard', () => {
     const user = userEvent.setup();
     const layoutMap = createBoardLayoutMap();
     const { getByTestId } = await render(
-      <GameBoard board={{}} layoutMap={layoutMap} maxWidth={336} />,
+      <RotatableBoard board={{}} layoutMap={layoutMap} maxWidth={336} />,
     );
 
     await user.press(getByTestId('board.rotate'));
