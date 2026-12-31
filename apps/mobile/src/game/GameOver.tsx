@@ -7,6 +7,7 @@ import { testId } from '../test/test-ids.ts';
 import { nativeRadius, nativeTypography } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';
 import { TeamChip } from './GameBoard/TeamChip.tsx';
+import { describePosition, LineCards } from './LineCards.tsx';
 import { TEAM_META } from './LobbyTeams.tsx';
 
 export interface GameOverProps {
@@ -158,9 +159,11 @@ export function GameOver({
             <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
               Winning lines
             </Text>
-            {winningSequences.map((sequence) => (
+            {winningSequences.map((sequence, index) => (
               <View
                 key={sequence.id}
+                accessible
+                accessibilityLabel={`Line ${index + 1}, ${sequence.cells.map(describePosition).join(', ')}`}
                 style={[
                   styles.sequence,
                   { backgroundColor: colors.surfaceSunken },
@@ -168,13 +171,9 @@ export function GameOver({
                 testID={testId('game', 'over', 'sequence', sequence.id)}
               >
                 <Text style={[styles.sequenceTitle, { color: colors.text }]}>
-                  Line {sequence.id}
+                  Line {index + 1}
                 </Text>
-                <Text
-                  style={[styles.sequenceCells, { color: colors.textMuted }]}
-                >
-                  {sequence.cells.join(', ')}
-                </Text>
+                <LineCards cells={sequence.cells} />
               </View>
             ))}
           </View>
@@ -245,6 +244,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   sequence: {
+    alignItems: 'center',
     borderRadius: nativeRadius.md,
     padding: 12,
     gap: 6,
@@ -253,11 +253,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   sequenceTitle: nativeTypography.badgeLarge,
-  sequenceCells: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontVariant: ['tabular-nums'],
-  },
   actions: { gap: 8 },
   conceded: { ...nativeTypography.badgeLarge, textAlign: 'center' },
   error: nativeTypography.badgeLarge,

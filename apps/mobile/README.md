@@ -40,6 +40,10 @@ under the board says what to do next. The active board sizes itself to leave
 room for that line, the hand and the actions below it. When more than two players, a
 smaller phone or larger text needs more space, scroll down to see the rest.
 
+When a move gives you a choice of lines, tap a row of five cards to highlight
+those spaces on the board, then tap **Lock line**. A star marks a wild corner.
+The result screen uses the same symbols for the winning lines.
+
 On a shared device, only the host’s opening hand starts visible. If the other
 player starts a rematch, they tap **Show hand** first. A covered hand stays
 hidden through a pause or reload.

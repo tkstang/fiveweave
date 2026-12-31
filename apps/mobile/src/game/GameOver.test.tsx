@@ -44,9 +44,13 @@ describe('GameOver', () => {
     expect(getByText('Blue wins')).toBeTruthy();
     expect(getByText('Your team won.')).toBeTruthy();
     expect(getByText('You, Marcus')).toBeTruthy();
-    expect(getByTestId('game.over.sequence.1')).toBeTruthy();
-    expect(getByText('14S, 1QH, 15S, 1KH, 16S')).toBeTruthy();
-    expect(getByText('27D, 22C, 28D, 23C, 29D')).toBeTruthy();
+    expect(getByTestId('game.over.sequence.1')).toHaveAccessibleName(
+      'Line 1, 4 of spades, queen of hearts, 5 of spades, king of hearts, 6 of spades',
+    );
+    expect(getByTestId('game.over.sequence.2')).toHaveAccessibleName(
+      'Line 2, 7 of diamonds, 2 of clubs, 8 of diamonds, 3 of clubs, 9 of diamonds',
+    );
+    expect(getByText('Q♥︎', { includeHiddenElements: true })).toBeOnTheScreen();
 
     const user = userEvent.setup();
     await user.press(getByTestId('game.over.rematch'));

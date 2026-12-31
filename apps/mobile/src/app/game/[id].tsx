@@ -227,7 +227,6 @@ function ActiveGameView({
   const myTurn = view.currentSeat === view.mySeat;
   const dragMode = view.mode === 'drag';
   const pendingChoice = view.pendingChoice;
-  const choiceForMySeat = pendingChoice?.seat === view.mySeat;
   const lifecyclePending = saveAndExit.isPending || concede.isPending;
   const selectionDisabled =
     interactionDisabled ||
@@ -326,21 +325,17 @@ function ActiveGameView({
       ? 'Play resumes when everyone is back'
       : deadCardControls.submitting
         ? 'Turning in your card'
-        : choiceForMySeat
-          ? 'Choose a line of five'
-          : pendingChoice
-            ? `Waiting for seat ${pendingChoice.seat + 1} to choose a line`
-            : !myTurn
-              ? `Waiting for ${currentPlayer?.name ?? 'the current player'}`
-              : !selectedCard
-                ? 'Choose a card'
-                : dragMode
-                  ? `Drag ${cardCode(selectedCard)} onto the board`
-                  : !spotlight.active
-                    ? 'No open space for this card'
-                    : isOneEyedJack(selectedCard)
-                      ? 'Choose a gold chip to remove'
-                      : 'Choose a gold space';
+        : !myTurn
+          ? `Waiting for ${currentPlayer?.name ?? 'the current player'}`
+          : !selectedCard
+            ? 'Choose a card'
+            : dragMode
+              ? `Drag ${cardCode(selectedCard)} onto the board`
+              : !spotlight.active
+                ? 'No open space for this card'
+                : isOneEyedJack(selectedCard)
+                  ? 'Choose a gold chip to remove'
+                  : 'Choose a gold space';
   // What just happened takes the guidance line until the next action.
   const busy =
     moveSubmit.submitting ||
@@ -411,32 +406,46 @@ function ActiveGameView({
             />
           ) : null}
         </View>
-        <View
-          accessibilityLiveRegion="polite"
-          style={styles.guide}
-          testID={testId('game', 'controls')}
-        >
-          <Text
-            accessibilityRole={message ? 'alert' : undefined}
-            maxFontSizeMultiplier={1.6}
-            style={
-              message
-                ? [
-                    styles.message,
-                    failed
-                      ? {
-                          backgroundColor: colors.danger,
-                          color: colors.dangerText,
-                        }
-                      : { color: colors.gold },
-                  ]
-                : [styles.guidance, { color: colors.gold }]
-            }
-            testID={testId('game', 'controls', 'message')}
+        {!pendingChoice || message || interactionDisabled ? (
+          <View
+            accessibilityLiveRegion="polite"
+            style={styles.guide}
+            testID={testId('game', 'controls')}
           >
-            {message ?? guidance}
-          </Text>
-        </View>
+            <Text
+              accessibilityRole={message ? 'alert' : undefined}
+              maxFontSizeMultiplier={1.6}
+              style={
+                message
+                  ? [
+                      styles.message,
+                      failed
+                        ? {
+                            backgroundColor: colors.danger,
+                            color: colors.dangerText,
+                          }
+                        : { color: colors.gold },
+                    ]
+                  : [styles.guidance, { color: colors.gold }]
+              }
+              testID={testId('game', 'controls', 'message')}
+            >
+              {message ?? guidance}
+            </Text>
+          </View>
+        ) : null}
+        {pendingChoice ? (
+          <SequenceChoiceSheet
+            errorMessage={choiceError}
+            isSubmitting={chooseSequenceCells.isPending}
+            mySeat={view.mySeat}
+            onChoose={handleChooseSequence}
+            onHighlightedCellsChange={setChoiceHighlightedCells}
+            pendingChoice={pendingChoice}
+            version={view.version}
+          />
+        ) : null}
+
         <CardHand
           board={view.board}
           disabled={selectionDisabled}
@@ -457,18 +466,6 @@ function ActiveGameView({
           selectedIndex={selectionDisabled ? null : selectedIndex}
         />
       </View>
-
-      {pendingChoice ? (
-        <SequenceChoiceSheet
-          errorMessage={choiceError}
-          isSubmitting={chooseSequenceCells.isPending}
-          mySeat={view.mySeat}
-          onChoose={handleChooseSequence}
-          onHighlightedCellsChange={setChoiceHighlightedCells}
-          pendingChoice={pendingChoice}
-          version={view.version}
-        />
-      ) : null}
 
       <ActiveGameControls
         rotateButton={rotateButton}

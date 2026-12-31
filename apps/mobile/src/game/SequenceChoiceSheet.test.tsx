@@ -56,6 +56,35 @@ describe('SequenceChoiceSheet', () => {
     });
   });
 
+  it('distinguishes the line with a wild corner and submits the chosen board positions', async () => {
+    const user = userEvent.setup();
+    const onChoose = jest.fn();
+    const cells = ['1WW', '1AH', '17S', '12H', '18S', '1TD'];
+    const { getByRole, getByText } = await render(
+      <SequenceChoiceSheet
+        mySeat={0}
+        onChoose={onChoose}
+        pendingChoice={{ seat: 0, cells, placed: '1AH' }}
+        version={8}
+      />,
+    );
+    expect(getByText('★', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(
+      getByRole('button', {
+        name: /Line 1, wild corner, ace of hearts/,
+        selected: true,
+      }),
+    ).toBeOnTheScreen();
+    await user.press(
+      getByRole('button', { name: /Line 2, ace of hearts, .*10 of diamonds/ }),
+    );
+    await user.press(getByRole('button', { name: 'Lock line' }));
+    expect(onChoose).toHaveBeenCalledWith({
+      cells: cells.slice(1),
+      version: 8,
+    });
+  });
+
   it('reopens against the next run when a chained pending choice arrives', async () => {
     const onHighlightedCellsChange = jest.fn();
     const { getByText, rerender } = await render(
@@ -78,7 +107,8 @@ describe('SequenceChoiceSheet', () => {
       />,
     );
 
-    expect(getByText('26D - 2KC - 25D - 2QC - 2TH')).toBeTruthy();
+    expect(getByText('Your chip is on the 10 of hearts.')).toBeOnTheScreen();
+    expect(getByText('10♥︎', { includeHiddenElements: true })).toBeOnTheScreen();
     expect(
       getByText('After you lock this line, you may need to choose again.'),
     ).toBeTruthy();
