@@ -311,7 +311,7 @@ function turnOrder(players: SnapshotPlayer[]): string {
     if (index === -1) ordered.push(player);
     else ordered.splice(index, 0, player);
   }
-  return `Turn order: ${ordered.map((player) => player.name).join(' -> ')}`;
+  return `Turn order: ${ordered.map((player) => player.name).join(' → ')}`;
 }
 
 function TeamSlot({

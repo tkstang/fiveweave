@@ -371,7 +371,7 @@ function HandoffStory() {
         <div {...stylex.props(styles.wMd)}>
           <HandoffScreen
             playerName="Marcus"
-            lastMoveLabel="KH to 1KH"
+            lastMoveLabel="Placed on the king of hearts"
             onReveal={noop}
           />
         </div>

@@ -38,6 +38,7 @@ export interface PlayerRailProps {
   nowMs?: number;
   /** The settings button at the end of the bar. */
   settings?: ReactNode;
+  confirmation?: ReactNode;
 }
 
 function cardCode(card: Card): string {
@@ -58,6 +59,9 @@ function sequenceCounts(sequences: readonly SnapshotSequence[]) {
   }
   return counts;
 }
+
+const SHORT = '@media (orientation: landscape) and (max-height: 500px)';
+const TIGHT = '@media (orientation: landscape) and (max-height: 387px)';
 
 const styles = stylex.create({
   // The bar and the players are separate areas of the game screen's grid, so
@@ -120,11 +124,12 @@ const styles = stylex.create({
     boxShadow: `inset 0 0 0 1px ${color.gold}`,
   },
   players: {
+    '--chip-size': { default: '28px', [SHORT]: '20px' },
     gridArea: 'players',
     display: 'grid',
     alignContent: 'center',
     gridTemplateColumns: 'var(--player-columns, repeat(2, minmax(0, 1fr)))',
-    gap: space.sm,
+    gap: { default: space.sm, [SHORT]: 'var(--short-gap, 4px)' },
     minWidth: 0,
   },
   // A fixed height, so turns and last cards never move the board.
@@ -133,12 +138,12 @@ const styles = stylex.create({
     height: 'var(--player-height, 52px)',
     minWidth: 0,
     alignItems: 'center',
-    gap: space.sm,
+    gap: { default: space.sm, [SHORT]: space.xs },
     borderRadius: radius.md,
     borderWidth: '1px',
     borderStyle: 'solid',
     borderColor: color.feltLine,
-    paddingInline: space.sm,
+    paddingInline: { default: space.sm, [SHORT]: space.xs },
     color: color.textOnDark,
     transitionProperty: 'border-color, background-color',
     transitionDuration: '140ms',
@@ -167,24 +172,36 @@ const styles = stylex.create({
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
-    fontSize: '0.95rem',
+    fontSize: { default: '0.95rem', [SHORT]: '0.875rem' },
     fontWeight: fontWeight.bold,
   },
   detail: {
     whiteSpace: 'nowrap',
-    fontSize: fontSize.xs,
+    fontSize: { default: fontSize.xs, [SHORT]: '0.6875rem' },
     fontWeight: fontWeight.semibold,
     color: color.feltMuted,
   },
   detailActive: { color: color.gold },
   lastCard: {
     position: 'relative',
-    height: '34px',
-    width: '24px',
+    height: { default: '34px', [SHORT]: 'var(--last-height, 28px)' },
+    width: { default: '24px', [SHORT]: 'var(--last-width, 20px)' },
     flexShrink: 0,
     overflow: 'hidden',
     borderRadius: '3px',
     backgroundColor: color.boardPaper,
+  },
+  compactPlayers: {
+    '--player-height': { default: null, [TIGHT]: '24px' },
+    '--last-height': { default: null, [TIGHT]: '22px' },
+    '--last-width': { default: null, [TIGHT]: '16px' },
+  },
+  compactDetail: {
+    position: { default: null, [TIGHT]: 'absolute' },
+    clipPath: { default: null, [TIGHT]: 'inset(50%)' },
+  },
+  compactActive: {
+    color: { default: null, [TIGHT]: color.gold },
   },
   lastCardImage: {
     objectFit: 'contain',
@@ -254,7 +271,9 @@ export function PlayerRail({
   movePending = false,
   nowMs,
   settings,
+  confirmation,
 }: PlayerRailProps) {
+  const compact = players.length > 2;
   const counts = useMemo(() => sequenceCounts(sequences), [sequences]);
   const teams = ([1, 2, 3] as const).filter((team) =>
     players.some((player) => player.team === team),
@@ -263,12 +282,14 @@ export function PlayerRail({
   return (
     <header {...stylex.props(styles.header)}>
       <div {...stylex.props(styles.bar)}>
-        <span {...stylex.props(styles.brand)}>
-          <span {...stylex.props(styles.brandMark)}>
-            <GameIcon name="spade" size="24px" />
+        {confirmation ?? (
+          <span {...stylex.props(styles.brand)}>
+            <span {...stylex.props(styles.brandMark)}>
+              <GameIcon name="spade" size="24px" />
+            </span>
+            Fiveweave
           </span>
-          Fiveweave
-        </span>
+        )}
         <div {...stylex.props(styles.meta)}>
           <span>Round {round}</span>
           <span>
@@ -292,7 +313,7 @@ export function PlayerRail({
         {settings}
       </div>
 
-      <div {...stylex.props(styles.players)}>
+      <div {...stylex.props(styles.players, compact && styles.compactPlayers)}>
         {players.map((player) => {
           const last = lastPlayedCards[player.seat];
           const active = status === 'active' && player.seat === currentSeat;
@@ -302,9 +323,15 @@ export function PlayerRail({
               aria-current={active || undefined}
               {...stylex.props(styles.player, active && styles.playerActive)}
             >
-              <TeamChip team={player.team} size="28px" />
+              <TeamChip team={player.team} size="var(--chip-size)" />
               <span {...stylex.props(styles.identity)}>
-                <span title={player.name} {...stylex.props(styles.name)}>
+                <span
+                  title={player.name}
+                  {...stylex.props(
+                    styles.name,
+                    compact && active && styles.compactActive,
+                  )}
+                >
                   {player.name}
                 </span>
                 <span {...stylex.props(styles.srOnly)}>
@@ -313,6 +340,7 @@ export function PlayerRail({
                 <span
                   {...stylex.props(
                     styles.detail,
+                    compact && styles.compactDetail,
                     active && styles.detailActive,
                   )}
                 >

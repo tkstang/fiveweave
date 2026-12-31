@@ -61,6 +61,7 @@ import { LobbyTeams } from './components/LobbyTeams/LobbyTeams.tsx';
 import { PlayerRail } from './components/PlayerRail/PlayerRail.tsx';
 import {
   ConnectionBanner,
+  ToastConfirmation,
   ToastViewport,
   useToastQueue,
 } from './components/toasts.tsx';
@@ -83,6 +84,9 @@ const WIDE = '@media (min-width: 900px) and (min-height: 501px)';
 const SHORT = '@media (orientation: landscape) and (max-height: 500px)';
 const SMALL =
   '@media (max-width: 899.98px) and (min-height: 501px) and (max-height: 760px)';
+
+// A smaller rail leaves room for the third row of players.
+const TIGHT = '@media (orientation: landscape) and (max-height: 387px)';
 
 const styles = stylex.create({
   centerMain: {
@@ -131,13 +135,17 @@ const styles = stylex.create({
   // need, so the hand stays in view and nothing that changes in a turn resizes
   // the board.
   gameMain: {
-    '--hand-card': { default: '78px', [SMALL]: '62px', [SHORT]: '62px' },
-    '--player-height': { default: '52px', [SMALL]: '44px', [SHORT]: '44px' },
+    '--hand-card': {
+      default: '78px',
+      [SMALL]: '62px',
+      [SHORT]: 'var(--short-card, 62px)',
+    },
+    '--player-height': { default: '52px', [SMALL]: '44px', [SHORT]: '37px' },
     '--player-columns': {
       default: 'repeat(2, minmax(0, 1fr))',
       [WIDE]: 'minmax(0, 1fr)',
-      // Wide enough for "Current turn" between the chip and the last card.
-      [SHORT]: 'repeat(auto-fit, minmax(10.25rem, 1fr))',
+      // Two compact players fit even beside a quarter-turned board.
+      [SHORT]: 'repeat(auto-fit, minmax(8rem, 1fr))',
     },
     '--tools-direction': { default: 'row', [WIDE]: 'column' },
     '--tools-align': { default: 'center', [WIDE]: 'flex-start' },
@@ -175,7 +183,7 @@ const styles = stylex.create({
         '"board bar" "board players" "board guide" "board hand" "board tools"',
     },
     columnGap: { default: space.none, [WIDE]: space.xxxl, [SHORT]: space.lg },
-    rowGap: space.sm,
+    rowGap: { default: space.sm, [SHORT]: 'var(--short-gap, 4px)' },
     paddingBlock: '4px',
     paddingInline: {
       default: space.sm,
@@ -184,6 +192,17 @@ const styles = stylex.create({
     backgroundColor: color.feltDark,
     backgroundImage: `radial-gradient(ellipse at 49% 34%, ${color.felt}, ${color.feltDark} 76%)`,
     color: color.textOnDark,
+  },
+  // On the shortest tables three rows of seats need a single line each.
+  // Keep the usual distance between cards even as the faces get smaller.
+  tightTable: {
+    // 250px covers the bar, three compact rows, guide, fan padding, tools and gaps.
+    '--short-card': {
+      default: null,
+      [TIGHT]: 'clamp(50px, calc((100dvh - 250px) * 0.717), 62px)',
+    },
+    '--hand-slot': { default: null, [TIGHT]: '43.4px' },
+    '--short-gap': { default: null, [TIGHT]: space.xxs },
   },
   railRows: (rows: string, dragRow: string, ratio: string) => ({
     '--player-rows': rows,
@@ -441,7 +460,7 @@ function GameRoutePlaceholder({
 }) {
   const trpc = useTRPC();
   const router = useRouter();
-  const { toasts, pushToast, dismissToast } = useToastQueue();
+  const { toasts, success, pushToast, dismissToast } = useToastQueue();
   const { largeFaces, rotation, chooseFaces, rotate } = useBoardView();
   useFeltPage();
   const [selectedCardIndex, setSelectedCardIndex] = useState<number | null>(
@@ -654,6 +673,7 @@ function GameRoutePlaceholder({
 
   const tableProps = stylex.props(
     styles.gameMain,
+    state.players.length > 2 && styles.tightTable,
     styles.railRows(
       String(Math.ceil(state.players.length / 2)),
       state.mode === 'drag' ? '56px' : '0px',
@@ -675,6 +695,11 @@ function GameRoutePlaceholder({
         turnRemainingMs={state.turnRemainingMs}
         status={state.status}
         movePending={movePending}
+        confirmation={
+          success ? (
+            <ToastConfirmation toast={success} onDismiss={dismissToast} />
+          ) : null
+        }
         settings={
           <BoardSettings largeFaces={largeFaces} onChooseFaces={chooseFaces} />
         }
@@ -726,6 +751,7 @@ function GameRoutePlaceholder({
       </section>
 
       <div {...stylex.props(styles.guideRow)}>
+        <ToastViewport toasts={toasts} onDismiss={dismissToast} />
         {/* Turns and pending moves show with the players, so they are only
             announced here. A pause takes the place of the guidance. */}
         <output
@@ -881,7 +907,6 @@ function GameRoutePlaceholder({
           }
         />
       </div>
-      <ToastViewport toasts={toasts} onDismiss={dismissToast} />
     </main>
   );
 }
@@ -931,7 +956,7 @@ export default function GamePage() {
     ),
   );
 
-  const showOverlay =
+  const showConnection =
     connectionState !== 'live' || subscription.status === 'error';
   const subscriptionErrorCode = trpcErrorCode(subscription.error);
   const showInitialLoadError = !state && subscription.status === 'error';
@@ -943,6 +968,11 @@ export default function GamePage() {
 
   return (
     <>
+      {showConnection && !showInitialLoadError ? (
+        <ConnectionBanner
+          state={subscription.status === 'error' ? 'error' : connectionState}
+        />
+      ) : null}
       {state?.status === 'lobby' ? (
         <LobbyTeams
           inviteCode={state.inviteCode}
@@ -979,11 +1009,6 @@ export default function GamePage() {
       ) : (
         <main {...stylex.props(styles.loadingMain)}>Loading game…</main>
       )}
-      {showOverlay && !showInitialLoadError ? (
-        <ConnectionBanner
-          state={subscription.status === 'error' ? 'error' : connectionState}
-        />
-      ) : null}
     </>
   );
 }

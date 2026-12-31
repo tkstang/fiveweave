@@ -39,6 +39,8 @@ export interface HandoffScreenProps {
   onReveal: () => void;
 }
 
+const SHORT = '@media (orientation: landscape) and (max-height: 500px)';
+
 const styles = stylex.create({
   // As tall as the hand it covers, so the board stays put between turns.
   surface: {
@@ -47,12 +49,12 @@ const styles = stylex.create({
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: space.sm,
+    gap: { default: space.sm, [SHORT]: space.xs },
     marginInline: 'auto',
     marginBlockEnd: '8px',
     width: '100%',
     maxWidth: '32rem',
-    padding: space.md,
+    padding: { default: space.md, [SHORT]: space.xs },
     borderRadius: radius.lg,
     borderWidth: '1px',
     borderStyle: 'solid',

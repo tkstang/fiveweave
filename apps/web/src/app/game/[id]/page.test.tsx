@@ -217,8 +217,13 @@ describe('<GamePage>', () => {
   it('keeps the next line pinned when the previous confirmation arrives late', async () => {
     const game = fixture('sequence-choice');
     openGame(game);
-    for (const position of ['17S', '12H', '18S', '1TD']) {
-      fireEvent.click(screen.getByRole('button', { name: position }));
+    for (const name of [
+      /7 of spades/i,
+      /2 of hearts/i,
+      /8 of spades/i,
+      /10 of diamonds/i,
+    ]) {
+      fireEvent.click(screen.getByRole('button', { name }));
     }
     const confirm = screen.getByRole('button', { name: 'Confirm' });
     expect(confirm).toBeEnabled();
@@ -239,13 +244,20 @@ describe('<GamePage>', () => {
         },
       }),
     );
-    expect(screen.getByRole('button', { name: '1AD' })).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: /ace of diamonds/i }),
+    ).toBeVisible();
     await act(async () => mocks.finishChoice());
-    await screen.findAllByText('Line locked');
-    expect(screen.getByRole('button', { name: '14C' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(
+      await screen.findByRole('button', {
+        name: 'Dismiss notification: Line locked',
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', {
+        name: /4 of clubs, space 1 of 6, placed chip/i,
+      }),
+    ).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('covers a shared rematch when the other player goes first', () => {

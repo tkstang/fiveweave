@@ -56,8 +56,21 @@ describe('<SequenceChoice>', () => {
     render(<Harness onConfirm={onConfirm} />);
 
     expect(screen.getByRole('button', { name: /confirm/i })).toBeDisabled();
-    for (const cell of pendingChoice.cells.slice(1, 5)) {
-      await userEvent.click(screen.getByRole('button', { name: cell }));
+    const pinned = screen.getByRole('button', {
+      name: /ace of clubs, space 1 of 6, placed chip/i,
+    });
+    expect(pinned).toHaveTextContent('A♣');
+    expect(pinned).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.getByRole('button', { name: /10 of hearts/i }),
+    ).toHaveTextContent('10♥');
+    for (const name of [
+      /8 of hearts/i,
+      /2 of spades/i,
+      /9 of hearts/i,
+      /3 of spades/i,
+    ]) {
+      await userEvent.click(screen.getByRole('button', { name }));
     }
     expect(
       screen.getByText(
@@ -67,6 +80,44 @@ describe('<SequenceChoice>', () => {
     await userEvent.click(screen.getByRole('button', { name: /confirm/i }));
 
     expect(onConfirm).toHaveBeenCalledWith(['1AC', '18H', '12S', '19H', '13S']);
+  });
+
+  it('distinguishes the two wild corners of a full row', async () => {
+    const onToggleCell = vi.fn();
+    render(
+      <SequenceChoice
+        pendingChoice={{
+          seat: 0,
+          cells: [
+            '1WW',
+            '1AH',
+            '17S',
+            '12H',
+            '18S',
+            '1TD',
+            '14C',
+            '1QD',
+            '15C',
+            '2WW',
+          ],
+        }}
+        selectedCells={[]}
+        isActor
+        actorName="Host"
+        onToggleCell={onToggleCell}
+        onConfirm={vi.fn()}
+      />,
+    );
+    const first = screen.getByRole('button', {
+      name: /wild corner, space 1 of 10/i,
+    });
+    const last = screen.getByRole('button', {
+      name: /wild corner, space 10 of 10/i,
+    });
+    expect(first).toHaveTextContent('★');
+    expect(first.textContent).not.toBe(last.textContent);
+    await userEvent.click(last);
+    expect(onToggleCell).toHaveBeenCalledWith('2WW');
   });
 
   it('shows non-actors a waiting state without a confirm action', () => {
@@ -85,6 +136,8 @@ describe('<SequenceChoice>', () => {
     expect(
       screen.queryByRole('button', { name: /confirm/i }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '1AC' })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: /ace of clubs/i }),
+    ).toBeDisabled();
   });
 });

@@ -11,7 +11,6 @@ import {
   radius,
   shadow,
   space,
-  zIndex,
 } from '@/styles/tokens.stylex.ts';
 
 export type ToastTone = 'success' | 'error' | 'info';
@@ -64,7 +63,7 @@ export function useToastQueue() {
     return () => window.clearTimeout(timer);
   }, [success, dismissToast]);
 
-  return { toasts, pushToast, dismissToast };
+  return { toasts, success, pushToast, dismissToast };
 }
 
 export interface ToastViewportProps {
@@ -81,20 +80,16 @@ const styles = stylex.create({
     clipPath: 'inset(50%)',
   },
   viewport: {
-    pointerEvents: 'none',
-    position: 'fixed',
-    insetBlockStart: space.lg,
-    insetInlineEnd: space.lg,
-    zIndex: zIndex.toast,
+    marginInline: 'auto',
     display: 'flex',
-    width: 'min(92vw, 22rem)',
-    maxHeight: `calc(100dvh - 2 * ${space.lg})`,
+    width: '100%',
+    maxWidth: '32rem',
+    maxHeight: '40dvh',
     overflowY: 'auto',
     flexDirection: 'column',
     gap: space.sm,
   },
   toast: {
-    pointerEvents: 'auto',
     flexShrink: 0,
     borderRadius: radius.lg,
     borderWidth: '1px',
@@ -104,10 +99,19 @@ const styles = stylex.create({
     boxShadow: shadow.lg,
     color: color.textOnDark,
   },
-  toastSuccess: {
-    borderColor: color.accent,
-    backgroundColor: color.accent,
-    color: color.accentText,
+  confirmation: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.xs,
+    width: '7.25rem',
+    minHeight: '44px',
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.bold,
+    color: color.gold,
+    cursor: 'pointer',
+    outlineColor: color.gold,
+    outlineOffset: '-2px',
   },
   toastError: {
     borderColor: color.danger,
@@ -135,7 +139,8 @@ const styles = stylex.create({
   dismiss: {
     backgroundColor: 'transparent',
     borderWidth: 0,
-    padding: 0,
+    minWidth: '44px',
+    minHeight: '44px',
     color: 'inherit',
     fontSize: fontSize.sm,
     fontWeight: fontWeight.black,
@@ -146,13 +151,7 @@ const styles = stylex.create({
     outlineOffset: '2px',
   },
   banner: {
-    pointerEvents: 'none',
-    position: 'fixed',
-    insetBlockStart: space.md,
-    insetInlineStart: '50%',
-    zIndex: zIndex.toast,
-    width: 'min(92vw, 28rem)',
-    borderRadius: radius.lg,
+    width: '100%',
     paddingInline: space.lg,
     paddingBlock: space.md,
     textAlign: 'center',
@@ -171,11 +170,32 @@ const styles = stylex.create({
   },
 });
 
-const TONE_STYLE: Record<ToastTone, ReturnType<typeof stylex.props>> = {
-  success: stylex.props(styles.toast, styles.toastSuccess),
+const TONE_STYLE = {
   error: stylex.props(styles.toast, styles.toastError),
   info: stylex.props(styles.toast, styles.toastInfo),
 };
+
+// The short confirmation takes the wordmark's place, leaving the turn,
+// timer and last cards visible. The persistent live region announces it.
+export function ToastConfirmation({
+  toast,
+  onDismiss,
+}: {
+  toast: ToastMessage;
+  onDismiss: (id: string) => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={`Dismiss notification: ${toast.title}`}
+      onClick={() => onDismiss(toast.id)}
+      {...stylex.props(styles.confirmation)}
+    >
+      <span aria-hidden>{toast.title}</span>
+      <span aria-hidden>×</span>
+    </button>
+  );
+}
 
 export function ToastViewport({ toasts, onDismiss }: ToastViewportProps) {
   return (
@@ -192,34 +212,36 @@ export function ToastViewport({ toasts, onDismiss }: ToastViewportProps) {
         ))}
       </div>
       <AnimatePresence initial={false}>
-        {toasts.map((toast) => (
-          <motion.div
-            key={toast.id}
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.16 }}
-            className={TONE_STYLE[toast.tone].className}
-            style={TONE_STYLE[toast.tone].style}
-          >
-            <div {...stylex.props(styles.toastRow)}>
-              <div aria-hidden>
-                <p {...stylex.props(styles.toastTitle)}>{toast.title}</p>
-                {toast.detail ? (
-                  <p {...stylex.props(styles.toastDetail)}>{toast.detail}</p>
-                ) : null}
+        {toasts.map((toast) =>
+          toast.tone === 'success' ? null : (
+            <motion.div
+              key={toast.id}
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.16 }}
+              className={TONE_STYLE[toast.tone].className}
+              style={TONE_STYLE[toast.tone].style}
+            >
+              <div {...stylex.props(styles.toastRow)}>
+                <div aria-hidden>
+                  <p {...stylex.props(styles.toastTitle)}>{toast.title}</p>
+                  {toast.detail ? (
+                    <p {...stylex.props(styles.toastDetail)}>{toast.detail}</p>
+                  ) : null}
+                </div>
+                <button
+                  type="button"
+                  aria-label={`Dismiss notification: ${toast.title}${toast.detail ? `. ${toast.detail}` : ''}`}
+                  onClick={() => onDismiss(toast.id)}
+                  {...stylex.props(styles.dismiss)}
+                >
+                  x
+                </button>
               </div>
-              <button
-                type="button"
-                aria-label={`Dismiss notification: ${toast.title}${toast.detail ? `. ${toast.detail}` : ''}`}
-                onClick={() => onDismiss(toast.id)}
-                {...stylex.props(styles.dismiss)}
-              >
-                x
-              </button>
-            </div>
-          </motion.div>
-        ))}
+            </motion.div>
+          ),
+        )}
       </AnimatePresence>
     </div>
   );
@@ -233,9 +255,9 @@ export function ConnectionBanner({ state }: { state: ConnectionBannerState }) {
   return (
     <AnimatePresence>
       <motion.div
-        initial={{ opacity: 0, y: -10, x: '-50%' }}
-        animate={{ opacity: 1, y: 0, x: '-50%' }}
-        exit={{ opacity: 0, y: -10, x: '-50%' }}
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -10 }}
         transition={{ duration: 0.16 }}
         className={banner.className}
         style={banner.style}

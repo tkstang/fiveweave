@@ -49,7 +49,7 @@ const styles = stylex.create({
   slot: {
     display: 'flex',
     minWidth: 0,
-    flex: '0 1 calc(var(--hand-card, 78px) * 0.7)',
+    flex: '0 1 var(--hand-slot, calc(var(--hand-card, 78px) * 0.7))',
   },
   card: {
     position: 'relative',

@@ -10,6 +10,8 @@ import { GameIcon } from '../GameIcon.tsx';
 
 type PendingAction = 'save' | 'concede' | null;
 
+const SHORT = '@media (orientation: landscape) and (max-height: 500px)';
+
 const styles = stylex.create({
   // A quiet row under the hand. The game screen turns it into a column with
   // `--tools-direction` when there is room beside the board.
@@ -26,7 +28,10 @@ const styles = stylex.create({
   },
   confirm: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(9rem, 1fr))',
+    gridTemplateColumns: {
+      default: 'repeat(auto-fit, minmax(9rem, 1fr))',
+      [SHORT]: 'minmax(0, 1fr) minmax(0, 1.8fr)',
+    },
     alignItems: 'center',
     gap: space.sm,
     paddingBlockStart: '3px',
@@ -37,8 +42,8 @@ const styles = stylex.create({
     minWidth: '44px',
     alignItems: 'center',
     justifyContent: 'var(--tools-align, center)',
-    gap: space.sm,
-    paddingInline: space.sm,
+    gap: { default: space.sm, [SHORT]: space.xs },
+    paddingInline: { default: space.sm, [SHORT]: space.xs },
     borderBlockEndWidth: 'var(--tools-divider, 0px)',
     borderBlockEndStyle: 'solid',
     borderBlockEndColor: color.feltLine,
