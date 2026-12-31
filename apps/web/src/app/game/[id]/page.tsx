@@ -13,7 +13,7 @@ import { useSubscription } from '@trpc/tanstack-react-query';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import type { DragEvent } from 'react';
-import { useEffect, useReducer, useState } from 'react';
+import { useCallback, useEffect, useReducer, useState } from 'react';
 
 import { Badge } from '@/components/badge.tsx';
 import { buttonClassName } from '@/components/button.tsx';
@@ -501,6 +501,10 @@ function GameRoutePlaceholder({
   const [dragHoverPosition, setDragHoverPosition] = useState<Position | null>(
     null,
   );
+  const clearDrag = useCallback(() => {
+    setDragIntent(null);
+    setDragHoverPosition(null);
+  }, []);
   const [choiceCells, setChoiceCells] = useState<Position[]>(
     initialChoiceSelection(state.pendingChoice),
   );
@@ -545,8 +549,7 @@ function GameRoutePlaceholder({
       onSuccess: () => {
         pushToast({ tone: 'success', title: 'Move played' });
         setSelectedCardIndex(null);
-        setDragIntent(null);
-        setDragHoverPosition(null);
+        clearDrag();
       },
       onError: notifyGameError,
     }),
@@ -555,8 +558,7 @@ function GameRoutePlaceholder({
     trpc.game.turnInDeadCard.mutationOptions({
       onSuccess: () => {
         pushToast({ tone: 'success', title: 'Card swapped' });
-        setDragIntent(null);
-        setDragHoverPosition(null);
+        clearDrag();
       },
       onError: notifyGameError,
     }),
@@ -665,10 +667,10 @@ function GameRoutePlaceholder({
     state.players.find((player) => player.seat === pendingChoice?.seat)?.name ??
     `Seat ${(pendingChoice?.seat ?? 0) + 1}`;
   const dragMode = state.mode === 'drag' && canMakeBoardMove;
-  const clearDrag = () => {
-    setDragIntent(null);
-    setDragHoverPosition(null);
-  };
+  // A pause can unmount the dragged chip before its dragend event fires.
+  useEffect(() => {
+    if (!dragMode) clearDrag();
+  }, [dragMode, clearDrag]);
   const submitMove = (move: ReturnType<typeof buildDragPlacementMove>) => {
     if (!move) return;
     makeMove.mutate({

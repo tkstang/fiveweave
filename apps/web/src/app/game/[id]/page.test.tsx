@@ -193,12 +193,16 @@ describe('<GamePage>', () => {
     expect(screen.queryByText(/^Waiting for/)).toBeNull();
   });
 
-  it('removes drag targets while paused and restores them when play resumes', () => {
+  it('cancels a drag on pause and restores the controls without a stale target', () => {
     const game = { ...fixture('active-your-turn'), mode: 'drag' } as const;
     openGame(game);
     const chip = { name: 'Drag chip to board' };
     const discard = { name: 'Discard' };
-    expect(screen.getByRole('button', chip)).toBeVisible();
+    const dataTransfer = { setData: vi.fn() };
+    fireEvent.dragStart(screen.getByRole('button', chip), { dataTransfer });
+    fireEvent.dragOver(cell(), { dataTransfer });
+    expect(cell()).toHaveAttribute('data-highlight', 'hover-confirm');
+
     receive({ ...game, status: 'frozen' });
     expect(screen.getByRole('status')).toHaveTextContent('Game paused');
     expect(screen.queryByRole('button', chip)).toBeNull();
@@ -209,6 +213,9 @@ describe('<GamePage>', () => {
     receive(game);
     expect(screen.getByRole('button', chip)).toBeVisible();
     expect(screen.getByRole('button', discard)).toBeVisible();
+    expect(cell()).not.toHaveAttribute('data-highlight', 'hover-confirm');
+    fireEvent.dragOver(cell(), { dataTransfer });
+    expect(cell()).not.toHaveAttribute('data-highlight', 'hover-confirm');
   });
 
   it('does not identify missing players from stale presence or disconnect events', () => {
