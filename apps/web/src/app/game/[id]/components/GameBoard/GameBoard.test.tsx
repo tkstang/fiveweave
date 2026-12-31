@@ -27,58 +27,32 @@ describe('GameBoard utilities', () => {
   });
 });
 
-const menu = () => screen.getByRole('combobox', { name: 'Board faces' });
 const ten = () => screen.getByLabelText('TH 1TH');
 
 describe('<GameBoard>', () => {
-  it('remembers large ranks and suits without changing cell actions or labels', async () => {
-    const user = userEvent.setup();
+  it('shows large ranks and suits without changing cell actions or labels', async () => {
     const onCellSelect = vi.fn();
-    const view = (
+    const board = { '1AC': { chip: 1, lockedBy: 7 } } as const;
+    const { rerender } = render(<GameBoard board={board} />);
+    expect(ten().querySelector('img')).toHaveAttribute('src', '/cards/TH.svg');
+
+    rerender(
       <GameBoard
-        board={{ '1AC': { chip: 1, lockedBy: 7 } }}
+        board={board}
+        largeFaces
+        rotation={90}
         onCellSelect={onCellSelect}
-      />
+      />,
     );
-    // Node 26 can expose an unavailable localStorage in the jsdom worker.
-    const storage = new Map<string, string>();
-    vi.stubGlobal('localStorage', {
-      getItem: (key: string) => storage.get(key) ?? null,
-      setItem: (key: string, value: string) => storage.set(key, value),
+    expect(ten().querySelector('img')).toBeNull();
+    expect(within(ten()).getByText(/10♥/)).toHaveStyle({
+      transform: 'rotate(-90deg)',
     });
-    try {
-      const first = render(view);
-      expect(menu()).toHaveValue('full');
-      expect(ten().querySelector('img')).toHaveAttribute(
-        'src',
-        '/cards/TH.svg',
-      );
-      await user.selectOptions(menu(), 'large');
-      expect(ten()).toHaveTextContent(/10\s*♥/);
-      expect(ten().querySelector('img')).toBeNull();
-      const occupied = screen.getByLabelText('AC 1AC');
-      expect(occupied).toHaveTextContent('A♣');
-      expect(
-        within(occupied).getByLabelText('Team 1 chip locked'),
-      ).toBeVisible();
-      await user.click(screen.getByRole('button', { name: /rotate board/i }));
-      expect(within(ten()).getByText(/10♥/)).toHaveStyle({
-        transform: 'rotate(-90deg)',
-      });
-      expect(screen.getByLabelText('wild corner 1WW')).toHaveTextContent('W');
-      await user.click(ten());
-      expect(onCellSelect).toHaveBeenCalledWith('1TH');
-      first.unmount();
-      render(view);
-      expect(menu()).toHaveValue('large');
-      await user.selectOptions(menu(), 'full');
-      expect(ten().querySelector('img')).toHaveAttribute(
-        'src',
-        '/cards/TH.svg',
-      );
-    } finally {
-      vi.unstubAllGlobals();
-    }
+    const occupied = screen.getByLabelText('AC 1AC');
+    expect(occupied).toHaveTextContent(/A\s*♣/);
+    expect(within(occupied).getByLabelText('Team 1 chip locked')).toBeVisible();
+    await userEvent.click(ten());
+    expect(onCellSelect).toHaveBeenCalledWith('1TH');
   });
 
   it('renders 100 accessible cells with card images and chips', () => {
@@ -93,11 +67,7 @@ describe('<GameBoard>', () => {
 
     const grid = screen.getByRole('grid', { name: /fiveweave board/i });
     expect(grid).toBeInTheDocument();
-    // 100 cells live inside the grid; the Rotate control sits outside it.
     expect(within(grid).getAllByRole('button')).toHaveLength(100);
-    expect(
-      screen.getByRole('button', { name: /rotate board/i }),
-    ).toBeInTheDocument();
     expect(screen.getByLabelText(/team 1 chip/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/team 2 chip locked/i)).toBeInTheDocument();
   });

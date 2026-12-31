@@ -107,21 +107,28 @@ The game route uses `GameSnapshotView` plus streamed events from
 `components/game-state.ts`. Leaf components are prop-driven and should stay
 usable from tests or the fixture-driven playground (see above).
 
-The player bar shows each player once: team color, name, last card and turn.
-Your own turn reads **Your turn**. Another player's turn reads **turn**, and so
-does every pass-and-play turn because both players share the screen. While a
-move is on its way the bar reads **Playing…**, so the board stays in place.
-**Lines** shows one total per team in the game, in blue, green, red order.
+The game fills the window with felt. A phone stacks the players, board, guidance,
+hand and actions. From 900px wide, the players move to the left of the board and
+the actions to its right. A phone on its side puts everything but the board to
+its right. The board takes its size from the window height so the hand stays in
+view.
 
-A status line below the bar appears only for a pause, a save or a handoff. It
-explains when online play resumes without guessing who is still offline.
+Each player appears once: team chip, name, last card and turn. Your own turn
+reads **Your turn**. Another player's turn reads **Current turn**, and so does
+every pass-and-play turn because both players share the screen. While a move is
+on its way the player reads **Playing…**. **Lines** shows one total per team in
+the game, in blue, green, red order.
+
+The line under the board says what to do next, such as **Choose a gold space**.
+A pause, a save, a handoff or a choice of line takes its place. A
+pause explains when online play resumes without guessing who is still offline.
 Screen readers also hear each turn, moves in progress and the end of the game.
 
 Success notices replace each other and disappear after five seconds. Errors
 stay until dismissed without cutting a confirmation short. A repeated error
 replaces the earlier copy.
 
-Use **Board faces** beside Rotate to switch between full cards (the default)
+Use **Board settings**, the gear at the top, to switch between full cards (the default)
 and large ranks and suits. This browser remembers the choice. Your hand and
 other players’ boards stay the same. Full cards use SVGs from `public/cards`
 with `object-fit: contain`.

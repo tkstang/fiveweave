@@ -1,10 +1,11 @@
 import type { SnapshotPlayer } from '@sequence/client-state';
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '../components/Button.tsx';
 import { testId } from '../test/test-ids.ts';
 import { useTheme } from '../theme/use-theme.ts';
+import { ToolButton } from './ToolButton.tsx';
 
 type PendingAction = 'save' | 'concede' | null;
 
@@ -15,7 +16,6 @@ export interface LifecycleMutationInput {
 
 export interface ActiveGameControlsProps {
   rotateButton?: ReactNode;
-  errorMessage?: string | null;
   gameId: string;
   isPending?: boolean;
   local: boolean;
@@ -31,7 +31,6 @@ function containsGuest(players: readonly SnapshotPlayer[]): boolean {
 
 export function ActiveGameControls({
   rotateButton,
-  errorMessage = null,
   gameId,
   isPending = false,
   local,
@@ -40,7 +39,7 @@ export function ActiveGameControls({
   players,
   version,
 }: ActiveGameControlsProps) {
-  const { colors, largeBoardFaces, setLargeBoardFaces } = useTheme();
+  const { colors } = useTheme();
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
   const canSaveAndExit = local || !containsGuest(players);
   const mutationInput = { gameId, version };
@@ -57,132 +56,72 @@ export function ActiveGameControls({
 
   return (
     <View
-      accessibilityLabel="Game lifecycle controls"
-      style={styles.root}
+      accessibilityLabel="Game controls"
+      style={[styles.root, { borderTopColor: colors.feltLine }]}
       testID={testId('game', 'lifecycle')}
     >
-      <View style={styles.buttons}>
-        {pendingAction === 'save' ? (
-          <>
-            <Button
-              disabled={isPending}
-              onPress={() => setPendingAction(null)}
-              size="sm"
-              testID={testId('game', 'lifecycle', 'cancel')}
-              variant="secondary"
-            >
-              Cancel
-            </Button>
-            <Button
-              disabled={isPending}
-              onPress={confirmSaveAndExit}
-              size="sm"
-              testID={testId('game', 'lifecycle', 'save', 'confirm')}
-            >
-              Confirm save
-            </Button>
-          </>
-        ) : pendingAction === 'concede' ? (
-          <>
-            <Button
-              disabled={isPending}
-              onPress={() => setPendingAction(null)}
-              size="sm"
-              testID={testId('game', 'lifecycle', 'cancel')}
-              variant="secondary"
-            >
-              Cancel
-            </Button>
-            <Button
-              disabled={isPending}
-              onPress={confirmConcede}
-              size="sm"
-              testID={testId('game', 'lifecycle', 'concede', 'confirm')}
-              variant="destructive"
-            >
-              Confirm concede
-            </Button>
-          </>
-        ) : (
-          <>
-            {canSaveAndExit ? (
-              <Button
-                accessibilityLabel={
-                  isPending ? 'Saving or conceding game' : 'Save and exit'
-                }
-                disabled={isPending}
-                onPress={() => setPendingAction('save')}
-                size="sm"
-                testID={testId('game', 'lifecycle', 'save')}
-                variant="secondary"
-              >
-                Save & exit
-              </Button>
-            ) : null}
-            <Button
-              disabled={isPending}
-              onPress={() => setPendingAction('concede')}
-              size="sm"
-              testID={testId('game', 'lifecycle', 'concede')}
-              variant="destructive"
-            >
-              Concede
-            </Button>
-          </>
-        )}
-        <View style={styles.boardControls}>
-          {pendingAction === null ? (
-            <Button
+      {pendingAction === null ? (
+        <>
+          {canSaveAndExit ? (
+            <ToolButton
               accessibilityLabel={
-                largeBoardFaces
-                  ? 'Show full cards on the board'
-                  : 'Show large ranks and suits on the board'
+                isPending ? 'Saving or conceding game' : 'Save and exit'
               }
-              size="sm"
-              variant={largeBoardFaces ? 'primary' : 'secondary'}
-              testID={testId('board', 'faces')}
-              onPress={() => setLargeBoardFaces(!largeBoardFaces)}
+              disabled={isPending}
+              icon="exit"
+              onPress={() => setPendingAction('save')}
+              testID={testId('game', 'lifecycle', 'save')}
             >
-              {'A\u2660\uFE0E'}
-            </Button>
+              Save & exit
+            </ToolButton>
           ) : null}
           {rotateButton}
-        </View>
-      </View>
-
-      {errorMessage ? (
-        <Text
-          accessibilityRole="alert"
-          style={[styles.error, { color: colors.danger }]}
-          testID={testId('game', 'lifecycle', 'error')}
-        >
-          {errorMessage}
-        </Text>
-      ) : null}
+          <ToolButton
+            disabled={isPending}
+            icon="flag"
+            onPress={() => setPendingAction('concede')}
+            testID={testId('game', 'lifecycle', 'concede')}
+          >
+            Concede
+          </ToolButton>
+        </>
+      ) : (
+        <>
+          <Button
+            disabled={isPending}
+            onPress={() => setPendingAction(null)}
+            testID={testId('game', 'lifecycle', 'cancel')}
+            variant="felt"
+          >
+            Cancel
+          </Button>
+          <Button
+            disabled={isPending}
+            onPress={
+              pendingAction === 'save' ? confirmSaveAndExit : confirmConcede
+            }
+            testID={testId('game', 'lifecycle', pendingAction, 'confirm')}
+            variant={pendingAction === 'save' ? 'gold' : 'destructive'}
+          >
+            {pendingAction === 'save' ? 'Confirm save' : 'Confirm concede'}
+          </Button>
+        </>
+      )}
     </View>
   );
 }
 
+/** The height of the row at standard text sizes, border and gap included. */
+export const CONTROLS_HEIGHT = 48;
+
 const styles = StyleSheet.create({
   root: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 8,
-  },
-  boardControls: {
-    flexDirection: 'row',
-    gap: 6,
-    marginLeft: 'auto',
-  },
-  buttons: {
-    display: 'flex',
+    alignItems: 'center',
+    borderTopWidth: 1,
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
-  },
-  error: {
-    fontSize: 13,
-    fontWeight: '700',
-    lineHeight: 18,
+    justifyContent: 'space-between',
+    minHeight: CONTROLS_HEIGHT,
+    paddingTop: 3,
   },
 });

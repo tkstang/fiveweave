@@ -11,7 +11,7 @@ const hand = [
 ] as const;
 
 describe('<CardHand>', () => {
-  it('renders a peeking fan of card buttons', () => {
+  it('renders the hand as card buttons', () => {
     render(<CardHand hand={hand} mode="tap" />);
 
     expect(
@@ -21,16 +21,7 @@ describe('<CardHand>', () => {
     expect(screen.getByRole('button', { name: 'JS' })).toBeInTheDocument();
   });
 
-  it('raises and lowers from the hand handle', async () => {
-    render(<CardHand hand={hand} mode="tap" />);
-
-    await userEvent.click(screen.getByRole('button', { name: /raise hand/i }));
-    expect(
-      screen.getByRole('button', { name: /lower hand/i }),
-    ).toBeInTheDocument();
-  });
-
-  it('raises when a card is tapped and reports selected card index', async () => {
+  it('reports the tapped card and its index', async () => {
     const onSelectCard = vi.fn();
     render(<CardHand hand={hand} mode="tap" onSelectCard={onSelectCard} />);
 

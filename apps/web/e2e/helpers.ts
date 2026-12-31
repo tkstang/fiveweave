@@ -271,7 +271,7 @@ export async function seedFinishedGame(input: {
 
 export async function playFirstHighlightedMove(page: Page) {
   const cardButtons = page.locator(
-    'section[aria-label="Your hand"] button[aria-label]:not([aria-label="Raise hand"]):not([aria-label="Lower hand"])',
+    'section[aria-label="Your hand"] button[aria-label]',
   );
   const count = await cardButtons.count();
   for (let index = 0; index < count; index++) {

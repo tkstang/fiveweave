@@ -2,15 +2,18 @@
 
 import { getGameFixture, winningSequenceCells } from '@sequence/client-state';
 import * as stylex from '@stylexjs/stylex';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { useState } from 'react';
 
+import { ActiveGameControls } from '@/app/game/[id]/components/ActiveGameControls/ActiveGameControls.tsx';
+import { BoardSettings } from '@/app/game/[id]/components/BoardSettings/BoardSettings.tsx';
 import { CardHand } from '@/app/game/[id]/components/CardHand/CardHand.tsx';
 import {
   createTapSelection,
   deadCardIndexes,
 } from '@/app/game/[id]/components/controllers/tap-controller.ts';
 import { GameBoard } from '@/app/game/[id]/components/GameBoard/GameBoard.tsx';
+import { useBoardView } from '@/app/game/[id]/components/GameBoard/useBoardView.ts';
 import { GameOver } from '@/app/game/[id]/components/GameOver/GameOver.tsx';
 import { HandoffScreen } from '@/app/game/[id]/components/HandoffScreen/HandoffScreen.tsx';
 import { LobbyTeams } from '@/app/game/[id]/components/LobbyTeams/LobbyTeams.tsx';
@@ -50,6 +53,21 @@ const styles = stylex.create({
     alignItems: 'center',
     gap: space.md,
   },
+  boardPreview: {
+    display: 'flex',
+    width: '100%',
+    flexDirection: 'column',
+    gap: space.md,
+  },
+  boardPreviewControls: { display: 'flex', alignItems: 'center' },
+  railPreview: {
+    display: 'grid',
+    width: '100%',
+    maxWidth: 'var(--preview-max, 48rem)',
+    gridTemplateAreas: '"bar" "players"',
+    gap: space.sm,
+  },
+  feltCaption: { color: color.textOnDark },
   cardTitle: {
     margin: 0,
     fontSize: fontSize.sm,
@@ -70,7 +88,6 @@ const styles = stylex.create({
   // Constrained-width preview wrappers used across stories. The cap is
   // overridable (see previewColumn) so Expand can let content fill the screen.
   w2xl: { width: '100%', maxWidth: 'var(--preview-max, 42rem)' },
-  w3xl: { width: '100%', maxWidth: 'var(--preview-max, 48rem)' },
   wXl: { width: '100%', maxWidth: 'var(--preview-max, 36rem)' },
   wMd: { width: '100%', maxWidth: 'var(--preview-max, 28rem)' },
 });
@@ -136,6 +153,25 @@ function PrimitivesStory() {
   );
 }
 
+type BoardPreviewProps = Omit<
+  ComponentProps<typeof GameBoard>,
+  'largeFaces' | 'rotation'
+>;
+
+/** A board with the view controls the game screen places around it. */
+function BoardPreview(props: BoardPreviewProps) {
+  const { largeFaces, rotation, chooseFaces, rotate } = useBoardView();
+  return (
+    <div {...stylex.props(styles.boardPreview)}>
+      <GameBoard {...props} largeFaces={largeFaces} rotation={rotation} />
+      <div {...stylex.props(styles.boardPreviewControls)}>
+        <ActiveGameControls viewOnly onRotate={rotate} />
+        <BoardSettings largeFaces={largeFaces} onChooseFaces={chooseFaces} />
+      </div>
+    </div>
+  );
+}
+
 function InteractiveBoard() {
   const snapshot = fixture('active-your-turn');
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -147,7 +183,7 @@ function InteractiveBoard() {
   });
   return (
     <div {...stylex.props(styles.previewColumn)}>
-      <GameBoard
+      <BoardPreview
         board={snapshot.board}
         validTargets={selection?.validTargets}
         onCellSelect={noop}
@@ -160,7 +196,7 @@ function InteractiveBoard() {
           setSelectedIndex((current) => (current === index ? null : index))
         }
       />
-      <p {...stylex.props(styles.caption)}>
+      <p {...stylex.props(styles.caption, styles.feltCaption)}>
         Tap a card to preview its valid targets on the board.
       </p>
     </div>
@@ -172,24 +208,25 @@ function BoardStory() {
   const finished = fixture('game-over');
   return (
     <StageGrid>
-      <Stage title="Active — tap to highlight targets">
+      <Stage title="Active — tap to highlight targets" background="felt">
         <InteractiveBoard />
       </Stage>
       <Stage
         title="Sequence choice"
         description="Overline run pending the locking five"
+        background="felt"
       >
         <div {...stylex.props(styles.w2xl)}>
-          <GameBoard
+          <BoardPreview
             board={choice.board}
             pendingChoiceCells={choice.pendingChoice?.cells}
             choiceSelectedCells={choice.pendingChoice?.cells.slice(0, 5)}
           />
         </div>
       </Stage>
-      <Stage title="Game over — winning cells">
+      <Stage title="Game over — winning cells" background="felt">
         <div {...stylex.props(styles.w2xl)}>
-          <GameBoard
+          <BoardPreview
             board={finished.board}
             winningCells={winningSequenceCells}
           />
@@ -209,7 +246,7 @@ function HandStory() {
           <CardHand hand={active.hand} mode="tap" onSelectCard={noop} />
         </div>
       </Stage>
-      <Stage title="Tap mode — dead card dimmed" background="felt">
+      <Stage title="Tap mode — dead card marked" background="felt">
         <div {...stylex.props(styles.wXl)}>
           <CardHand
             hand={dead.hand}
@@ -239,8 +276,8 @@ function PlayerRailStory() {
   const finished = fixture('game-over');
   return (
     <StageGrid>
-      <Stage title="Active — timed turn">
-        <div {...stylex.props(styles.w3xl)}>
+      <Stage title="Active — timed turn" background="felt">
+        <div {...stylex.props(styles.railPreview)}>
           <PlayerRail
             players={yourTurn.players}
             currentSeat={yourTurn.currentSeat}
@@ -255,8 +292,8 @@ function PlayerRailStory() {
           />
         </div>
       </Stage>
-      <Stage title="Active — no timer, opponent on the clock">
-        <div {...stylex.props(styles.w3xl)}>
+      <Stage title="Active — no timer, another player's turn" background="felt">
+        <div {...stylex.props(styles.railPreview)}>
           <PlayerRail
             players={noTimer.players}
             currentSeat={noTimer.currentSeat}
@@ -268,8 +305,8 @@ function PlayerRailStory() {
           />
         </div>
       </Stage>
-      <Stage title="Finished — sequence counts">
-        <div {...stylex.props(styles.w3xl)}>
+      <Stage title="Finished — line counts" background="felt">
+        <div {...stylex.props(styles.railPreview)}>
           <PlayerRail
             players={finished.players}
             currentSeat={finished.currentSeat}
@@ -330,7 +367,7 @@ function LobbyStory() {
 function HandoffStory() {
   return (
     <StageGrid>
-      <Stage title="With last move" background="cream">
+      <Stage title="With last move" background="felt">
         <div {...stylex.props(styles.wMd)}>
           <HandoffScreen
             playerName="Marcus"
@@ -339,7 +376,7 @@ function HandoffStory() {
           />
         </div>
       </Stage>
-      <Stage title="First turn (no last move)" background="cream">
+      <Stage title="First turn (no last move)" background="felt">
         <div {...stylex.props(styles.wMd)}>
           <HandoffScreen playerName="Riya" onReveal={noop} />
         </div>

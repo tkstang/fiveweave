@@ -17,7 +17,10 @@ import { useTRPC } from '../../api/client.ts';
 import { mapTRPCErrorToPolicy } from '../../api/error-policy.ts';
 import { ConnectionBanner } from '../../components/ConnectionBanner.tsx';
 import { Screen } from '../../components/Screen.tsx';
-import { ActiveGameControls } from '../../game/ActiveGameControls.tsx';
+import {
+  ActiveGameControls,
+  CONTROLS_HEIGHT,
+} from '../../game/ActiveGameControls.tsx';
 import { CardHand, HAND_HEIGHT } from '../../game/CardHand/CardHand.tsx';
 import { useDeadCardControls } from '../../game/DeadCardControls.tsx';
 import { DragLayer } from '../../game/drag/DragLayer.tsx';
@@ -32,6 +35,7 @@ import {
 } from '../../game/GameBoard/GameBoard.tsx';
 import { createBoardLayoutMap } from '../../game/GameBoard/layout-map.ts';
 import { createBoardSpotlight } from '../../game/GameBoard/spotlight.ts';
+import { GameHeader } from '../../game/GameHeader.tsx';
 import { GameOver } from '../../game/GameOver.tsx';
 import {
   HandoffScreen,
@@ -46,6 +50,7 @@ import {
 import { useMoveSubmit } from '../../game/use-move-submit.ts';
 import { useGameStream } from '../../realtime/use-game-stream.ts';
 import { testId } from '../../test/test-ids.ts';
+import { nativeDisplayFont } from '../../theme/native-tokens.ts';
 import { useTheme } from '../../theme/use-theme.ts';
 
 function firstParam(value: string | string[] | undefined): string {
@@ -169,6 +174,11 @@ function Placeholder({ title, view }: { title: string; view: GameViewState }) {
 }
 
 const PLAY_TOP_PADDING = 6;
+const STACK_GAP = 6;
+// One guidance line, or two of the smaller lines longer messages use.
+const GUIDE_HEIGHT = 32;
+// Everything under the board that should stay in view with it.
+const BELOW_BOARD = GUIDE_HEIGHT + HAND_HEIGHT + STACK_GAP + CONTROLS_HEIGHT;
 
 function ActiveGameView({
   gameId,
@@ -305,25 +315,38 @@ function ActiveGameView({
       setSelectedIndex(null);
     }
   };
-  const controlsCopy = moveSubmit.submitting
-    ? 'Submitting move...'
+  const guidance = moveSubmit.submitting
+    ? 'Playing your move'
     : interactionDisabled
-      ? 'Waiting for every player to return before play resumes.'
+      ? 'Play resumes when everyone is back'
       : deadCardControls.submitting
-        ? 'Turning in dead card...'
+        ? 'Turning in your card'
         : choiceForMySeat
-          ? 'Choose a line of five.'
+          ? 'Choose a line of five'
           : pendingChoice
-            ? `Waiting for seat ${pendingChoice.seat + 1} to choose a line.`
-            : (deadCardControls.feedback?.message ??
-              moveSubmit.feedback?.message ??
-              (myTurn
-                ? selectedCard
-                  ? dragMode
-                    ? `Drag ${cardCode(selectedCard)} onto a board cell.`
-                    : `Tap a highlighted board cell for ${cardCode(selectedCard)}.`
-                  : 'Select a card to show legal targets.'
-                : `Waiting for ${currentPlayer?.name ?? 'the current player'}.`));
+            ? `Waiting for seat ${pendingChoice.seat + 1} to choose a line`
+            : !myTurn
+              ? `Waiting for ${currentPlayer?.name ?? 'the current player'}`
+              : !selectedCard
+                ? 'Choose a card'
+                : dragMode
+                  ? `Drag ${cardCode(selectedCard)} onto the board`
+                  : !spotlight.active
+                    ? 'No open space for this card'
+                    : isOneEyedJack(selectedCard)
+                      ? 'Choose a gold chip to remove'
+                      : 'Choose a gold space';
+  // What just happened takes the guidance line until the next action.
+  const busy =
+    moveSubmit.submitting ||
+    deadCardControls.submitting ||
+    interactionDisabled ||
+    pendingChoice !== undefined;
+  const feedback = busy
+    ? null
+    : (deadCardControls.feedback ?? moveSubmit.feedback);
+  const message = lifecycleError ?? feedback?.message ?? null;
+  const failed = lifecycleError !== null || feedback?.tone === 'error';
 
   return (
     <View
@@ -332,33 +355,17 @@ function ActiveGameView({
     >
       <PlayerRail
         currentSeat={view.currentSeat}
+        lastPlayedCards={view.lastPlayedCards}
         mySeat={view.mySeat}
         local={view.local}
         players={view.players}
-        round={view.round}
-        sequences={view.sequences}
         status={view.status}
-        timerSeconds={view.timerSeconds}
-        turnDeadlineAt={view.turnDeadlineAt}
-        turnRemainingMs={view.turnRemainingMs}
-      />
-
-      <ActiveGameControls
-        rotateButton={rotateButton}
-        errorMessage={lifecycleError}
-        gameId={gameId}
-        isPending={lifecyclePending || interactionDisabled}
-        local={view.local}
-        onConcede={handleConcede}
-        onSaveAndExit={handleSaveAndExit}
-        players={view.players}
-        version={view.version}
       />
 
       <View
-        // This offset includes the player panel, controls and gaps, but
-        // excludes transient notices above the stack. Measure it once so a
-        // confirmation or error cannot resize the board mid-turn.
+        // This offset includes the players and the gap below them, but excludes
+        // transient notices above the stack. Measure it once so nothing can
+        // resize the board mid-turn.
         onLayout={({ nativeEvent: { layout } }) => {
           if (!interactionDisabled)
             setBoardTop((previous) => previous ?? layout.y);
@@ -380,7 +387,7 @@ function ActiveGameView({
                 : viewportHeight -
                   PLAY_TOP_PADDING -
                   (boardTop ?? 0) -
-                  HAND_HEIGHT
+                  BELOW_BOARD
             }
             currentTeam={selectionDisabled ? null : currentTeam}
             highlightedCells={choiceHighlightedCells}
@@ -399,64 +406,51 @@ function ActiveGameView({
             />
           ) : null}
         </View>
+        <View
+          accessibilityLiveRegion="polite"
+          style={styles.guide}
+          testID={testId('game', 'controls')}
+        >
+          <Text
+            accessibilityRole={message ? 'alert' : undefined}
+            maxFontSizeMultiplier={1.6}
+            style={
+              message
+                ? [
+                    styles.message,
+                    failed
+                      ? {
+                          backgroundColor: colors.danger,
+                          color: colors.dangerText,
+                        }
+                      : { color: colors.gold },
+                  ]
+                : [styles.guidance, { color: colors.gold }]
+            }
+            testID={testId('game', 'controls', 'message')}
+          >
+            {message ?? guidance}
+          </Text>
+        </View>
         <CardHand
           board={view.board}
           disabled={selectionDisabled}
           hand={view.hand}
           mode={view.mode}
           onSelectionChange={(card, index) => {
+            setLifecycleError(null);
             moveSubmit.clearFeedback();
             deadCardControls.clearFeedback();
             setSelectedCard(card);
             setSelectedIndex(index);
           }}
           onTurnInDeadCard={(card) => {
+            setLifecycleError(null);
             moveSubmit.clearFeedback();
             void deadCardControls.turnInDeadCard(card);
           }}
           selectedIndex={selectionDisabled ? null : selectedIndex}
         />
-      </View>
-
-      <View
-        accessibilityLiveRegion="polite"
-        style={[
-          styles.controls,
-          {
-            backgroundColor:
-              (deadCardControls.feedback ?? moveSubmit.feedback)?.tone ===
-              'error'
-                ? colors.frozenBg
-                : colors.surfaceRaised,
-            borderColor:
-              (deadCardControls.feedback ?? moveSubmit.feedback)?.tone ===
-              'error'
-                ? colors.danger
-                : colors.border,
-          },
-        ]}
-        testID={testId('game', 'controls')}
-      >
-        <Text
-          accessibilityRole={
-            deadCardControls.feedback || moveSubmit.feedback
-              ? 'alert'
-              : undefined
-          }
-          style={[
-            styles.controlsText,
-            {
-              color:
-                (deadCardControls.feedback ?? moveSubmit.feedback)?.tone ===
-                'error'
-                  ? colors.frozenFg
-                  : colors.text,
-            },
-          ]}
-          testID={testId('game', 'controls', 'message')}
-        >
-          {controlsCopy}
-        </Text>
       </View>
 
       {pendingChoice ? (
@@ -470,6 +464,17 @@ function ActiveGameView({
           version={view.version}
         />
       ) : null}
+
+      <ActiveGameControls
+        rotateButton={rotateButton}
+        gameId={gameId}
+        isPending={lifecyclePending || interactionDisabled}
+        local={view.local}
+        onConcede={handleConcede}
+        onSaveAndExit={handleSaveAndExit}
+        players={view.players}
+        version={view.version}
+      />
     </View>
   );
 }
@@ -701,6 +706,12 @@ export default function GameRouteScreen() {
   const [viewportHeight, setViewportHeight] = useState(0);
   const { fontScale } = useWindowDimensions();
   const playing = stream.view?.status === 'active';
+  // The felt table covers play and pauses. The lobby, saved and finished
+  // screens keep the app's own surface.
+  const table =
+    stream.view && (playing || stream.view.status === 'frozen')
+      ? stream.view
+      : null;
 
   const mutationOptions = {
     onError(error: unknown) {
@@ -770,7 +781,7 @@ export default function GameRouteScreen() {
     });
   }, [stream.view]);
 
-  // A lock can last through the next turn. Use the empty header space
+  // A lock can last through the next turn. Use the space in the header
   // instead of pushing the hand below the viewport for that whole turn.
   // Above the standard iOS sizes, let the message scroll with the game
   // so wrapped lines never consume the fixed header.
@@ -781,10 +792,11 @@ export default function GameRouteScreen() {
       <Text
         accessibilityLiveRegion="polite"
         accessibilityRole="alert"
+        maxFontSizeMultiplier={1.2}
         style={[
           styles.streamNotificationText,
           styles.headerNotice,
-          { color: colors.text },
+          { color: colors.textOnDark },
         ]}
         testID={testId('game', 'notification')}
       >
@@ -794,18 +806,30 @@ export default function GameRouteScreen() {
 
   return (
     <Screen
-      contentStyle={playing && styles.playContent}
+      contentStyle={table && styles.playContent}
+      felt={table !== null}
       onScrollLayout={({ nativeEvent: { layout } }) =>
         setViewportHeight(layout.height)
       }
       header={
-        <Screen.Header
-          compact={playing}
-          actions={headerNotice}
-          eyebrow="Live game"
-          title="Fiveweave"
-          testID={testId('game', 'header')}
-        />
+        table ? (
+          <GameHeader
+            notice={headerNotice}
+            players={table.players}
+            round={table.round}
+            sequences={table.sequences}
+            status={table.status}
+            timerSeconds={table.timerSeconds}
+            turnDeadlineAt={table.turnDeadlineAt}
+            turnRemainingMs={table.turnRemainingMs}
+          />
+        ) : (
+          <Screen.Header
+            eyebrow="Live game"
+            title="Fiveweave"
+            testID={testId('game', 'header')}
+          />
+        )
       }
       scroll
       testID={testId('game', 'screen')}
@@ -894,10 +918,12 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   playContent: {
+    paddingBottom: 0,
+    paddingHorizontal: 12,
     paddingTop: PLAY_TOP_PADDING,
   },
   compactStack: {
-    gap: 6,
+    gap: STACK_GAP,
   },
   measuring: {
     opacity: 0,
@@ -916,7 +942,9 @@ const styles = StyleSheet.create({
   },
   headerNotice: {
     flexShrink: 1,
-    textAlign: 'right',
+    fontSize: 12,
+    lineHeight: 16,
+    textAlign: 'center',
   },
   streamNotificationText: {
     fontSize: 14,
@@ -932,16 +960,27 @@ const styles = StyleSheet.create({
   boardSurface: {
     position: 'relative',
   },
-  controls: {
-    borderRadius: 8,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+  guide: {
+    alignItems: 'center',
+    alignSelf: 'stretch',
+    justifyContent: 'center',
+    minHeight: GUIDE_HEIGHT,
   },
-  controlsText: {
-    fontSize: 14,
-    fontWeight: '800',
-    lineHeight: 20,
+  guidance: {
+    fontFamily: nativeDisplayFont,
+    fontSize: 18,
+    fontStyle: 'italic',
+    lineHeight: 22,
+    textAlign: 'center',
+  },
+  message: {
+    borderRadius: 6,
+    fontSize: 13,
+    fontWeight: '700',
+    lineHeight: 16,
+    overflow: 'hidden',
+    paddingHorizontal: 10,
+    textAlign: 'center',
   },
   error: {
     fontSize: 14,

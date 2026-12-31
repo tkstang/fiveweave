@@ -1,4 +1,5 @@
 import type { SnapshotBoardCell } from '@sequence/client-state';
+import { palette } from '@sequence/design-tokens';
 import type { Board, Card, GameMode, Position } from '@sequence/game-logic';
 import { findDeadCards } from '@sequence/game-logic';
 import { useMemo, useState } from 'react';
@@ -10,7 +11,7 @@ import { CardFace } from '../cards/CardFace.tsx';
 
 // Reserve the full fan, including the selected lift above it and the
 // rotated corners extending below the untransformed buttons.
-export const HAND_HEIGHT = 156;
+export const HAND_HEIGHT = 150;
 const CARD_WIDTH = 72;
 const BUTTON_WIDTH = CARD_WIDTH + 6; // Both edges have 2 pt padding and a 1 pt border.
 
@@ -78,7 +79,11 @@ export function CardHand({
     >
       <View
         onLayout={(event) => setFanWidth(event.nativeEvent.layout.width)}
-        style={[styles.fan, fanWidth === 0 && styles.measuring]}
+        style={[
+          styles.fan,
+          disabled && styles.waiting,
+          fanWidth === 0 && styles.measuring,
+        ]}
         testID={testId('hand', 'fan')}
       >
         {hand.map((card, index) => {
@@ -100,13 +105,12 @@ export function CardHand({
               style={[
                 styles.cardButton,
                 {
-                  backgroundColor: colors.surfaceRaised,
-                  borderColor: selected ? colors.accent : colors.border,
+                  backgroundColor: palette.light.boardPaper,
+                  borderColor: selected ? colors.gold : 'rgba(48,34,25,0.19)',
                   marginLeft: index === 0 ? 0 : -overlap,
                   transform: transformFor(index, hand.length, selected),
                 },
                 selected ? styles.cardSelected : null,
-                disabled ? styles.cardDisabled : null,
               ]}
               testID={cardTestId}
             >
@@ -207,6 +211,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minHeight: 128,
   },
+  // Fade the fan as one, so cards never show through each other.
+  waiting: {
+    opacity: 0.74,
+  },
   measuring: {
     opacity: 0,
   },
@@ -217,19 +225,16 @@ const styles = StyleSheet.create({
     elevation: 3,
     justifyContent: 'center',
     padding: 2,
-    shadowColor: '#0f172a',
-    shadowOffset: { height: 6, width: 0 },
-    shadowOpacity: 0.18,
-    shadowRadius: 14,
+    shadowColor: '#000000',
+    shadowOffset: { height: 1, width: 0 },
+    shadowOpacity: 0.3,
+    shadowRadius: 5,
   },
   cardFace: {
     borderRadius: 7,
   },
   cardSelected: {
     borderWidth: 2,
-  },
-  cardDisabled: {
-    opacity: 0.52,
   },
   // Leave the rank clear and keep both labels left of the next rotated card.
   deadBadge: {

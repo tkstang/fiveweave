@@ -1,4 +1,3 @@
-import { palette } from '@sequence/design-tokens';
 import type { Position, Team } from '@sequence/game-logic';
 import { BOARD_MAP, BOARD_SIZE } from '@sequence/game-logic';
 import {
@@ -31,6 +30,7 @@ import {
   useBoardRotation,
 } from './GameBoard.tsx';
 import { createBoardLayoutMap } from './layout-map.ts';
+import { CHIP_COLOR } from './TeamChip.tsx';
 
 jest.mock('../cards/CardFace.tsx', () => {
   const { Text } = require('react-native') as typeof import('react-native');
@@ -142,13 +142,13 @@ describe('GameBoard', () => {
     const { getByTestId } = await render(<GameBoard board={board} />);
 
     expect(styleFor(getByTestId('board.cell.1AC.chip')).backgroundColor).toBe(
-      palette.light.teamBlue,
+      CHIP_COLOR[1],
     );
     expect(styleFor(getByTestId('board.cell.1KC.chip')).backgroundColor).toBe(
-      palette.light.teamGreen,
+      CHIP_COLOR[2],
     );
     expect(styleFor(getByTestId('board.cell.1QC.chip')).backgroundColor).toBe(
-      palette.light.teamRed,
+      CHIP_COLOR[3],
     );
   });
 
@@ -158,7 +158,9 @@ describe('GameBoard', () => {
     );
 
     expect(getByTestId('board.cell.1AC.lock')).toBeTruthy();
-    expect(styleFor(getByTestId('board.cell.1AC.chip')).borderWidth).toBe(2);
+    expect(getByTestId('board.cell.1AC.chip')).toHaveAccessibleName(
+      'team 1 chip locked',
+    );
   });
 
   it('renders sequence ownership when supplied with completed sequences', async () => {
@@ -167,7 +169,7 @@ describe('GameBoard', () => {
     );
 
     expect(styleFor(getByTestId('board.cell.1AC.chip')).backgroundColor).toBe(
-      palette.light.teamGreen,
+      CHIP_COLOR[2],
     );
     expect(getByTestId('board.cell.1AC.lock')).toBeTruthy();
   });

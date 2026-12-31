@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '../components/Button.tsx';
 import { testId } from '../test/test-ids.ts';
+import { nativeDisplayFont } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';
 
 export interface VisibleHandInput {
@@ -47,21 +48,22 @@ export function HandoffScreen({
       <View
         style={[
           styles.surface,
-          { backgroundColor: colors.surfaceRaised, borderColor: colors.border },
+          { backgroundColor: '#093127', borderColor: colors.gold },
         ]}
       >
         {lastMoveLabel ? (
-          <Text style={[styles.lastMove, { color: colors.textMuted }]}>
+          <Text style={[styles.lastMove, { color: colors.feltMuted }]}>
             {lastMoveLabel}
           </Text>
         ) : null}
-        <Text style={[styles.title, { color: colors.text }]}>
+        <Text style={[styles.title, { color: colors.textOnDark }]}>
           Pass to {playerName}
         </Text>
         <Button
           accessibilityLabel={`Show ${playerName}'s hand`}
           onPress={onReveal}
           testID={testId('handoff', 'confirm')}
+          variant="gold"
         >
           Show hand
         </Button>
@@ -95,8 +97,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   title: {
-    fontSize: 22,
-    fontWeight: '900',
+    fontFamily: nativeDisplayFont,
+    fontSize: 24,
     lineHeight: 28,
     textAlign: 'center',
   },

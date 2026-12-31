@@ -3,6 +3,7 @@ import type { GameSnapshotView, GameStreamItem } from '@sequence/client-state';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -105,6 +106,8 @@ function fixture(id: string): GameSnapshotView {
   return getGameFixture(id)!.snapshot;
 }
 
+const cell = () => screen.getByLabelText('5C 15C');
+
 describe('<GamePage>', () => {
   beforeEach(() => {
     mocks.subscription = {
@@ -139,11 +142,13 @@ describe('<GamePage>', () => {
       expect(screen.getAllByText(name)).toHaveLength(1);
     }
     expect(
-      screen.getByText('turn').closest('[aria-current]'),
+      screen.getByText('Current turn').closest('[aria-current]'),
     ).toHaveTextContent('Riya');
     expect(screen.getByRole('status')).toHaveTextContent("Riya's turn");
+    expect(screen.getByText('Waiting for Riya')).toBeVisible();
 
     receive({ ...snapshot, currentSeat: snapshot.mySeat });
+    expect(screen.getByText('Choose a card')).toBeVisible();
     expect(screen.getByRole('status')).toHaveTextContent('Your turn');
 
     receive({
@@ -158,7 +163,8 @@ describe('<GamePage>', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       'Play resumes when everyone reconnects.',
     );
-    expect(screen.queryByText('turn')).toBeNull();
+    expect(screen.queryByText('Current turn')).toBeNull();
+    expect(screen.queryByText(/^Waiting for/)).toBeNull();
   });
 
   it('does not identify missing players from stale presence or disconnect events', () => {
@@ -197,6 +203,8 @@ describe('<GamePage>', () => {
     receive({ ...snapshot, currentSeat: 1 });
     expect(screen.getByRole('status')).toHaveTextContent('Pass device');
     expect(screen.queryByLabelText('Your hand')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Rotate board' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Concede' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Show hand' }));
     expect(screen.getByLabelText('Your hand')).toBeVisible();
     expect(screen.getByRole('status')).toHaveTextContent("Riya's turn");
@@ -206,6 +214,7 @@ describe('<GamePage>', () => {
   it('shows a pending move in the bar and returns to the turn when it is rejected', async () => {
     openGame(fixture('active-your-turn'));
     fireEvent.click(screen.getByLabelText('5C'));
+    expect(screen.getByText('Choose a gold space')).toBeVisible();
     fireEvent.click(screen.getByLabelText('5C 15C'));
 
     expect(await screen.findByText('Playing…')).toBeVisible();
@@ -219,6 +228,43 @@ describe('<GamePage>', () => {
     expect(
       screen.getByText('Move blocked', { selector: 'p' }),
     ).toBeInTheDocument();
+  });
+
+  it('keeps the chosen board faces on this device and the hand as full cards', () => {
+    // Node 26 can expose an unavailable localStorage in the jsdom worker, and
+    // jsdom has no modal dialogs.
+    const storage = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value),
+    });
+    const showModal = vi.fn(function open(this: HTMLDialogElement) {
+      this.open = true;
+    });
+    const { prototype } = HTMLDialogElement;
+    const original = Object.getOwnPropertyDescriptor(prototype, 'showModal');
+    Object.defineProperty(prototype, 'showModal', {
+      configurable: true,
+      value: showModal,
+    });
+    try {
+      openGame(fixture('active-your-turn'));
+      expect(cell().querySelector('img')).not.toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Board settings' }));
+      expect(showModal).toHaveBeenCalledOnce();
+      expect(screen.getByRole('radio', { name: 'Full cards' })).toBeChecked();
+      fireEvent.click(screen.getByRole('radio', { name: /large ranks/i }));
+      expect(cell().querySelector('img')).toBeNull();
+      expect(screen.getByLabelText('5C').querySelector('img')).not.toBeNull();
+
+      cleanup();
+      openGame(fixture('active-your-turn'));
+      expect(cell().querySelector('img')).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+      if (original) Object.defineProperty(prototype, 'showModal', original);
+      else Reflect.deleteProperty(prototype, 'showModal');
+    }
   });
 
   it('shows the result without a turn when the game ends', () => {

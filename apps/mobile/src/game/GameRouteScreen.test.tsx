@@ -276,7 +276,7 @@ describe('GameRouteScreen active turn flow', () => {
 
     const { getByTestId, getByText } = await render(<GameRouteScreen />);
 
-    expect(getByText('Submitting move...')).toBeTruthy();
+    expect(getByText('Playing your move')).toBeTruthy();
     expect(getByTestId('hand.card.5C').props.accessibilityState).toMatchObject({
       disabled: true,
     });
@@ -307,11 +307,17 @@ describe('GameRouteScreen active turn flow', () => {
     expect(getByTestId('game.controls')).toBeTruthy();
     expect(getByTestId('game.controls.message')).toBeTruthy();
 
+    expect(getByTestId('game.controls.message')).toHaveTextContent(
+      'Choose a card',
+    );
     await user.press(getByTestId('hand.card.5C'));
 
     expect(
       getByTestId(`board.cell.${firstFiveClubsTarget}.spotlight.target`),
     ).toBeTruthy();
+    expect(getByTestId('game.controls.message')).toHaveTextContent(
+      'Choose a gold space',
+    );
 
     await user.press(getByTestId(`board.cell.${firstFiveClubsTarget}`));
 
@@ -423,20 +429,20 @@ describe('GameRouteScreen active turn flow', () => {
   it('fits a measured viewport once and keeps the board size when controls expand', async () => {
     mockStreamView = fixtureView('active-your-turn');
     const { getByTestId } = await render(<GameRouteScreen />);
-    expect(getByTestId('game.header')).toHaveStyle({ minHeight: 44 });
+    expect(getByTestId('game.header')).toHaveStyle({ minHeight: 45 });
     expect(getByTestId('board.grid')).not.toBeVisible();
     await fireEvent(getByTestId('game.screen.scroll'), 'layout', {
-      nativeEvent: { layout: { height: 719 } },
+      nativeEvent: { layout: { height: 718 } },
     });
     const layoutSurface = (y: number) =>
       fireEvent(getByTestId('game.play.surface'), 'layout', {
         nativeEvent: { layout: { y } },
       });
-    await layoutSurface(149);
+    await layoutSurface(60);
     expect(getByTestId('board.grid')).toBeVisible();
-    expect(getByTestId('board.grid')).toHaveStyle({ height: 406, width: 296 });
-    await layoutSurface(207);
-    expect(getByTestId('board.grid')).toHaveStyle({ height: 406, width: 296 });
+    expect(getByTestId('board.grid')).toHaveStyle({ height: 416, width: 306 });
+    await layoutSurface(118);
+    expect(getByTestId('board.grid')).toHaveStyle({ height: 416, width: 306 });
   });
 
   it('announces my turn without duplicating the visible player badge', async () => {
@@ -619,7 +625,7 @@ describe('GameRouteScreen active turn flow', () => {
     expect(AccessibilityInfo.announceForAccessibility).toHaveBeenLastCalledWith(
       'Your turn',
     );
-    expect(getByTestId('game.player.1.turn')).toHaveTextContent('Turn');
+    expect(getByTestId('game.player.1.turn')).toHaveTextContent('Current turn');
     expect(getByTestId('hand.card.AH')).toBeTruthy();
     expect(queryByTestId('hand.card.5C')).toBeNull();
   });

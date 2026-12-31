@@ -1,6 +1,5 @@
 import { cleanup, render, userEvent } from '@testing-library/react-native';
 
-import { fallbackTheme, ThemeContext } from '../theme/use-theme.ts';
 import { ActiveGameControls } from './ActiveGameControls.tsx';
 
 const basePlayers = [
@@ -27,33 +26,6 @@ afterEach(() => {
 });
 
 describe('ActiveGameControls', () => {
-  it('lets a guest switch board faces during a game', async () => {
-    const user = userEvent.setup();
-    const setLargeBoardFaces = jest.fn();
-    const view = (largeBoardFaces: boolean) => (
-      <ThemeContext.Provider
-        value={{ ...fallbackTheme, largeBoardFaces, setLargeBoardFaces }}
-      >
-        <ActiveGameControls
-          gameId="game-1"
-          local={false}
-          onConcede={jest.fn()}
-          onSaveAndExit={jest.fn()}
-          players={[{ ...basePlayers[0], isGuest: true }, basePlayers[1]]}
-          version={12}
-        />
-      </ThemeContext.Provider>
-    );
-    const { getByLabelText, rerender } = await render(view(false));
-
-    await user.press(getByLabelText('Show large ranks and suits on the board'));
-    expect(setLargeBoardFaces).toHaveBeenLastCalledWith(true);
-
-    await rerender(view(true));
-    await user.press(getByLabelText('Show full cards on the board'));
-    expect(setLargeBoardFaces).toHaveBeenLastCalledWith(false);
-  });
-
   it('confirms save & exit and submits the version-guarded payload', async () => {
     const user = userEvent.setup();
     const onSaveAndExit = jest.fn();
@@ -167,23 +139,5 @@ describe('ActiveGameControls', () => {
 
     expect(onSaveAndExit).not.toHaveBeenCalled();
     expect(onConcede).not.toHaveBeenCalled();
-  });
-
-  it('renders lifecycle errors inside the controls area', async () => {
-    const { getByText } = await render(
-      <ActiveGameControls
-        errorMessage="Game changed. Live updates will refresh it."
-        gameId="game-1"
-        local={false}
-        onConcede={jest.fn()}
-        onSaveAndExit={jest.fn()}
-        players={basePlayers}
-        version={12}
-      />,
-    );
-
-    expect(
-      getByText('Game changed. Live updates will refresh it.'),
-    ).toBeTruthy();
   });
 });

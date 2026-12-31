@@ -3,108 +3,48 @@
 import type { SnapshotBoardCell } from '@sequence/client-state';
 import type { Position } from '@sequence/game-logic';
 import * as stylex from '@stylexjs/stylex';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import type { CSSProperties } from 'react';
 
-import {
-  color,
-  fontSize,
-  fontWeight,
-  radius,
-  shadow,
-  space,
-} from '@/styles/tokens.stylex.ts';
+import { radius } from '@/styles/tokens.stylex.ts';
 
 import { BoardCell } from './components/BoardCell.tsx';
 import { allCardAssetPaths, buildBoardCells } from './GameBoard.utils.ts';
 
-const FACE_KEY = 'sequence-board-faces';
-
-// Upright (portrait) the board is capped so its height fits the viewport
-// (0.717 = 224.225/312.808). Turned on its side it fills more width; the long
-// edge is shared via the `--board-long` custom property. The width cap and the
-// vertical reserve are overridable via custom properties so an expanded/maximized
-// context (e.g. the playground "Expand" overlay) can let the board grow.
-const PORTRAIT_MAX =
-  'min(94vw, var(--board-max-width, 460px), calc((100dvh - var(--board-reserve, 22rem)) * 0.717))';
-const LANDSCAPE_LONG =
-  'min(94vw, var(--board-max-width, 880px), calc((100dvh - var(--board-reserve, 12rem)) * 1.395))';
+// The height comes from the viewport and the width follows from the card shape,
+// so a selection, a pending move or a new message never resizes the board. The
+// screen around it says how much height it needs through `--board-reserve`. The
+// 17rem floor keeps every cell at least 24px wide; below that the page scrolls.
+const HEIGHT = 'calc(100dvh - var(--board-reserve, 22rem))';
+const PORTRAIT_WIDTH = `min(100%, var(--board-max-width, 560px), max(17rem, calc(${HEIGHT} * 0.717)))`;
+const LANDSCAPE_WIDTH = `min(100%, var(--board-max-width, 880px), max(17rem, calc(${HEIGHT} * 1.395)))`;
 const PORTRAIT_RATIO = '224.225 / 312.808';
 const LANDSCAPE_RATIO = '312.808 / 224.225';
 
 const styles = stylex.create({
-  shell: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'stretch',
-    gap: space.sm,
-    marginInline: 'auto',
-  },
-  toolbar: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: space.xs,
-  },
-  faceSelect: {
-    minWidth: 0,
-    paddingBlock: space.xs,
-    paddingInline: space.sm,
-    color: color.text,
-    backgroundColor: color.surface,
-    borderRadius: radius.pill,
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: color.borderStrong,
-    fontSize: fontSize.xs,
-    fontWeight: fontWeight.semibold,
-    outlineStyle: { default: 'none', ':focus-visible': 'solid' },
-    outlineWidth: { default: '0', ':focus-visible': '2px' },
-    outlineColor: color.focusRing,
-    outlineOffset: '2px',
-  },
   frame: {
     position: 'relative',
-    width: '100%',
+    marginInline: 'auto',
   },
   board: {
     display: 'grid',
     gridTemplateColumns: 'repeat(10, minmax(0, 1fr))',
     gridTemplateRows: 'repeat(10, minmax(0, 1fr))',
     gap: '2px',
-    padding: space.xs,
+    padding: '5px',
     borderRadius: radius.md,
-    backgroundColor: color.boardFelt,
-    boxShadow: shadow.lg,
-    transformOrigin: 'center center',
-  },
-  rotateButton: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: space.xs,
-    paddingBlock: space.xs,
-    paddingInline: space.sm,
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: color.border,
-    borderRadius: radius.pill,
-    fontSize: fontSize.xs,
-    fontWeight: fontWeight.semibold,
-    lineHeight: 1,
-    cursor: 'pointer',
-    color: color.textMuted,
-    backgroundColor: { default: color.surface, ':hover': color.hoverWash },
-    transitionProperty: 'background-color, color, border-color',
-    transitionDuration: '120ms',
-    outlineStyle: { default: 'none', ':focus-visible': 'solid' },
-    outlineWidth: { default: '0', ':focus-visible': '2px' },
-    outlineColor: color.focusRing,
-    outlineOffset: '2px',
+    backgroundColor: '#092d26',
+    boxShadow:
+      '0 0 0 1px #e0bd70, 0 0 0 4px #0e332b, 0 6px 18px rgba(4,19,24,0.4)',
   },
 });
 
 export interface GameBoardProps {
   board: Record<Position, SnapshotBoardCell>;
+  /** Large ranks and suits instead of full cards. */
+  largeFaces?: boolean;
+  /** Whole-board turn in degrees: 0, 90, 180 or 270. */
+  rotation?: number;
   validTargets?: readonly Position[];
   hoverPosition?: Position | null;
   pendingChoiceCells?: readonly Position[];
@@ -131,6 +71,8 @@ export function usePreloadCardAssets(enabled = true) {
 
 export function GameBoard({
   board,
+  largeFaces = false,
+  rotation = 0,
   validTargets = [],
   hoverPosition = null,
   pendingChoiceCells = [],
@@ -145,27 +87,6 @@ export function GameBoard({
   onCellDrop,
 }: GameBoardProps) {
   usePreloadCardAssets();
-  const [largeFaces, setLargeFaces] = useState(false);
-  useEffect(() => {
-    try {
-      setLargeFaces(window.localStorage.getItem(FACE_KEY) === 'large');
-    } catch {
-      // A browser can deny storage. The control still works for this game.
-    }
-  }, []);
-
-  function chooseFaces(large: boolean) {
-    setLargeFaces(large);
-    try {
-      window.localStorage.setItem(FACE_KEY, large ? 'large' : 'full');
-    } catch {
-      // Keep the in-memory selection.
-    }
-  }
-  // Optional whole-board rotation (0 / 90 / 180 / 270) — turn it like a physical
-  // board to view from another "seat". Default upright; everything inside the
-  // board rotates together, so cards/chips/highlights and tap targets stay correct.
-  const [rotation, setRotation] = useState(0);
   const cells = useMemo(
     () =>
       buildBoardCells({
@@ -190,102 +111,65 @@ export function GameBoard({
   // Spotlight: only while a selected card's targets are being previewed
   // (validTargets is empty otherwise — it never auto-lists all plays).
   const spotlight = validTargets.length > 0;
-  const shellProps = stylex.props(styles.shell);
   const frameProps = stylex.props(styles.frame);
   const boardProps = stylex.props(styles.board);
 
-  // The shell carries the footprint width (portrait cap vs landscape long edge);
-  // the frame inside fills it and sets the aspect ratio for that orientation.
-  const shellStyle = {
-    ...shellProps.style,
-    '--board-long': LANDSCAPE_LONG,
-    width: quarter ? 'var(--board-long)' : '100%',
-    maxWidth: quarter ? 'none' : PORTRAIT_MAX,
-  } as CSSProperties;
   const frameStyle: CSSProperties = {
     ...frameProps.style,
+    width: quarter ? LANDSCAPE_WIDTH : PORTRAIT_WIDTH,
     aspectRatio: quarter ? LANDSCAPE_RATIO : PORTRAIT_RATIO,
   };
 
-  // When turned a quarter-turn, the (portrait) grid is absolutely centered and
-  // rotated so it fills the landscape frame; upright it just fills the frame.
-  const boardStyle: CSSProperties = quarter
-    ? {
-        ...boardProps.style,
-        // Center via inset:0 + margin:auto (works for any size), then rotate
-        // around center. translate(-50%,-50%) would mis-center once rotated.
-        position: 'absolute',
-        insetBlock: 0,
-        insetInline: 0,
-        margin: 'auto',
-        width: 'calc(var(--board-long) * 0.717)',
-        height: 'var(--board-long)',
-        transform: `rotate(${rotation}deg)`,
-      }
-    : {
-        ...boardProps.style,
-        width: '100%',
-        height: '100%',
-        transform: `rotate(${rotation}deg)`,
-      };
+  // Everything inside the board turns together, so cards, chips and tap targets
+  // stay matched. On a quarter turn the upright grid takes the frame's sides
+  // swapped (71.7% of its width, 139.5% of its height) and turns to fill it.
+  const boardStyle: CSSProperties = {
+    ...boardProps.style,
+    position: 'absolute',
+    insetBlockStart: '50%',
+    insetInlineStart: '50%',
+    width: quarter ? '71.682%' : '100%',
+    height: quarter ? '139.505%' : '100%',
+    transform: `translate(-50%, -50%) rotate(${rotation}deg)`,
+  };
 
   return (
-    <div className={shellProps.className} style={shellStyle}>
-      <div {...stylex.props(styles.toolbar)}>
-        <select
-          aria-label="Board faces"
-          value={largeFaces ? 'large' : 'full'}
-          onChange={(event) => chooseFaces(event.target.value === 'large')}
-          {...stylex.props(styles.faceSelect)}
-        >
-          <option value="full">Full cards</option>
-          <option value="large">Large ranks and suits</option>
-        </select>
-        <button
-          type="button"
-          onClick={() => setRotation((current) => (current + 90) % 360)}
-          aria-label="Rotate board"
-          title="Rotate board"
-          {...stylex.props(styles.rotateButton)}
-        >
-          <span aria-hidden>⟳</span> Rotate
-        </button>
-      </div>
-      <div className={frameProps.className} style={frameStyle}>
-        <div
-          role="grid"
-          aria-label="Fiveweave board"
-          className={boardProps.className}
-          style={boardStyle}
-        >
-          {cells.map((cell) => (
-            <BoardCell
-              key={cell.position}
-              position={cell.position}
-              isCorner={cell.isCorner}
-              cardCode={cell.cardCode}
-              face={largeFaces ? cell.face : null}
-              faceRotation={rotation}
-              assetPath={cell.assetPath}
-              chip={cell.chip}
-              lockedBy={cell.lockedBy}
-              highlight={cell.highlight}
-              winning={cell.winning}
-              dimmed={
-                spotlight &&
-                cell.highlight !== 'valid-target' &&
-                cell.highlight !== 'hover-confirm'
-              }
-              draggable={canDragCell?.(cell.position) ?? false}
-              onSelect={onCellSelect}
-              onHover={onCellHover}
-              onDragStart={onCellDragStart}
-              onDragEnd={onCellDragEnd}
-              onDragOver={onCellDragOver}
-              onDrop={onCellDrop}
-            />
-          ))}
-        </div>
+    <div className={frameProps.className} style={frameStyle}>
+      <div
+        role="grid"
+        aria-label="Fiveweave board"
+        className={boardProps.className}
+        style={boardStyle}
+      >
+        {cells.map((cell) => (
+          <BoardCell
+            key={cell.position}
+            position={cell.position}
+            isCorner={cell.isCorner}
+            cardCode={cell.cardCode}
+            face={largeFaces ? cell.face : null}
+            faceRotation={rotation}
+            assetPath={cell.assetPath}
+            chip={cell.chip}
+            lockedBy={cell.lockedBy}
+            highlight={cell.highlight}
+            winning={cell.winning}
+            dimmed={
+              spotlight &&
+              !largeFaces &&
+              !cell.chip &&
+              cell.highlight !== 'valid-target' &&
+              cell.highlight !== 'hover-confirm'
+            }
+            draggable={canDragCell?.(cell.position) ?? false}
+            onSelect={onCellSelect}
+            onHover={onCellHover}
+            onDragStart={onCellDragStart}
+            onDragEnd={onCellDragEnd}
+            onDragOver={onCellDragOver}
+            onDrop={onCellDrop}
+          />
+        ))}
       </div>
     </div>
   );

@@ -65,26 +65,28 @@ export function TimerBadge({
       accessibilityLabel={`${paused ? 'paused' : 'turn'} timer ${formatRemaining(
         remainingMs,
       )}`}
+      accessible
       style={[
         styles.root,
         {
-          backgroundColor: paused ? colors.savedBg : colors.surfaceRaised,
-          borderColor: paused ? colors.savedFg : colors.border,
+          backgroundColor: paused ? 'transparent' : colors.gold,
+          borderColor: colors.gold,
         },
       ]}
       testID={testId('game', 'timer')}
     >
+      {paused ? (
+        <Text
+          maxFontSizeMultiplier={1.3}
+          style={[styles.text, { color: colors.gold }]}
+          testID={testId('game', 'timer', 'label')}
+        >
+          Paused
+        </Text>
+      ) : null}
       <Text
-        style={[
-          styles.label,
-          { color: paused ? colors.savedFg : colors.textMuted },
-        ]}
-        testID={testId('game', 'timer', 'label')}
-      >
-        {paused ? 'Paused' : 'Timer'}
-      </Text>
-      <Text
-        style={[styles.value, { color: colors.text }]}
+        maxFontSizeMultiplier={1.3}
+        style={[styles.text, { color: paused ? colors.gold : colors.feltDark }]}
         testID={testId('game', 'timer', 'value')}
       >
         {formatRemaining(remainingMs)}
@@ -96,23 +98,16 @@ export function TimerBadge({
 const styles = StyleSheet.create({
   root: {
     alignItems: 'center',
-    borderRadius: 8,
+    borderRadius: 999,
     borderWidth: 1,
-    justifyContent: 'center',
-    minWidth: 74,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
+    flexDirection: 'row',
+    gap: 4,
+    paddingHorizontal: 7,
   },
-  label: {
-    fontSize: 10,
+  text: {
+    fontSize: 12,
+    fontVariant: ['tabular-nums'],
     fontWeight: '800',
-    lineHeight: 12,
-    textTransform: 'uppercase',
-  },
-  value: {
-    fontFamily: 'monospace',
-    fontSize: 17,
-    fontWeight: '900',
-    lineHeight: 20,
+    lineHeight: 16,
   },
 });

@@ -20,6 +20,7 @@ import { buttonClassName } from '@/components/button.tsx';
 import { useTRPC } from '@/lib/trpc/client.ts';
 import {
   color,
+  fontFamily,
   fontSize,
   fontWeight,
   radius,
@@ -27,6 +28,7 @@ import {
 } from '@/styles/tokens.stylex.ts';
 
 import { ActiveGameControls } from './components/ActiveGameControls/ActiveGameControls.tsx';
+import { BoardSettings } from './components/BoardSettings/BoardSettings.tsx';
 import { CardHand } from './components/CardHand/CardHand.tsx';
 import {
   buildChipRemovalMove,
@@ -40,13 +42,16 @@ import {
   buildTapMove,
   createTapSelection,
   deadCardIndexes,
+  type TapSelection,
 } from './components/controllers/tap-controller.ts';
+import { TeamChip } from './components/GameBoard/components/Chip.tsx';
 import {
   initialChoiceSelection,
   SequenceChoice,
   toggleChoiceCell,
 } from './components/GameBoard/components/SequenceChoice.tsx';
 import { GameBoard } from './components/GameBoard/GameBoard.tsx';
+import { useBoardView } from './components/GameBoard/useBoardView.ts';
 import { GameOver } from './components/GameOver/GameOver.tsx';
 import {
   HandoffScreen,
@@ -69,6 +74,12 @@ const STATUS_LABELS: Partial<Record<GameViewState['status'], string>> = {
   frozen: 'Game paused',
   saved: 'Game saved',
 };
+
+// These never overlap, so each layout is decided by exactly one of them.
+const WIDE = '@media (min-width: 900px) and (min-height: 501px)';
+const SHORT = '@media (orientation: landscape) and (max-height: 500px)';
+const SMALL =
+  '@media (max-width: 899.98px) and (min-height: 501px) and (max-height: 760px)';
 
 const styles = stylex.create({
   centerMain: {
@@ -111,25 +122,115 @@ const styles = stylex.create({
     justifyContent: 'center',
     gap: space.sm,
   },
+  // The table fills the window. One column on a phone; on a wide screen the
+  // players and tools move beside the board; on a sideways phone everything but
+  // the board moves to its right. Each layout reserves the height its other rows
+  // need, so the hand stays in view and nothing that changes in a turn resizes
+  // the board.
   gameMain: {
-    marginInline: 'auto',
-    display: 'flex',
-    minHeight: '100vh',
+    '--hand-card': { default: '78px', [SMALL]: '62px', [SHORT]: '62px' },
+    '--player-height': { default: '52px', [SMALL]: '44px', [SHORT]: '44px' },
+    '--player-columns': {
+      default: 'repeat(2, minmax(0, 1fr))',
+      [WIDE]: 'minmax(0, 1fr)',
+      [SHORT]: 'repeat(auto-fit, minmax(8rem, 1fr))',
+    },
+    '--tools-direction': { default: 'row', [WIDE]: 'column' },
+    '--tools-align': { default: 'center', [WIDE]: 'flex-start' },
+    '--tools-divider': { default: '0px', [WIDE]: '1px' },
+    '--board-reserve': {
+      default:
+        'calc(313px + var(--drag-row) + var(--player-rows) * (var(--player-height) + 8px))',
+      [SMALL]:
+        'calc(291px + var(--drag-row) + var(--player-rows) * (var(--player-height) + 8px))',
+      [WIDE]: 'calc(265px + var(--drag-row))',
+      [SHORT]: '16px',
+    },
+    display: 'grid',
+    minHeight: '100dvh',
     width: '100%',
-    maxWidth: '64rem',
+    overflowX: 'clip',
+    justifyContent: 'center',
+    gridTemplateColumns: {
+      default: 'minmax(0, 1fr)',
+      [WIDE]:
+        'minmax(11rem, 18rem) minmax(0, max(32rem, min(56vw, calc((100dvh - var(--board-reserve)) * var(--board-ratio))))) minmax(10rem, 18rem)',
+      [SHORT]:
+        'minmax(0, calc((100dvh - 8px) * var(--board-ratio))) minmax(17rem, 1fr)',
+    },
+    gridTemplateRows: {
+      default: 'auto auto auto auto 1fr auto',
+      [WIDE]: 'auto auto auto 1fr',
+      [SHORT]: 'auto auto auto 1fr auto',
+    },
+    gridTemplateAreas: {
+      default: '"bar" "players" "board" "guide" "hand" "tools"',
+      [WIDE]:
+        '"bar bar bar" "players board tools" "players guide tools" "players hand tools"',
+      [SHORT]:
+        '"board bar" "board players" "board guide" "board hand" "board tools"',
+    },
+    columnGap: { default: space.none, [WIDE]: space.xxxl, [SHORT]: space.lg },
+    rowGap: space.sm,
+    paddingBlock: '4px',
+    paddingInline: {
+      default: space.sm,
+      '@media (min-width: 640px)': space.xl,
+    },
+    backgroundColor: color.feltDark,
+    backgroundImage: `radial-gradient(ellipse at 49% 34%, ${color.felt}, ${color.feltDark} 76%)`,
+    color: color.textOnDark,
+  },
+  railRows: (rows: string, dragRow: string, ratio: string) => ({
+    '--player-rows': rows,
+    '--drag-row': dragRow,
+    '--board-ratio': ratio,
+  }),
+  // The block padding keeps the frame's outer edge clear of its neighbours.
+  boardSection: {
+    gridArea: 'board',
+    minWidth: 0,
+    paddingBlock: '4px',
+    paddingInline: '4px',
+    alignSelf: 'start',
+    position: { default: 'static', [SHORT]: 'sticky' },
+    insetBlockStart: { default: null, [SHORT]: '4px' },
+  },
+  guideRow: {
+    gridArea: 'guide',
+    display: 'flex',
+    minWidth: 0,
+    minHeight: '26px',
     flexDirection: 'column',
-    gap: { default: space.md, '@media (min-width: 640px)': space.lg },
-    padding: { default: space.sm, '@media (min-width: 640px)': space.lg },
+    justifyContent: 'center',
+  },
+  guide: {
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    textAlign: 'center',
+    fontFamily: fontFamily.display,
+    fontSize: '1.1rem',
+    fontStyle: 'italic',
+    lineHeight: 1.3,
+    color: color.gold,
+  },
+  handArea: { gridArea: 'hand', minWidth: 0 },
+  toolsArea: {
+    gridArea: 'tools',
+    minWidth: 0,
+    alignSelf: { default: 'end', [WIDE]: 'center' },
   },
   statusRow: {
-    marginBlockStart: space.sm,
     display: 'flex',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: space.sm,
+    justifyContent: 'center',
+    columnGap: space.sm,
+    rowGap: '2px',
     overflowWrap: 'anywhere',
     fontSize: fontSize.sm,
-    color: color.text,
+    color: color.textOnDark,
   },
   statusAnnouncement: {
     position: 'absolute',
@@ -138,15 +239,11 @@ const styles = stylex.create({
     overflow: 'hidden',
     clipPath: 'inset(50%)',
   },
-  boardSection: {
-    display: 'flex',
-    justifyContent: 'center',
-  },
   dragBar: {
     marginInline: 'auto',
     display: 'flex',
     width: '100%',
-    maxWidth: 'min(94vw, 680px)',
+    maxWidth: '32rem',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: space.md,
@@ -159,28 +256,17 @@ const styles = stylex.create({
     borderRadius: radius.md,
     borderWidth: '1px',
     borderStyle: 'solid',
-    borderColor: color.teamBlue,
-    backgroundColor: `color-mix(in srgb, ${color.teamBlue} 12%, transparent)`,
+    borderColor: color.gold,
+    backgroundColor: 'rgba(9,49,39,0.53)',
     paddingInline: space.lg,
-    paddingBlock: space.sm,
     fontSize: fontSize.sm,
     fontWeight: fontWeight.bold,
-    color: color.text,
+    color: color.textOnDark,
     cursor: 'grab',
-    transitionProperty: 'background-color, border-color',
-    transitionDuration: '140ms',
     outlineStyle: { default: 'none', ':focus-visible': 'solid' },
     outlineWidth: { default: '0', ':focus-visible': '2px' },
-    outlineColor: color.focusRing,
+    outlineColor: color.textOnDark,
     outlineOffset: '2px',
-  },
-  playChipDot: {
-    display: 'block',
-    height: '28px',
-    width: '28px',
-    borderRadius: radius.round,
-    backgroundColor: color.teamBlue,
-    boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.18)',
   },
   discard: {
     display: 'flex',
@@ -191,24 +277,25 @@ const styles = stylex.create({
     borderRadius: radius.md,
     borderWidth: '1px',
     borderStyle: 'dashed',
-    borderColor: color.borderStrong,
+    borderColor: color.feltMuted,
     backgroundColor: 'transparent',
     paddingInline: space.lg,
-    paddingBlock: space.sm,
     fontSize: fontSize.sm,
     fontWeight: fontWeight.bold,
-    color: color.textMuted,
+    color: color.feltMuted,
     cursor: 'pointer',
-    transitionProperty: 'background-color, border-color',
+    transitionProperty: 'background-color, border-color, color',
     transitionDuration: '140ms',
     outlineStyle: { default: 'none', ':focus-visible': 'solid' },
     outlineWidth: { default: '0', ':focus-visible': '2px' },
-    outlineColor: color.focusRing,
+    outlineColor: color.textOnDark,
     outlineOffset: '2px',
   },
   discardActive: {
-    borderColor: color.teamRed,
-    backgroundColor: `color-mix(in srgb, ${color.teamRed} 12%, transparent)`,
+    borderColor: color.gold,
+    borderStyle: 'solid',
+    backgroundColor: 'rgba(9,49,39,0.53)',
+    color: color.gold,
   },
 });
 
@@ -258,6 +345,36 @@ function turnAnnouncement(state: GameViewState): string {
   if (!state.local && state.currentSeat === state.mySeat) return 'Your turn';
   const player = state.players.find((p) => p.seat === state.currentSeat);
   return `${player?.name ?? `Seat ${state.currentSeat + 1}`}'s turn`;
+}
+
+/** What the player can do next, in a line between the board and the hand. */
+function guidance(
+  state: GameViewState,
+  selection: TapSelection | null,
+  movePending: boolean,
+): string {
+  if (movePending) return 'Playing your move';
+  if (!state.local && state.currentSeat !== state.mySeat) {
+    const player = state.players.find((p) => p.seat === state.currentSeat);
+    return `Waiting for ${player?.name ?? `Seat ${state.currentSeat + 1}`}`;
+  }
+  if (state.mode === 'drag') return 'Drag your chip to a space';
+  if (!selection) return 'Choose a card';
+  if (selection.validTargets.length === 0) return 'No open space for this card';
+  return selection.moveType === 'removeChip'
+    ? 'Choose a gold chip to remove'
+    : 'Choose a gold space';
+}
+
+/** Keeps the page behind the felt green where a phone shows past its edges. */
+function useFeltPage() {
+  useEffect(() => {
+    const previous = document.body.style.backgroundColor;
+    document.body.style.backgroundColor = '#123e34';
+    return () => {
+      document.body.style.backgroundColor = previous;
+    };
+  }, []);
 }
 
 function GameLoadError({
@@ -321,6 +438,8 @@ function GameRoutePlaceholder({
   const trpc = useTRPC();
   const router = useRouter();
   const { toasts, pushToast, dismissToast } = useToastQueue();
+  const { largeFaces, rotation, chooseFaces, rotate } = useBoardView();
+  useFeltPage();
   const [selectedCardIndex, setSelectedCardIndex] = useState<number | null>(
     null,
   );
@@ -552,65 +671,39 @@ function GameRoutePlaceholder({
     clearDrag();
   };
 
+  const tableProps = stylex.props(
+    styles.gameMain,
+    styles.railRows(
+      String(Math.ceil(state.players.length / 2)),
+      state.mode === 'drag' ? '56px' : '0px',
+      rotation % 180 === 0 ? '0.717' : '1.395',
+    ),
+  );
+
   return (
-    <main {...stylex.props(styles.gameMain)}>
-      <div>
-        <PlayerRail
-          players={state.players}
-          currentSeat={state.currentSeat}
-          mySeat={state.local ? undefined : state.mySeat}
-          round={state.round}
-          sequences={state.sequences}
-          lastPlayedCards={state.lastPlayedCards}
-          timerSeconds={state.timerSeconds}
-          turnDeadlineAt={state.turnDeadlineAt}
-          turnRemainingMs={state.turnRemainingMs}
-          status={state.status}
-          movePending={movePending}
-        />
-
-        {/* Turns and pending moves show in the bar, so they are only announced
-            here: a visible line of their own would move the board. */}
-        <output
-          aria-live="polite"
-          aria-atomic="true"
-          {...stylex.props(
-            statusLabel ? styles.statusRow : styles.statusAnnouncement,
-          )}
-        >
-          {statusLabel ? (
-            <Badge tone={state.status === 'frozen' ? 'frozen' : 'neutral'}>
-              {statusLabel}
-            </Badge>
-          ) : gameFinished ? (
-            'Game finished'
-          ) : movePending ? (
-            'Playing move…'
-          ) : (
-            turnAnnouncement(state)
-          )}
-          {!state.local && state.status === 'frozen' ? (
-            <span>Play resumes when everyone reconnects.</span>
-          ) : null}
-        </output>
-      </div>
-
-      {!gameFinished && !handoffVisible ? (
-        <ActiveGameControls
-          isSaving={saveAndExit.isPending}
-          isConceding={concede.isPending}
-          onSaveAndExit={() =>
-            saveAndExit.mutate({ gameId: state.gameId, version: state.version })
-          }
-          onConcede={() =>
-            concede.mutate({ gameId: state.gameId, version: state.version })
-          }
-        />
-      ) : null}
+    <main className={tableProps.className} style={tableProps.style}>
+      <PlayerRail
+        players={state.players}
+        currentSeat={state.currentSeat}
+        mySeat={state.local ? undefined : state.mySeat}
+        round={state.round}
+        sequences={state.sequences}
+        lastPlayedCards={state.lastPlayedCards}
+        timerSeconds={state.timerSeconds}
+        turnDeadlineAt={state.turnDeadlineAt}
+        turnRemainingMs={state.turnRemainingMs}
+        status={state.status}
+        movePending={movePending}
+        settings={
+          <BoardSettings largeFaces={largeFaces} onChooseFaces={chooseFaces} />
+        }
+      />
 
       <section {...stylex.props(styles.boardSection)}>
         <GameBoard
           board={state.board}
+          largeFaces={largeFaces}
+          rotation={rotation}
           validTargets={tapSelection?.validTargets}
           hoverPosition={
             dragMode ? dragHoverTarget(dragIntent, dragHoverPosition) : null
@@ -651,108 +744,160 @@ function GameRoutePlaceholder({
         />
       </section>
 
-      {gameFinished ? (
-        <GameOver
-          winnerTeam={state.winnerTeam}
-          endReason={state.endReason}
-          concededTeam={state.concededTeam}
-          players={state.players}
-          isRematching={rematch.isPending}
-          onRematch={() => rematch.mutate({ gameId: state.gameId })}
-        />
-      ) : null}
-
-      {!gameFinished && pendingChoice ? (
-        <SequenceChoice
-          pendingChoice={pendingChoice}
-          selectedCells={choiceCells}
-          isActor={choosingSequence}
-          actorName={choiceActorName}
-          isSubmitting={chooseSequenceCells.isPending}
-          onToggleCell={(cell) =>
-            setChoiceCells((current) =>
-              toggleChoiceCell(current, cell, pendingChoice),
-            )
-          }
-          onConfirm={(cells) =>
-            chooseSequenceCells.mutate({
-              gameId: state.gameId,
-              version: state.version,
-              cells,
-            })
-          }
-        />
-      ) : null}
-
-      {!gameFinished && handoffVisible ? (
-        <HandoffScreen
-          playerName={activePlayerName}
-          lastMoveLabel={state.lastMove?.label}
-          onReveal={revealHandoff}
-        />
-      ) : null}
-
-      {!gameFinished && dragMode ? (
-        <section {...stylex.props(styles.dragBar)}>
-          <button
-            type="button"
-            draggable
-            aria-label="Drag chip to board"
-            onDragStart={(event) => {
-              event.dataTransfer.effectAllowed = 'copyMove';
-              event.dataTransfer.setData('text/plain', 'chip');
-              setDragIntent({ kind: 'place' });
-            }}
-            onDragEnd={clearDrag}
-            {...stylex.props(styles.playChip)}
+      <div {...stylex.props(styles.guideRow)}>
+        {/* Turns and pending moves show with the players, so they are only
+            announced here. A pause takes the place of the guidance. */}
+        <output
+          aria-live="polite"
+          aria-atomic="true"
+          {...stylex.props(
+            statusLabel ? styles.statusRow : styles.statusAnnouncement,
+          )}
+        >
+          {statusLabel ? (
+            <Badge tone={state.status === 'frozen' ? 'frozen' : 'neutral'}>
+              {statusLabel}
+            </Badge>
+          ) : gameFinished ? (
+            'Game finished'
+          ) : movePending ? (
+            'Playing move…'
+          ) : (
+            turnAnnouncement(state)
+          )}
+          {!state.local && state.status === 'frozen' ? (
+            <span>Play resumes when everyone reconnects.</span>
+          ) : null}
+        </output>
+        {statusLabel || gameFinished || pendingChoice ? null : (
+          <p
+            // The status above already announces turns and pending moves.
+            aria-live={tapSelection && !movePending ? 'polite' : 'off'}
+            {...stylex.props(styles.guide)}
           >
-            <span aria-hidden {...stylex.props(styles.playChipDot)} />
-            Play chip
-          </button>
-          <button
-            type="button"
-            aria-label="Discard"
-            data-active={
-              dragIntent?.kind === 'removeChip' ||
-              dragIntent?.kind === 'turnInDeadCard'
+            {guidance(state, tapSelection, movePending)}
+          </p>
+        )}
+        {gameFinished ? (
+          <GameOver
+            winnerTeam={state.winnerTeam}
+            endReason={state.endReason}
+            concededTeam={state.concededTeam}
+            players={state.players}
+            isRematching={rematch.isPending}
+            onRematch={() => rematch.mutate({ gameId: state.gameId })}
+          />
+        ) : null}
+
+        {!gameFinished && pendingChoice ? (
+          <SequenceChoice
+            pendingChoice={pendingChoice}
+            selectedCells={choiceCells}
+            isActor={choosingSequence}
+            actorName={choiceActorName}
+            isSubmitting={chooseSequenceCells.isPending}
+            onToggleCell={(cell) =>
+              setChoiceCells((current) =>
+                toggleChoiceCell(current, cell, pendingChoice),
+              )
             }
-            onDragOver={(event) => {
-              if (!dragIntent) return;
-              event.preventDefault();
-            }}
-            onDrop={handleDiscardDrop}
-            {...stylex.props(
-              styles.discard,
-              (dragIntent?.kind === 'removeChip' ||
-                dragIntent?.kind === 'turnInDeadCard') &&
-                styles.discardActive,
-            )}
-          >
-            Discard
-          </button>
-        </section>
-      ) : null}
+            onConfirm={(cells) =>
+              chooseSequenceCells.mutate({
+                gameId: state.gameId,
+                version: state.version,
+                cells,
+              })
+            }
+          />
+        ) : null}
+      </div>
 
-      {!gameFinished && !handoffVisible ? (
-        <CardHand
-          hand={activeHand}
-          mode={state.mode}
-          selectedIndex={selectedCardIndex}
-          deadCardIndexes={defaultModeDeadCards}
-          onSelectCard={(_, index) =>
-            setSelectedCardIndex((current) =>
-              current === index ? null : index,
-            )
+      <div {...stylex.props(styles.handArea)}>
+        {!gameFinished && handoffVisible ? (
+          <HandoffScreen
+            playerName={activePlayerName}
+            lastMoveLabel={state.lastMove?.label}
+            onReveal={revealHandoff}
+          />
+        ) : null}
+
+        {!gameFinished && dragMode ? (
+          <section {...stylex.props(styles.dragBar)}>
+            <button
+              type="button"
+              draggable
+              aria-label="Drag chip to board"
+              onDragStart={(event) => {
+                event.dataTransfer.effectAllowed = 'copyMove';
+                event.dataTransfer.setData('text/plain', 'chip');
+                setDragIntent({ kind: 'place' });
+              }}
+              onDragEnd={clearDrag}
+              {...stylex.props(styles.playChip)}
+            >
+              <TeamChip team={myTeam} size="28px" />
+              Play chip
+            </button>
+            <button
+              type="button"
+              aria-label="Discard"
+              data-active={
+                dragIntent?.kind === 'removeChip' ||
+                dragIntent?.kind === 'turnInDeadCard'
+              }
+              onDragOver={(event) => {
+                if (!dragIntent) return;
+                event.preventDefault();
+              }}
+              onDrop={handleDiscardDrop}
+              {...stylex.props(
+                styles.discard,
+                (dragIntent?.kind === 'removeChip' ||
+                  dragIntent?.kind === 'turnInDeadCard') &&
+                  styles.discardActive,
+              )}
+            >
+              Discard
+            </button>
+          </section>
+        ) : null}
+
+        {!gameFinished && !handoffVisible ? (
+          <CardHand
+            hand={activeHand}
+            mode={state.mode}
+            selectedIndex={selectedCardIndex}
+            deadCardIndexes={defaultModeDeadCards}
+            onSelectCard={(_, index) =>
+              setSelectedCardIndex((current) =>
+                current === index ? null : index,
+              )
+            }
+            onCardDragStart={
+              dragMode
+                ? (card, index) =>
+                    setDragIntent({ kind: 'turnInDeadCard', card, index })
+                : undefined
+            }
+            onCardDragEnd={clearDrag}
+          />
+        ) : null}
+      </div>
+
+      <div {...stylex.props(styles.toolsArea)}>
+        <ActiveGameControls
+          viewOnly={gameFinished || handoffVisible}
+          isSaving={saveAndExit.isPending}
+          isConceding={concede.isPending}
+          onRotate={rotate}
+          onSaveAndExit={() =>
+            saveAndExit.mutate({ gameId: state.gameId, version: state.version })
           }
-          onCardDragStart={
-            dragMode
-              ? (card, index) =>
-                  setDragIntent({ kind: 'turnInDeadCard', card, index })
-              : undefined
+          onConcede={() =>
+            concede.mutate({ gameId: state.gameId, version: state.version })
           }
-          onCardDragEnd={clearDrag}
         />
-      ) : null}
+      </div>
       <ToastViewport toasts={toasts} onDismiss={dismissToast} />
     </main>
   );

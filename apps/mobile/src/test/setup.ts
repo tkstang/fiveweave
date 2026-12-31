@@ -94,6 +94,14 @@ jest.mock('react-native/Libraries/TurboModule/TurboModuleRegistry', () => {
         scriptURL: 'http://localhost/index.bundle?platform=ios',
       }),
     },
+    StatusBarManager: {
+      addListener: jest.fn(),
+      getConstants: () => ({ HEIGHT: 47 }),
+      removeListeners: jest.fn(),
+      setHidden: jest.fn(),
+      setNetworkActivityIndicatorVisible: jest.fn(),
+      setStyle: jest.fn(),
+    },
     Timing: {
       createTimer: jest.fn(),
       deleteTimer: jest.fn(),

@@ -3,12 +3,13 @@
 import type { Card } from '@sequence/game-logic';
 import * as stylex from '@stylexjs/stylex';
 
+import { Button } from '@/components/button.tsx';
 import {
   color,
+  fontFamily,
   fontSize,
   fontWeight,
   radius,
-  shadow,
   space,
 } from '@/styles/tokens.stylex.ts';
 
@@ -39,21 +40,27 @@ export interface HandoffScreenProps {
 }
 
 const styles = stylex.create({
+  // As tall as the hand it covers, so the board stays put between turns.
   surface: {
     display: 'flex',
+    minHeight: 'calc(var(--hand-card, 78px) * 1.395 + 26px)',
     flexDirection: 'column',
     alignItems: 'center',
-    gap: space.md,
+    justifyContent: 'center',
+    gap: space.sm,
     marginInline: 'auto',
+    marginBlockEnd: '8px',
     width: '100%',
-    maxWidth: 'min(94vw, 680px)',
-    paddingInline: space.lg,
-    paddingBlock: space.xl,
+    maxWidth: '32rem',
+    padding: space.md,
     borderRadius: radius.lg,
-    backgroundColor: color.slate,
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: color.gold,
+    backgroundColor: '#093127',
     color: color.textOnDark,
     textAlign: 'center',
-    boxShadow: shadow.lg,
+    overflowWrap: 'anywhere',
   },
   lastMove: {
     margin: 0,
@@ -63,30 +70,8 @@ const styles = stylex.create({
   },
   prompt: {
     margin: 0,
+    fontFamily: fontFamily.display,
     fontSize: fontSize.lg,
-    fontWeight: fontWeight.black,
-  },
-  button: {
-    borderWidth: 0,
-    borderStyle: 'solid',
-    borderRadius: radius.md,
-    paddingInline: space.xl,
-    paddingBlock: space.sm,
-    backgroundColor: {
-      default: color.accent,
-      ':hover': color.accentHover,
-    },
-    color: color.accentText,
-    fontSize: fontSize.sm,
-    fontWeight: fontWeight.bold,
-    cursor: 'pointer',
-    transitionProperty: 'background-color, filter',
-    transitionDuration: '140ms',
-    transitionTimingFunction: 'ease',
-    outlineStyle: { default: 'none', ':focus-visible': 'solid' },
-    outlineWidth: { default: '0', ':focus-visible': '2px' },
-    outlineColor: color.textOnDark,
-    outlineOffset: '2px',
   },
 });
 
@@ -101,9 +86,9 @@ export function HandoffScreen({
         <p {...stylex.props(styles.lastMove)}>{lastMoveLabel}</p>
       ) : null}
       <p {...stylex.props(styles.prompt)}>Pass to {playerName}</p>
-      <button type="button" onClick={onReveal} {...stylex.props(styles.button)}>
+      <Button variant="gold" size="lg" onClick={onReveal}>
         Show hand
-      </button>
+      </Button>
     </div>
   );
 }

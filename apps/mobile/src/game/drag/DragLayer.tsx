@@ -87,7 +87,8 @@ const styles = StyleSheet.create({
     zIndex: 20,
   },
   hoverConfirm: {
-    borderColor: 'rgba(250,204,21,0.96)',
+    backgroundColor: 'rgba(255,220,100,0.35)',
+    borderColor: '#ffdc64',
     borderRadius: 4,
     borderWidth: 3,
     position: 'absolute',

@@ -12,8 +12,8 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { Button } from '../../components/Button.tsx';
 import { useTheme } from '../../theme/use-theme.ts';
+import { ToolButton } from '../ToolButton.tsx';
 import { BoardCell } from './BoardCell.tsx';
 import type { BoardCellFrame, BoardLayoutMap } from './layout-map.ts';
 import {
@@ -61,7 +61,7 @@ export function GameBoard({
   selectedCard,
   sequences = [],
 }: GameBoardProps) {
-  const { colors, largeBoardFaces } = useTheme();
+  const { largeBoardFaces } = useTheme();
   const window = useWindowDimensions();
   const animatedRotation = useSharedValue(0);
   const animatedScale = useSharedValue(1);
@@ -90,11 +90,6 @@ export function GameBoard({
     () => createBoardSpotlight({ board, currentTeam, selectedCard }),
     [board, currentTeam, selectedCard],
   );
-  const teamColors = {
-    1: colors.teamBlue,
-    2: colors.teamGreen,
-    3: colors.teamRed,
-  } as const satisfies Record<Team, string>;
   const highlightedCellSet = useMemo(
     () => new Set<Position>(highlightedCells),
     [highlightedCells],
@@ -170,7 +165,6 @@ export function GameBoard({
       style={[
         styles.root,
         {
-          backgroundColor: colors.boardFelt,
           height: renderedBoardHeight,
           width: renderedBoardWidth,
         },
@@ -219,7 +213,6 @@ export function GameBoard({
                         ? 'dimmed'
                         : 'none'
                   }
-                  teamColor={chip === undefined ? undefined : teamColors[chip]}
                 />
               );
             })}
@@ -233,15 +226,14 @@ export function GameBoard({
 export function useBoardRotation() {
   const [rotation, setRotation] = useState<BoardRotation>(0);
   const rotateButton = (
-    <Button
+    <ToolButton
       accessibilityLabel={`Rotate board to ${nextRotation(rotation)} degrees`}
+      icon="rotate"
       onPress={() => setRotation(nextRotation)}
-      size="sm"
       testID="board.rotate"
-      variant="secondary"
     >
-      ↻
-    </Button>
+      Rotate
+    </ToolButton>
   );
   return { rotation, rotateButton };
 }
@@ -347,15 +339,23 @@ function scalePoint(
 const styles = StyleSheet.create({
   root: {
     alignSelf: 'center',
-    borderRadius: 8,
     display: 'flex',
     flexDirection: 'column',
-    overflow: 'hidden',
   },
+  // The frame turns with the cells. Its border is part of BOARD_PADDING, which
+  // the drag map also uses.
   surface: {
+    backgroundColor: '#092d26',
+    borderColor: '#e0bd70',
+    borderRadius: 9,
+    borderWidth: 1,
     display: 'flex',
     flexDirection: 'column',
-    padding: BOARD_PADDING,
+    padding: BOARD_PADDING - 1,
+    shadowColor: '#041318',
+    shadowOffset: { height: 5, width: 0 },
+    shadowOpacity: 0.35,
+    shadowRadius: 9,
   },
   row: {
     display: 'flex',
