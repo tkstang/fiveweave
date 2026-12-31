@@ -1,9 +1,14 @@
-import type { GameViewState } from '@sequence/client-state';
+import {
+  boardFace,
+  describeCard,
+  type GameViewState,
+} from '@sequence/client-state';
 import type { Card, Move, Position, Team } from '@sequence/game-logic';
 import { isOneEyedJack } from '@sequence/game-logic';
 import { useMutation } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import type { ReactNode } from 'react';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -12,6 +17,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import type { PanGesture } from 'react-native-gesture-handler';
 
 import { useTRPC } from '../../api/client.ts';
 import { mapTRPCErrorToPolicy } from '../../api/error-policy.ts';
@@ -114,8 +120,9 @@ function rematchMutationMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Could not start a rematch.';
 }
 
-function cardCode(card: Card): string {
-  return `${card.rank}${card.suit}`;
+function cardSymbol(card: Card): string {
+  const face = boardFace(card);
+  return `${face.rank}${face.suit}`;
 }
 
 function teamForSeat(view: GameViewState): Team | null {
@@ -341,7 +348,7 @@ function ActiveGameView({
           : !selectedCard
             ? 'Choose a card'
             : dragMode
-              ? `Drag ${cardCode(selectedCard)} onto the board`
+              ? `Drag ${cardSymbol(selectedCard)} onto the board`
               : !spotlight.active
                 ? 'No open space for this card'
                 : isOneEyedJack(selectedCard)
@@ -362,6 +369,118 @@ function ActiveGameView({
     (choiceLocked ? 'Line locked' : null);
   const failed = lifecycleError !== null || feedback?.tone === 'error';
 
+  const renderSurface = (layer?: ReactNode, handGesture?: PanGesture) => (
+    <View
+      // This offset includes the players and the gap below them, but excludes
+      // transient notices above the stack. Measure it once so nothing can
+      // resize the board mid-turn.
+      onLayout={({ nativeEvent: { layout } }) => {
+        if (!interactionDisabled)
+          setBoardTop((previous) => previous ?? layout.y);
+      }}
+      style={[
+        styles.playSurface,
+        !interactionDisabled &&
+          (!viewportHeight || boardTop === null) &&
+          styles.measuring,
+      ]}
+      testID={testId('game', 'play', 'surface')}
+    >
+      <View style={styles.boardSurface}>
+        <GameBoard
+          board={view.board}
+          maxHeight={
+            interactionDisabled
+              ? undefined
+              : viewportHeight -
+                PLAY_TOP_PADDING -
+                (boardTop ?? 0) -
+                BELOW_BOARD
+          }
+          currentTeam={selectionDisabled ? null : currentTeam}
+          highlightedCells={choiceLocked ? undefined : choiceHighlightedCells}
+          rotation={rotation}
+          layoutMap={boardLayoutMap}
+          onCellPress={handleCellPress}
+          selectedCard={selectionDisabled || dragMode ? null : selectedCard}
+          sequences={view.sequences}
+        />
+        {layer}
+      </View>
+      {!pendingChoice || message || interactionDisabled ? (
+        <View
+          accessibilityLiveRegion="polite"
+          style={styles.guide}
+          testID={testId('game', 'controls')}
+        >
+          <Text
+            accessibilityLabel={
+              !message && dragEnabled && selectedCard
+                ? `Drag the ${describeCard(selectedCard)} onto the board`
+                : undefined
+            }
+            accessibilityRole={message ? 'alert' : undefined}
+            maxFontSizeMultiplier={1.6}
+            style={
+              message
+                ? [
+                    styles.message,
+                    failed
+                      ? {
+                          backgroundColor: colors.danger,
+                          color: colors.dangerText,
+                        }
+                      : { color: colors.gold },
+                  ]
+                : [styles.guidance, { color: colors.gold }]
+            }
+            testID={testId('game', 'controls', 'message')}
+          >
+            {message ?? guidance}
+          </Text>
+        </View>
+      ) : null}
+      {pendingChoice && !choiceLocked ? (
+        <SequenceChoiceSheet
+          board={view.board}
+          chooserName={
+            view.players.find((player) => player.seat === pendingChoice.seat)
+              ?.name
+          }
+          disabled={interactionDisabled}
+          errorMessage={choiceError}
+          isSubmitting={chooseSequenceCells.isPending}
+          mySeat={view.mySeat}
+          onChoose={handleChooseSequence}
+          onHighlightedCellsChange={setChoiceHighlightedCells}
+          pendingChoice={pendingChoice}
+          version={view.version}
+        />
+      ) : null}
+
+      <CardHand
+        board={view.board}
+        disabled={selectionDisabled}
+        dragGesture={handGesture}
+        hand={view.hand}
+        mode={view.mode}
+        onSelectionChange={(card, index) => {
+          setLifecycleError(null);
+          moveSubmit.clearFeedback();
+          deadCardControls.clearFeedback();
+          setSelectedCard(card);
+          setSelectedIndex(index);
+        }}
+        onTurnInDeadCard={(card) => {
+          setLifecycleError(null);
+          moveSubmit.clearFeedback();
+          void deadCardControls.turnInDeadCard(card);
+        }}
+        selectedIndex={selectionDisabled ? null : selectedIndex}
+      />
+    </View>
+  );
+
   return (
     <View
       style={[styles.activeStack, !interactionDisabled && styles.compactStack]}
@@ -376,116 +495,18 @@ function ActiveGameView({
         status={view.status}
       />
 
-      <View
-        // This offset includes the players and the gap below them, but excludes
-        // transient notices above the stack. Measure it once so nothing can
-        // resize the board mid-turn.
-        onLayout={({ nativeEvent: { layout } }) => {
-          if (!interactionDisabled)
-            setBoardTop((previous) => previous ?? layout.y);
-        }}
-        style={[
-          styles.playSurface,
-          !interactionDisabled &&
-            (!viewportHeight || boardTop === null) &&
-            styles.measuring,
-        ]}
-        testID={testId('game', 'play', 'surface')}
-      >
-        <View style={styles.boardSurface}>
-          <GameBoard
-            board={view.board}
-            maxHeight={
-              interactionDisabled
-                ? undefined
-                : viewportHeight -
-                  PLAY_TOP_PADDING -
-                  (boardTop ?? 0) -
-                  BELOW_BOARD
-            }
-            currentTeam={selectionDisabled ? null : currentTeam}
-            highlightedCells={choiceLocked ? undefined : choiceHighlightedCells}
-            rotation={rotation}
-            layoutMap={boardLayoutMap}
-            onCellPress={handleCellPress}
-            selectedCard={selectionDisabled || dragMode ? null : selectedCard}
-            sequences={view.sequences}
-          />
-          {dragMode ? (
-            <DragLayer
-              card={dragEnabled ? selectedCard : null}
-              enabled={dragEnabled}
-              layoutMap={boardLayoutMap}
-              onDrop={handleDragDrop}
-            />
-          ) : null}
-        </View>
-        {!pendingChoice || message || interactionDisabled ? (
-          <View
-            accessibilityLiveRegion="polite"
-            style={styles.guide}
-            testID={testId('game', 'controls')}
-          >
-            <Text
-              accessibilityRole={message ? 'alert' : undefined}
-              maxFontSizeMultiplier={1.6}
-              style={
-                message
-                  ? [
-                      styles.message,
-                      failed
-                        ? {
-                            backgroundColor: colors.danger,
-                            color: colors.dangerText,
-                          }
-                        : { color: colors.gold },
-                    ]
-                  : [styles.guidance, { color: colors.gold }]
-              }
-              testID={testId('game', 'controls', 'message')}
-            >
-              {message ?? guidance}
-            </Text>
-          </View>
-        ) : null}
-        {pendingChoice && !choiceLocked ? (
-          <SequenceChoiceSheet
-            board={view.board}
-            chooserName={
-              view.players.find((player) => player.seat === pendingChoice.seat)
-                ?.name
-            }
-            disabled={interactionDisabled}
-            errorMessage={choiceError}
-            isSubmitting={chooseSequenceCells.isPending}
-            mySeat={view.mySeat}
-            onChoose={handleChooseSequence}
-            onHighlightedCellsChange={setChoiceHighlightedCells}
-            pendingChoice={pendingChoice}
-            version={view.version}
-          />
-        ) : null}
-
-        <CardHand
-          board={view.board}
-          disabled={selectionDisabled}
-          hand={view.hand}
-          mode={view.mode}
-          onSelectionChange={(card, index) => {
-            setLifecycleError(null);
-            moveSubmit.clearFeedback();
-            deadCardControls.clearFeedback();
-            setSelectedCard(card);
-            setSelectedIndex(index);
-          }}
-          onTurnInDeadCard={(card) => {
-            setLifecycleError(null);
-            moveSubmit.clearFeedback();
-            void deadCardControls.turnInDeadCard(card);
-          }}
-          selectedIndex={selectionDisabled ? null : selectedIndex}
-        />
-      </View>
+      {dragMode ? (
+        <DragLayer
+          card={dragEnabled ? selectedCard : null}
+          enabled={dragEnabled}
+          layoutMap={boardLayoutMap}
+          onDrop={handleDragDrop}
+        >
+          {renderSurface}
+        </DragLayer>
+      ) : (
+        renderSurface()
+      )}
 
       <ActiveGameControls
         rotateButton={rotateButton}

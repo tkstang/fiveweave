@@ -16,7 +16,9 @@ On the login and signup screens, tap **Next** to move between fields and
 **Go** on the password keyboard to submit. Saved guest games appear below
 the login form. The dashboard shows your initial beside **Settings**, where
 you can check the signed-in name and email. **Full history & head-to-head**
-appears below recent results.
+appears below recent results. Your record and head-to-head totals cover online
+games. Pass & play results name the winning team. In local setup, tap **Go**
+on the opponent name keyboard to start.
 
 If you open an invite directly, **Back** takes you to the dashboard or, as
 a guest, to Log in. From an in-app link, **Back** returns to the previous
@@ -40,6 +42,10 @@ under the board says what to do next. The active board sizes itself to leave
 room for that line, the hand and the actions below it. When more than two players, a
 smaller phone or larger text needs more space, scroll down to see the rest.
 
+In drag mode, select a card, then drag from the raised card or the board to
+a space. Let go outside the grid to cancel. The server chooses the matching
+card before a wild jack, as on the web.
+
 When a move gives you a choice of lines, tap a row of five cards to highlight
 those spaces on the board, then tap **Lock line**. A star marks a wild corner.
 The result screen uses the same symbols for the winning lines.
@@ -49,7 +55,8 @@ player starts a rematch, they tap **Show hand** first. A covered hand stays
 hidden through a pause or reload. After a win, both players see the winning
 team and player name. If someone concedes, the result names the winner and
 the team that conceded. Only online games show a personal win or loss.
-VoiceOver announces the result in place of the final move notice.
+VoiceOver announces the result in place of the final move notice. The five
+winning chips fade in together with the result, respecting Reduce Motion.
 
 ## Commands
 

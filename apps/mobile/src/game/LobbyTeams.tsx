@@ -81,7 +81,7 @@ function turnOrder(players: SnapshotPlayer[]): string {
   if (players.length === 0) return 'Turn order appears as players join.';
   return `Turn order: ${orderedPlayers(players)
     .map((player) => player.name)
-    .join(' -> ')}`;
+    .join(' → ')}`;
 }
 
 function startLabel(playerCount: LobbyPlayerCount, players: SnapshotPlayer[]) {

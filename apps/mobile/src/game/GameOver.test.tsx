@@ -4,6 +4,12 @@ import { cleanup, render, userEvent } from '@testing-library/react-native';
 
 import { GameOver } from './GameOver.tsx';
 
+jest.mock('react-native-reanimated', () => ({
+  __esModule: true,
+  default: { View: require('react-native').View },
+  FadeIn: { duration: () => ({ delay: () => undefined }) },
+}));
+
 function fixtureView(overrides: Partial<GameViewState> = {}): GameViewState {
   const fixture = getGameFixture('game-over');
   if (!fixture) {

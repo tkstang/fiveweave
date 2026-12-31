@@ -145,7 +145,9 @@ describe('HistoryScreen', () => {
     expect(getByText('LOCAL')).toBeTruthy();
     expect(getByText('Win')).toBeTruthy();
     expect(getByText(/Your team: Blue/)).toBeTruthy();
-    expect(getByTestId('history.game.local-1')).toHaveTextContent('Green won');
+    expect(getByTestId('history.game.local-1.result')).toHaveTextContent(
+      'Green won',
+    );
     expect(getByTestId('history.game.local-1')).not.toHaveTextContent(
       /Loss|Your team/i,
     );

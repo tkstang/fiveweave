@@ -61,7 +61,7 @@ describe('LobbyTeams', () => {
     expect(getByText('Riya')).toBeTruthy();
     expect(getByText('Marcus')).toBeTruthy();
     expect(getByText('Lena')).toBeTruthy();
-    expect(getByText('Turn order: You -> Riya -> Marcus -> Lena')).toBeTruthy();
+    expect(getByText('Turn order: You → Riya → Marcus → Lena')).toBeTruthy();
   });
 
   it('lets the current player choose an available team slot', async () => {

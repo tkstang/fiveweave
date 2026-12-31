@@ -62,7 +62,7 @@ describe('PlayerRail', () => {
     expect(getByText('Seat 3')).toBeTruthy();
     expect(getByTestId('game.player.0.lastCard')).toBeTruthy();
     expect(getByTestId('game.player.0')).toHaveAccessibleName(
-      'Host, seat 1, team 1, connected, last played AC',
+      'Host, seat 1, team 1, connected, last played ace of clubs',
     );
 
     expect(getByTestId('game.player.1.turn')).toHaveTextContent('Your turn');

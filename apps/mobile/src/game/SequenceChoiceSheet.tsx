@@ -1,3 +1,4 @@
+import { describePosition } from '@sequence/client-state';
 import type { GameViewState, PendingChoiceView } from '@sequence/client-state';
 import { isCorner, type Position } from '@sequence/game-logic';
 import { useEffect, useMemo, useState } from 'react';
@@ -8,7 +9,7 @@ import { testId } from '../test/test-ids.ts';
 import { nativeRadius, nativeTypography } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';
 import { GameIcon } from './GameIcon.tsx';
-import { describePosition, LineCards } from './LineCards.tsx';
+import { LineCards } from './LineCards.tsx';
 
 export interface SequenceChoiceSubmit {
   cells: Position[];
@@ -185,7 +186,7 @@ export function SequenceChoiceSheet({
 
       {hasAdditionalRuns ? (
         <Text style={[styles.body, { color: colors.textMuted }]}>
-          After you lock this line, you may need to choose again.
+          Another line may follow.
         </Text>
       ) : null}
 
@@ -253,13 +254,12 @@ const styles = StyleSheet.create({
     borderRadius: nativeRadius.md,
     borderWidth: 2,
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: 4,
     justifyContent: 'space-between',
     minHeight: 44,
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
-  check: { width: 20, height: 20 },
+  check: { flexShrink: 0, width: 20, height: 20 },
   windowList: { gap: 6 },
 });

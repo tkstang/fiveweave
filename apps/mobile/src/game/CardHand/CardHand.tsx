@@ -1,9 +1,10 @@
-import type { SnapshotBoardCell } from '@sequence/client-state';
+import { describeCard, type SnapshotBoardCell } from '@sequence/client-state';
 import { palette } from '@sequence/design-tokens';
 import type { Board, Card, GameMode, Position } from '@sequence/game-logic';
 import { findDeadCards } from '@sequence/game-logic';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { GestureDetector, type PanGesture } from 'react-native-gesture-handler';
 
 import { testId } from '../../test/test-ids.ts';
 import { useTheme } from '../../theme/use-theme.ts';
@@ -19,6 +20,7 @@ export interface CardHandProps {
   board: Readonly<Record<Position, SnapshotBoardCell | undefined>>;
   defaultSelectedIndex?: number | null;
   disabled?: boolean;
+  dragGesture?: PanGesture;
   hand: readonly Card[];
   mode: GameMode;
   onSelectionChange?: (card: Card | null, index: number | null) => void;
@@ -30,6 +32,7 @@ export function CardHand({
   board,
   defaultSelectedIndex = null,
   disabled = false,
+  dragGesture,
   hand,
   mode,
   onSelectionChange,
@@ -94,9 +97,9 @@ export function CardHand({
           const showTurnIn =
             mode === 'drag' && dead && onTurnInDeadCard !== undefined;
 
-          return (
+          const button = (
             <Pressable
-              accessibilityLabel={`${code}${dead ? ' dead card' : ''}`}
+              accessibilityLabel={`${describeCard(card)}${dead ? ' dead card' : ''}`}
               accessibilityRole="button"
               accessibilityState={{ disabled, selected }}
               disabled={disabled}
@@ -133,7 +136,7 @@ export function CardHand({
               {showTurnIn ? (
                 <Pressable
                   hitSlop={{ left: 3, right: 3 }}
-                  accessibilityLabel={`Turn in ${code}`}
+                  accessibilityLabel={`Turn in ${describeCard(card)}`}
                   accessibilityRole="button"
                   accessibilityState={{ disabled }}
                   disabled={disabled}
@@ -158,6 +161,13 @@ export function CardHand({
                 </Pressable>
               ) : null}
             </Pressable>
+          );
+          return selected && !disabled && dragGesture ? (
+            <GestureDetector key={`${code}-${index}`} gesture={dragGesture}>
+              {button}
+            </GestureDetector>
+          ) : (
+            button
           );
         })}
       </View>

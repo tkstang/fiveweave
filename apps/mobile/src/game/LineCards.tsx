@@ -3,20 +3,6 @@ import { palette } from '@sequence/design-tokens';
 import { parseBoardCell, type Position } from '@sequence/game-logic';
 import { StyleSheet, Text, View } from 'react-native';
 
-const suits = { C: 'clubs', D: 'diamonds', H: 'hearts', S: 'spades' };
-const ranks: Record<string, string> = {
-  A: 'ace',
-  K: 'king',
-  Q: 'queen',
-  T: '10',
-};
-
-export function describePosition(position: Position) {
-  const card = parseBoardCell(position);
-  if (card.kind === 'corner') return 'wild corner';
-  return `${ranks[card.rank] ?? card.rank} of ${suits[card.suit]}`;
-}
-
 // The caller supplies a single spoken label for the whole line.
 export function LineCards({ cells }: { cells: readonly Position[] }) {
   return (
@@ -25,7 +11,12 @@ export function LineCards({ cells }: { cells: readonly Position[] }) {
         const card = parseBoardCell(cell);
         const face = card.kind === 'card' ? boardFace(card) : null;
         return (
-          <Text key={cell} style={[styles.tile, face?.red && styles.red]}>
+          <Text
+            adjustsFontSizeToFit
+            numberOfLines={1}
+            key={cell}
+            style={[styles.tile, face?.red && styles.red]}
+          >
             {face ? `${face.rank}${face.suit}` : '★'}
           </Text>
         );
@@ -37,7 +28,7 @@ export function LineCards({ cells }: { cells: readonly Position[] }) {
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexShrink: 1,
     gap: 4,
     maxWidth: '100%',
   },
@@ -49,7 +40,8 @@ const styles = StyleSheet.create({
     color: palette.light.boardInk,
     fontSize: 16,
     fontWeight: '700',
-    minWidth: 36,
+    flexShrink: 1,
+    width: 46,
     overflow: 'hidden',
     paddingHorizontal: 3,
     paddingVertical: 5,

@@ -1,15 +1,26 @@
-import type { SnapshotPlayer, SnapshotSequence } from '@sequence/client-state';
+import {
+  describePosition,
+  type SnapshotPlayer,
+  type SnapshotSequence,
+} from '@sequence/client-state';
 import type { Team } from '@sequence/game-logic';
 import { useEffect } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { Button } from '../components/Button.tsx';
 import { testId } from '../test/test-ids.ts';
 import { nativeRadius, nativeTypography } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';
 import { TeamChip } from './GameBoard/TeamChip.tsx';
-import { describePosition, LineCards } from './LineCards.tsx';
+import { LineCards } from './LineCards.tsx';
 import { TEAM_META } from './LobbyTeams.tsx';
+
+// Only the five decorative chips animate. Reanimated respects Reduce Motion
+// by default, and the result, announcements and controls are immediate.
+const winningChips = [0, 1, 2, 3, 4].map((index) =>
+  FadeIn.duration(180).delay(index * 55),
+);
 
 export interface GameOverProps {
   concededTeam?: Team | null;
@@ -124,8 +135,10 @@ export function GameOver({
         <Text style={[styles.eyebrow, { color: colors.feltMuted }]}>Final</Text>
         {winningChipTeam ? (
           <View style={styles.line} accessibilityElementsHidden>
-            {[0, 1, 2, 3, 4].map((index) => (
-              <TeamChip key={index} team={winningChipTeam} size={26} locked />
+            {winningChips.map((entering, index) => (
+              <Animated.View key={index} entering={entering}>
+                <TeamChip team={winningChipTeam} size={26} locked />
+              </Animated.View>
             ))}
           </View>
         ) : null}

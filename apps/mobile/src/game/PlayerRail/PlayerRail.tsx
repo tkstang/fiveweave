@@ -1,4 +1,8 @@
-import type { GameViewStatus, SnapshotPlayer } from '@sequence/client-state';
+import {
+  describeCard,
+  type GameViewStatus,
+  type SnapshotPlayer,
+} from '@sequence/client-state';
 import type { Card } from '@sequence/game-logic';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -49,7 +53,7 @@ export function PlayerRail({
               `team ${player.team}`,
               player.connected ? 'connected' : 'offline',
               active ? turn.toLowerCase() : null,
-              last ? `last played ${last.rank}${last.suit}` : null,
+              last ? `last played ${describeCard(last)}` : null,
             ]
               .filter(Boolean)
               .join(', ')}

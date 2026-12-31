@@ -116,9 +116,7 @@ describe('SequenceChoiceSheet', () => {
 
     expect(getByText('Your chip is on the 10 of hearts.')).toBeOnTheScreen();
     expect(getByText('10♥︎', { includeHiddenElements: true })).toBeOnTheScreen();
-    expect(
-      getByText('After you lock this line, you may need to choose again.'),
-    ).toBeTruthy();
+    expect(getByText('Another line may follow.')).toBeTruthy();
     expect(onHighlightedCellsChange).toHaveBeenLastCalledWith([
       '26D',
       '2KC',

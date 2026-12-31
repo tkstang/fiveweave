@@ -21,7 +21,7 @@ import { AccessibilityInfo, Dimensions } from 'react-native';
 import { HomeRoute } from '../auth/home-route.ts';
 import type { GameStreamConnectionState } from '../realtime/use-game-stream.ts';
 import { useGameStream } from '../realtime/use-game-stream.ts';
-import type { DragLayerProps } from './drag/DragLayer.tsx';
+import type { UseDragChipOptions } from './drag/use-drag-chip.ts';
 import type { UseMoveSubmitResult } from './use-move-submit.ts';
 import { useMoveSubmit } from './use-move-submit.ts';
 
@@ -127,23 +127,24 @@ jest.mock('./use-move-submit.ts', () => ({
   })),
 }));
 
-jest.mock('./drag/DragLayer.tsx', () => {
-  const { Pressable, View } =
-    require('react-native') as typeof import('react-native');
+jest.mock('./drag/use-drag-chip.ts', () => ({
+  useDragChip: ({ onDrop }: UseDragChipOptions) => ({
+    gesture: { onDrop },
+    handGesture: { onDrop },
+    hoveredPosition: null,
+  }),
+}));
 
+jest.mock('react-native-gesture-handler', () => {
+  const { View } = require('react-native') as typeof import('react-native');
   return {
-    DragLayer: ({ card, children, onDrop }: DragLayerProps) => (
-      <View testID="drag.layer.mock">
-        {children}
-        {card ? <View testID="drag.ghost.mock" /> : null}
-        <Pressable
-          onPress={() => {
-            onDrop?.('15C');
-          }}
-          testID="drag.drop.15C"
-        />
-      </View>
-    ),
+    GestureDetector: ({
+      children,
+      gesture,
+    }: {
+      children: import('react').ReactNode;
+      gesture: Pick<UseDragChipOptions, 'onDrop'>;
+    }) => <View {...gesture}>{children}</View>,
   };
 });
 
@@ -155,6 +156,7 @@ jest.mock('react-native-reanimated', () => {
     default: {
       View,
     },
+    FadeIn: { duration: () => ({ delay: () => undefined }) },
     useAnimatedStyle: (factory: () => unknown) => factory(),
     useSharedValue: (value: unknown) => ({ value }),
     withTiming: (value: unknown) => value,
@@ -605,14 +607,14 @@ describe('GameRouteScreen active turn flow', () => {
 
     mockStreamView = localTurnView(1, {
       lastMove: {
-        label: '5C to 15C',
+        label: 'Placed on the 5 of clubs',
         seat: 0,
       },
     });
     await rerender(<GameRouteScreen />);
 
     expect(getByText('Pass to Riya')).toBeTruthy();
-    expect(getByText('5C to 15C')).toBeTruthy();
+    expect(getByText('Placed on the 5 of clubs')).toBeTruthy();
     expect(getByTestId('handoff.confirm')).toBeTruthy();
     expect(queryByTestId('hand.dock')).toBeNull();
     expect(queryByTestId('hand.card.5C')).toBeNull();
@@ -747,15 +749,22 @@ describe('GameRouteScreen active turn flow', () => {
 
     const { getByTestId, queryByTestId } = await render(<GameRouteScreen />);
 
-    expect(getByTestId('drag.layer.mock')).toBeTruthy();
-    expect(queryByTestId('drag.ghost.mock')).toBeNull();
+    expect(getByTestId('drag.layer')).toBeTruthy();
+    expect(
+      queryByTestId('drag.ghost', { includeHiddenElements: true }),
+    ).toBeNull();
 
     await user.press(getByTestId('hand.card.5C'));
 
-    expect(getByTestId('drag.ghost.mock')).toBeTruthy();
+    expect(
+      getByTestId('drag.ghost', { includeHiddenElements: true }),
+    ).toBeTruthy();
+    expect(getByTestId('game.controls.message')).toHaveAccessibleName(
+      'Drag the 5 of clubs onto the board',
+    );
     expect(queryByTestId('board.cell.15C.spotlight.target')).toBeNull();
 
-    await user.press(getByTestId('drag.drop.15C'));
+    await fireEvent(getByTestId('hand.card.5C'), 'drop', '15C');
 
     expect(mockSubmitMove).toHaveBeenCalledWith({
       position: '15C',
@@ -802,13 +811,15 @@ describe('GameRouteScreen active turn flow', () => {
     );
 
     await user.press(getByTestId('hand.card.5C'));
-    await user.press(getByTestId('drag.drop.15C'));
+    await fireEvent(getByTestId('drag.layer'), 'drop', '15C');
 
     expect(mockSubmitMove).toHaveBeenCalledWith({
       position: '15C',
       type: 'place',
     });
-    expect(getByTestId('drag.ghost.mock')).toBeTruthy();
+    expect(
+      getByTestId('drag.ghost', { includeHiddenElements: true }),
+    ).toBeTruthy();
     expect(getByTestId('hand.card.5C').props.accessibilityState).toMatchObject({
       selected: true,
     });

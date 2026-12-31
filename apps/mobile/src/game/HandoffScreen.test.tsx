@@ -24,14 +24,14 @@ describe('HandoffScreen', () => {
 
     const { getByTestId, getByText, queryByText } = await render(
       <HandoffScreen
-        lastMoveLabel="5C to 15C"
+        lastMoveLabel="Placed on the 5 of clubs"
         onReveal={onReveal}
         playerName="Riya"
       />,
     );
 
     expect(getByText('Pass to Riya')).toBeTruthy();
-    expect(getByText('5C to 15C')).toBeTruthy();
+    expect(getByText('Placed on the 5 of clubs')).toBeTruthy();
     expect(queryByText('AH')).toBeNull();
     expect(queryByText('5C')).toBeNull();
 

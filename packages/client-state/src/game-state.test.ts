@@ -123,6 +123,41 @@ describe('game route view state', () => {
     expect(state?.board['1AC']).toEqual({ chip: 1 });
   });
 
+  it.each([
+    [
+      'ChipPlaced',
+      '1TC',
+      { rank: 'T', suit: 'C' },
+      'Placed on the 10 of clubs',
+    ],
+    [
+      'ChipPlaced',
+      '2QH',
+      { rank: 'J', suit: 'D' },
+      'Placed on the queen of hearts',
+    ],
+    [
+      'ChipRemoved',
+      '1AC',
+      { rank: 'J', suit: 'S' },
+      'Removed a chip from the ace of clubs',
+    ],
+    ['ChipPlaced', '1KC', undefined, 'Placed on the king of clubs'],
+  ])(
+    'describes the public %s destination %s on handoff',
+    (type, position, card, label) => {
+      const state = applyStreamItem(null, {
+        kind: 'snapshot',
+        snapshot: snapshot({ local: true, status: 'active' }),
+      });
+      const next = applyStreamItem(state, {
+        kind: 'event',
+        event: event(type, { seat: 0, team: 1, position, card }),
+      });
+      expect(next?.lastMove).toEqual({ seat: 0, label });
+    },
+  );
+
   it('routes local active games through handoff when veiled', () => {
     const state = applyStreamItem(null, {
       kind: 'snapshot',
