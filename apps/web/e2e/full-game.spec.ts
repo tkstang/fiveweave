@@ -47,8 +47,8 @@ test.describe('remote game critical path', () => {
     await expect(winningCell).toHaveAttribute('data-highlight', 'valid-target');
     await winningCell.dispatchEvent('click');
 
-    await expect(hostPage.getByText('Team 1 wins')).toBeVisible();
-    await expect(guestPage.getByText('Team 1 wins')).toBeVisible();
+    await expect(hostPage.getByText('Blue wins')).toBeVisible();
+    await expect(guestPage.getByText('Blue wins')).toBeVisible();
 
     await hostContext.close();
     await guestContext.close();

@@ -230,8 +230,8 @@ describe('game route view state', () => {
         event: event('PendingChoice', {
           seat: 0,
           placed: '1AC',
-          cells: ['1AC', '1KC', '1QC', '1JC', '1TC', '19C'],
-          additionalRuns: [['2AC', '2KC', '2QC', '2JC', '2TC', '29C']],
+          cells: ['1AC', '18H', '12S', '19H', '13S', '1TH'],
+          additionalRuns: [['1AC', '17D', '24S', '2TH', '2QS', '25H']],
         }),
       },
     );
@@ -239,7 +239,7 @@ describe('game route view state', () => {
     expect(state?.pendingChoice).toMatchObject({
       seat: 0,
       placed: '1AC',
-      additionalRuns: [['2AC', '2KC', '2QC', '2JC', '2TC', '29C']],
+      additionalRuns: [['1AC', '17D', '24S', '2TH', '2QS', '25H']],
     });
   });
 });

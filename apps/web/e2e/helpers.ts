@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import process from 'node:process';
 
 import { expect, type BrowserContext, type Page } from '@playwright/test';
-import { type Card, type GameState } from '@sequence/game-logic';
+import { type Card, GAME_API_PATH, type GameState } from '@sequence/game-logic';
 
 import {
   createDb,
@@ -97,7 +97,7 @@ export async function trpcMutation<T>(
     'content-type': 'application/json',
   };
   if (cookie) headers.cookie = cookie;
-  const res = await fetch(`${apiUrl}/trpc/${path}`, {
+  const res = await fetch(`${apiUrl}${GAME_API_PATH}/${path}`, {
     method: 'POST',
     headers,
     body: JSON.stringify(input),
@@ -202,10 +202,10 @@ export async function seedNearWin(gameId: string) {
   if (!row) throw new Error(`missing game ${gameId}`);
   const state = await loadGameState(db, gameId);
   const board = new Map(state.board);
-  for (const position of ['2AC', '2KC', '2QC', '2TC', '29C'] as const) {
+  for (const position of ['22D', '29C', '23D', '2TC', '24D'] as const) {
     board.set(position, { chip: 1, lockedBy: 1 });
   }
-  for (const position of ['1AC', '1KC', '1QC'] as const) {
+  for (const position of ['1AS', '12D', '19C', '13D'] as const) {
     board.set(position, { chip: 1 });
   }
   const nearWin = withSeatZeroHand(
@@ -213,7 +213,7 @@ export async function seedNearWin(gameId: string) {
       ...state,
       board,
       sequences: [
-        { id: 1, team: 1, cells: ['2AC', '2KC', '2QC', '2TC', '29C'] },
+        { id: 1, team: 1, cells: ['22D', '29C', '23D', '2TC', '24D'] },
       ],
       nextSequenceId: 2,
       currentSeat: 0,

@@ -103,13 +103,19 @@ const ACTIVE_BOARD = board(
   chips(2, '17S', '18S', '2TC'),
 );
 
-/** The winning sequence used by the game-over fixture (top-row run + corner). */
-const WINNING_CELLS: Position[] = ['1WW', '1AC', '1KC', '1QC', '1TC'];
+/** First of the two locked lines in the game-over fixture (fifth row). */
+const WINNING_CELLS: Position[] = ['14S', '1QH', '15S', '1KH', '16S'];
 
 const WINNING_SEQUENCE: SnapshotSequence = {
   id: 1,
   team: 1,
   cells: WINNING_CELLS,
+};
+
+const SECOND_SEQUENCE: SnapshotSequence = {
+  id: 2,
+  team: 1,
+  cells: ['27D', '22C', '28D', '23C', '29D'],
 };
 
 function baseSnapshot(): GameSnapshotView {
@@ -179,11 +185,11 @@ const sequenceChoice: GameSnapshotView = {
   ...baseSnapshot(),
   status: 'active',
   currentSeat: 0,
-  board: board(chips(1, '1WW', '1AC', '1KC', '1QC', '1TC', '19C')),
+  board: board(chips(1, '17S', '12H', '18S', '1TD', '14C', '1QD')),
   pendingChoice: {
     seat: 0,
-    cells: ['1WW', '1AC', '1KC', '1QC', '1TC', '19C'],
-    placed: '19C',
+    cells: ['17S', '12H', '18S', '1TD', '14C', '1QD'],
+    placed: '14C',
   },
 };
 
@@ -194,8 +200,9 @@ const gameOver: GameSnapshotView = {
   board: board(
     ACTIVE_BOARD,
     lockedChips(1, WINNING_SEQUENCE.id, ...WINNING_CELLS),
+    lockedChips(1, SECOND_SEQUENCE.id, ...SECOND_SEQUENCE.cells),
   ),
-  sequences: [WINNING_SEQUENCE],
+  sequences: [WINNING_SEQUENCE, SECOND_SEQUENCE],
   winner: 1,
   winnerTeam: 1,
 };
@@ -250,7 +257,7 @@ export const gameFixtures: GameFixture[] = [
   {
     id: 'game-over',
     label: 'Game over',
-    description: 'Finished game with a completed, locked winning sequence.',
+    description: 'Blue wins a two-team game with two locked lines.',
     snapshot: gameOver,
   },
 ];

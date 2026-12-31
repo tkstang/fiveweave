@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { GAME_API_PATH } from '@sequence/game-logic';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -129,7 +130,7 @@ describeIntegration('game.preview / game.join (integration)', () => {
   it('a guest join issues a game-scoped cookie and stores its hash', async () => {
     const { inviteCode, gameId } = await createGame();
     // Drive join directly via fetch to read the Set-Cookie header.
-    const res = await fetch(`${h.baseUrl}/trpc/game.join`, {
+    const res = await fetch(`${h.baseUrl}${GAME_API_PATH}/game.join`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ inviteCode, guestName: 'Couch Guest' }),
@@ -152,7 +153,7 @@ describeIntegration('game.preview / game.join (integration)', () => {
 
   it('a guest join returns the guest token only when requested', async () => {
     const { inviteCode } = await createGame();
-    const res = await fetch(`${h.baseUrl}/trpc/game.join`, {
+    const res = await fetch(`${h.baseUrl}${GAME_API_PATH}/game.join`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -223,9 +224,12 @@ describeIntegration('game.preview / game.join (integration)', () => {
 
     let limited = false;
     for (let i = 0; i < 40; i++) {
-      const res = await fetch(`${h.baseUrl}/trpc/game.preview?input=${input}`, {
-        headers: { 'x-forwarded-for': `203.0.113.${i}` },
-      });
+      const res = await fetch(
+        `${h.baseUrl}${GAME_API_PATH}/game.preview?input=${input}`,
+        {
+          headers: { 'x-forwarded-for': `203.0.113.${i}` },
+        },
+      );
       const json = (await res.json()) as {
         error?: { data?: { code?: string } };
       };

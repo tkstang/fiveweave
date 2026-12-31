@@ -256,7 +256,7 @@ describe('websocket timing contract', () => {
       wsUrl: 'ws://localhost:3001',
     });
 
-    expect(options.url).toBe('ws://localhost:3001/trpc');
+    expect(options.url).toBe('ws://localhost:3001/trpc-v2');
     expect(options.keepAlive).toBe(WS_KEEP_ALIVE);
     expect(options.lazy).toBe(WS_LAZY);
     expect(options.retryDelayMs?.(0)).toBe(250);
@@ -268,6 +268,6 @@ describe('websocket timing contract', () => {
       wsUrl: 'ws://localhost:3001/',
     });
 
-    expect(options.url).toBe('ws://localhost:3001/trpc');
+    expect(options.url).toBe('ws://localhost:3001/trpc-v2');
   });
 });

@@ -19,6 +19,7 @@ symbols on both clients. The underlying game card stays unchanged.
 - Select the high-level route surface with `screenForState`.
 - Provide representative `gameFixtures` for component tests and dev
   playgrounds.
+- Explain a server that is older than the client with `requireCurrentApi`.
 - Centralize rule-violation copy with `RULE_VIOLATION_MESSAGES` and
   `ruleViolationMessage`.
 
@@ -43,6 +44,7 @@ Key exports:
 - Fixture helpers: `gameFixtures`, `getGameFixture`,
   `winningSequenceCells`.
 - Card credits and project notice: `cardCredits`, `trademarkNotice`.
+- API version check: `requireCurrentApi`, `GAME_UPDATING_MESSAGE`.
 - Rule-copy helpers: `RULE_VIOLATION_MESSAGES`, `ruleViolationMessage`.
 - Types: `GameSnapshotView`, `GameViewState`, `GameStreamItem`,
   `LoggedGameEvent`, `SnapshotPlayer`, `SnapshotBoardCell`,

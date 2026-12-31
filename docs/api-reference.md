@@ -21,8 +21,9 @@ The Fastify server mounts:
 
 | Surface | Path | Transport |
 | --- | --- | --- |
-| tRPC queries + mutations | `/trpc` | HTTP batch |
-| tRPC subscriptions | `/trpc` | WebSocket (`useWSS: true`, same prefix) |
+| tRPC queries + mutations | `/trpc-v2` | HTTP batch |
+| tRPC subscriptions | `/trpc-v2` | WebSocket (`useWSS: true`, same prefix) |
+| Retired clients | `/trpc` | HTTP and WebSocket; every call returns an update notice |
 | Better Auth | `/api/auth/*` | HTTP (REST, not wrapped in tRPC) |
 | Health probe | `/health` | HTTP `GET` → `{ status: 'ok' }` |
 
@@ -37,7 +38,25 @@ The Fastify server mounts:
 - A ~20s WebSocket keepalive ping satisfies tRPC liveness and survives the edge's
   idle drops.
 
-Source: `packages/api/src/server.ts:78-174`, `packages/api/src/env.ts:21-25`.
+Source: `packages/api/src/server.ts:78-191`, `packages/api/src/env.ts:21-25`.
+
+### API path and board version
+
+A rearranged board keeps its position IDs, so a client and server with different
+boards would misread each other's moves. `GAME_API_PATH` in
+`@sequence/game-logic` changes with the board and keeps those builds apart:
+
+- **Old client, new API:** `/trpc` has no procedures. Every HTTP call and
+  subscription returns `PRECONDITION_FAILED` (412) with a message to reload the
+  page or update the app. The code must not be `NOT_FOUND`, because earlier
+  iPhone builds respond to that by deleting the guest's saved seat.
+- **New client, old API:** the path does not exist. HTTP calls get a plain 404,
+  which `requireCurrentApi` in `@sequence/client-state` turns into a message that
+  the game is being updated. The WebSocket cannot open and keeps retrying until
+  the new API is live.
+
+Better Auth and `/health` keep their paths, so accounts and sessions carry over.
+Source: `packages/api/src/retired-api.ts`, `packages/client-state/src/current-api.ts`.
 
 ## Procedure builders and auth levels
 

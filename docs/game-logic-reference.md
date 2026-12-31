@@ -177,6 +177,9 @@ non-alternating order. Returns a fresh `active` state. (`create-game.ts:123`)
 
 ## Board (`board-map.ts`)
 
+`GAME_API_PATH` (`api-path.ts`) is the shared HTTP and WebSocket path for this
+layout. See [API path and board version](api-reference.md#api-path-and-board-version).
+
 The 10×10 board layout. Every cell is a position code: a leading copy index
 (1–4) plus either `WW` (a wild corner) or a two-character card code.
 

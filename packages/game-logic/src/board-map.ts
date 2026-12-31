@@ -1,6 +1,6 @@
 /**
- * The Sequence board layout, salvaged verbatim from the legacy implementation
- * (`utils/game.js`, retrievable at the `legacy-final` git tag).
+ * Fiveweave pairs hearts with spades in the upper left and lower right.
+ * Clubs and diamonds fill the other quarters. Red and black alternate.
  *
  * Each cell is a position code: a leading copy index (1–4) followed by either
  * `WW` (a wild corner — free space, counts for any team) or a two-character
@@ -36,16 +36,16 @@ export type ParsedBoardCell =
 
 // prettier-ignore
 export const BOARD_MAP: readonly (readonly PositionId[])[] = [
-  ['1WW', '1AC', '1KC', '1QC', '1TC', '19C', '18C', '17C', '16C', '2WW'],
-  ['1AD', '17S', '18S', '19S', '1TS', '1QS', '1KS', '1AS', '15C', '12S'],
-  ['1KD', '16S', '2TC', '29C', '28C', '27C', '26C', '12D', '14C', '13S'],
-  ['1QD', '15S', '2QC', '18H', '17H', '16H', '25C', '13D', '13C', '14S'],
-  ['1TD', '24S', '2KC', '19H', '12H', '15H', '24C', '14D', '12C', '25S'],
-  ['19D', '23S', '2AC', '1TH', '13H', '14H', '23C', '15D', '1AH', '26S'],
-  ['18D', '22S', '2AD', '1QH', '1KH', '2AH', '22C', '16D', '2KH', '27S'],
-  ['17D', '22H', '2KD', '2QD', '2TD', '29D', '28D', '27D', '2QH', '28S'],
-  ['26D', '23H', '24H', '25H', '26H', '27H', '28H', '29H', '2TH', '29S'],
-  ['3WW', '25D', '24D', '23D', '22D', '2AS', '2KS', '2QS', '2TS', '4WW'],
+  ['1WW', '1AH', '17S', '12H', '18S', '1TD', '14C', '1QD', '15C', '2WW'],
+  ['15H', '1TS', '14H', '19S', '13H', '18C', '1AD', '17C', '1KD', '16C'],
+  ['1QS', '16H', '1KS', '17H', '1AS', '12D', '19C', '13D', '1TC', '14D'],
+  ['1TH', '13S', '19H', '12S', '18H', '1AC', '16D', '1KC', '15D', '1QC'],
+  ['14S', '1QH', '15S', '1KH', '16S', '17D', '12C', '18D', '13C', '19D'],
+  ['27D', '22C', '28D', '23C', '29D', '24S', '2QH', '25S', '2KH', '26S'],
+  ['2AC', '26D', '2KC', '25D', '2QC', '2TH', '23S', '29H', '22S', '28H'],
+  ['22D', '29C', '23D', '2TC', '24D', '2QS', '26H', '2KS', '27H', '2AS'],
+  ['28C', '2AD', '27C', '2KD', '26C', '25H', '2TS', '24H', '29S', '23H'],
+  ['3WW', '25C', '2QD', '24C', '2TD', '28S', '22H', '27S', '2AH', '4WW'],
 ] as const;
 
 const RANKS = new Set<BoardRank>([

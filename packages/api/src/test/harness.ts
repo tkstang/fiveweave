@@ -1,3 +1,4 @@
+import { GAME_API_PATH } from '@sequence/game-logic';
 import { fastifyTRPCPlugin } from '@trpc/server/adapters/fastify';
 import { sql } from 'drizzle-orm';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -151,7 +152,7 @@ export async function createHarness(): Promise<Harness> {
   });
 
   await app.register(fastifyTRPCPlugin, {
-    prefix: '/trpc',
+    prefix: GAME_API_PATH,
     trpcOptions: {
       router: testRouter,
       createContext: createContextFactory({
@@ -182,10 +183,12 @@ export async function createHarness(): Promise<Harness> {
       let res: Response;
       if (kind === 'query') {
         const qs = encodeURIComponent(JSON.stringify(input));
-        res = await fetch(`${baseUrl}/trpc/${path}?input=${qs}`, { headers });
+        res = await fetch(`${baseUrl}${GAME_API_PATH}/${path}?input=${qs}`, {
+          headers,
+        });
       } else {
         headers['content-type'] = 'application/json';
-        res = await fetch(`${baseUrl}/trpc/${path}`, {
+        res = await fetch(`${baseUrl}${GAME_API_PATH}/${path}`, {
           method: 'POST',
           headers,
           body: JSON.stringify(input),
@@ -275,9 +278,12 @@ export async function createHarness(): Promise<Harness> {
     },
     async whoSeat(gameId, cookie) {
       const input = encodeURIComponent(JSON.stringify({ gameId }));
-      const res = await fetch(`${baseUrl}/trpc/_test.whoSeat?input=${input}`, {
-        headers: cookie ? { cookie } : {},
-      });
+      const res = await fetch(
+        `${baseUrl}${GAME_API_PATH}/_test.whoSeat?input=${input}`,
+        {
+          headers: cookie ? { cookie } : {},
+        },
+      );
       const json = (await res.json()) as
         | { result: { data: unknown } }
         | { error: { data?: { code?: string } } };

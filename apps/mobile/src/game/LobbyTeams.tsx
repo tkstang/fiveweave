@@ -26,7 +26,7 @@ export interface LobbyTeamsProps {
   isMutating?: boolean;
 }
 
-const TEAM_META = {
+export const TEAM_META = {
   1: { label: 'Blue', badge: 'teamBlue' },
   2: { label: 'Green', badge: 'teamGreen' },
   3: { label: 'Red', badge: 'teamRed' },

@@ -17,6 +17,10 @@ The four corners are printed wild spaces. Every team treats a corner as one of
 its own chips, so a line through a corner needs only four placed chips to be
 complete. More than one team may use the same corner.
 
+Hearts and spades fill the upper-left and lower-right quarters. Clubs and
+diamonds fill the other two. Each card appears twice, once in each of its suit's
+quarters.
+
 ## Object of the Game
 
 Be the first team to complete the required number of lines:

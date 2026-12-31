@@ -16,9 +16,9 @@ describe('GameBoard utilities', () => {
       assetPath: null,
     });
     expect(cells[1]).toMatchObject({
-      position: '1AC',
-      cardCode: 'AC',
-      assetPath: '/cards/AC.svg',
+      position: '1AH',
+      cardCode: 'AH',
+      assetPath: '/cards/AH.svg',
     });
   });
 

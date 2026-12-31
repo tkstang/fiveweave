@@ -41,11 +41,12 @@ describe('GameOver', () => {
     );
 
     expect(getByTestId('game.over')).toBeTruthy();
-    expect(getByText('Team 1 wins')).toBeTruthy();
+    expect(getByText('Blue wins')).toBeTruthy();
     expect(getByText('Your team won.')).toBeTruthy();
     expect(getByText('You, Marcus')).toBeTruthy();
     expect(getByTestId('game.over.sequence.1')).toBeTruthy();
-    expect(getByText('1WW, 1AC, 1KC, 1QC, 1TC')).toBeTruthy();
+    expect(getByText('14S, 1QH, 15S, 1KH, 16S')).toBeTruthy();
+    expect(getByText('27D, 22C, 28D, 23C, 29D')).toBeTruthy();
 
     const user = userEvent.setup();
     await user.press(getByTestId('game.over.rematch'));
@@ -72,7 +73,7 @@ describe('GameOver', () => {
       />,
     );
 
-    expect(getByText('Team 1 wins')).toBeTruthy();
+    expect(getByText('Blue wins')).toBeTruthy();
     expect(getByText('Your team lost.')).toBeTruthy();
   });
 
@@ -98,7 +99,7 @@ describe('GameOver', () => {
     );
 
     expect(getByText('Game conceded')).toBeTruthy();
-    expect(getByText('Team 2 conceded')).toBeTruthy();
+    expect(getByText('Green conceded')).toBeTruthy();
     expect(getByText('Your team won.')).toBeTruthy();
   });
 
@@ -152,7 +153,7 @@ describe('GameOver', () => {
     );
 
     expect(getByText('Game conceded')).toBeTruthy();
-    expect(getByText('Team 2 conceded')).toBeTruthy();
+    expect(getByText('Green conceded')).toBeTruthy();
     expect(getByText('No winner was recorded.')).toBeTruthy();
     expect(queryByTestId('game.over.sequence.1')).toBeNull();
   });
@@ -174,7 +175,7 @@ describe('GameOver', () => {
       />,
     );
 
-    expect(getByText('Team 2 wins')).toBeTruthy();
+    expect(getByText('Green wins')).toBeTruthy();
     expect(getByText('Timer expired.')).toBeTruthy();
     expect(getByText('Your team lost.')).toBeTruthy();
   });

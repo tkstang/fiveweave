@@ -47,12 +47,15 @@ describe('game fixtures', () => {
     );
   });
 
-  it('carries a completed winning sequence in the game-over fixture', () => {
+  it('locks both winning lines in the game-over fixture', () => {
     const fixture = getFixture('game-over');
     expect(fixture.winnerTeam).toBe(1);
-    expect(fixture.sequences).toHaveLength(1);
-    for (const cell of fixture.sequences[0]!.cells) {
-      expect(fixture.board[cell]?.lockedBy).toBe(fixture.sequences[0]!.id);
+    expect(fixture.sequences).toHaveLength(2);
+    for (const sequence of fixture.sequences) {
+      expect(sequence.team).toBe(fixture.winnerTeam);
+      for (const cell of sequence.cells) {
+        expect(fixture.board[cell]?.lockedBy).toBe(sequence.id);
+      }
     }
   });
 });

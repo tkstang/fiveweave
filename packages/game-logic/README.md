@@ -8,7 +8,7 @@ same domain contract.
 
 ## Responsibilities
 
-- Board map and position parsing
+- Fiveweave board map and position parsing. Each card has a match in the opposite quarter.
 - Deck creation, seeded RNG, shuffling, and draw helpers
 - Game creation
 - Turn reducer through `applyMove`
@@ -34,6 +34,7 @@ Common exports:
 - `detectSequences`
 - `checkWin`
 - `BOARD_MAP`
+- `GAME_API_PATH`
 - `Card`, `Move`, `GameState`, `GameEvent`, `RuleViolation`, and related types
 
 ## Commands

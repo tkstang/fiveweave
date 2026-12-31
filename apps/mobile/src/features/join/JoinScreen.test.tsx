@@ -234,11 +234,35 @@ describe('JoinPreviewScreen', () => {
 
     expect(getByTestId('join.preview.error')).toBeTruthy();
     expect(getByText('Could not load invite')).toBeTruthy();
+    expect(getByText('Check your connection and try again.')).toBeTruthy();
     expect(queryByText('Unknown invite code')).toBeNull();
 
     await user.press(getByTestId('join.preview.retry'));
 
     expect(mockQueryResult.refetch).toHaveBeenCalledWith();
+  });
+
+  it('explains an update instead of blaming the connection or invite code', async () => {
+    mockRouteParams = { code: 'ABCD2345EF' };
+    mockQueryResult = {
+      error: new Error(
+        'The game is being updated. Try again in a few minutes.',
+      ),
+      isError: true,
+      isPending: false,
+      refetch: jest.fn(),
+    };
+
+    const { getByTestId, getByText, queryByText } = await render(
+      <JoinPreviewScreen />,
+    );
+
+    expect(
+      getByText('The game is being updated. Try again in a few minutes.'),
+    ).toBeTruthy();
+    expect(getByTestId('join.preview.retry')).toBeTruthy();
+    expect(queryByText('Check your connection and try again.')).toBeNull();
+    expect(queryByText('Unknown invite code')).toBeNull();
   });
 
   it('joins as a registered user and navigates to the game route', async () => {

@@ -1,6 +1,7 @@
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
 import fastifyWebsocket from '@fastify/websocket';
+import { GAME_API_PATH } from '@sequence/game-logic';
 import {
   fastifyTRPCPlugin,
   type FastifyTRPCPluginOptions,
@@ -18,6 +19,7 @@ import { setTimerHook } from './game/move-engine.ts';
 import { PresenceTracker, setPresenceHook } from './game/presence.ts';
 import { startSweepInterval } from './game/sweep.ts';
 import { TimerService } from './game/TimerService.ts';
+import { RETIRED_API_PATH, retiredRouter } from './retired-api.ts';
 import { rooms } from './shared/realtime/rooms.ts';
 import { clearSessionUserCache, createContextFactory } from './trpc.ts';
 import { type Auth, createAuth } from './user/auth.ts';
@@ -176,10 +178,17 @@ export async function buildServer(
   };
 
   await app.register(fastifyTRPCPlugin, {
-    prefix: '/trpc',
+    prefix: GAME_API_PATH,
     useWSS: true,
     trpcOptions,
   } satisfies FastifyTRPCPluginOptions<AppRouter>);
+
+  // Clients built for the previous board get an update notice, never a game.
+  await app.register(fastifyTRPCPlugin, {
+    prefix: RETIRED_API_PATH,
+    useWSS: true,
+    trpcOptions: { router: retiredRouter },
+  } satisfies FastifyTRPCPluginOptions<typeof retiredRouter>);
 
   // Turn timers (FR8): wire the engine's turn-start hook to the TimerService and
   // rehydrate any live deadlines from the DB so a redeploy can't strand a timed

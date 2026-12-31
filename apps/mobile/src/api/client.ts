@@ -1,4 +1,6 @@
 import type { AppRouter } from '@sequence/api';
+import { requireCurrentApi } from '@sequence/client-state';
+import { GAME_API_PATH } from '@sequence/game-logic';
 import { QueryClient } from '@tanstack/react-query';
 import {
   createTRPCClient,
@@ -46,16 +48,18 @@ export function createSequenceQueryClient() {
 
 export function createTRPCLinks(env: ApiEnv = getApiEnv()) {
   const httpLink = httpBatchLink<AppRouter>({
-    url: `${env.apiUrl}/trpc`,
+    url: `${env.apiUrl}${GAME_API_PATH}`,
     async headers({ opList }) {
       const cookie = await buildCookieHeader({
         gameId: getGameIdForCookieHeader(opList),
       });
       return cookie ? { Cookie: cookie } : {};
     },
-    fetch(url, options) {
+    async fetch(url, options) {
       const requestInit = options as RequestInit | undefined;
-      return fetch(url, { ...requestInit, credentials: 'omit' });
+      return requireCurrentApi(
+        await fetch(url, { ...requestInit, credentials: 'omit' }),
+      );
     },
   });
   const wsClient = createWSClient(createWebSocketClientOptions(env));

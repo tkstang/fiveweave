@@ -14,8 +14,8 @@ import {
 const pendingChoice: PendingChoiceView = {
   seat: 0,
   placed: '1AC' as Position,
-  cells: ['1AC', '1KC', '1QC', '1JC', '1TC', '19C'] as Position[],
-  additionalRuns: [['2AC', '2KC', '2QC', '2JC', '2TC', '29C'] as Position[]],
+  cells: ['1AC', '18H', '12S', '19H', '13S', '1TH'] as Position[],
+  additionalRuns: [['1AC', '17D', '24S', '2TH', '2QS', '25H'] as Position[]],
 };
 
 function Harness({ onConfirm }: { onConfirm: (cells: Position[]) => void }) {
@@ -48,7 +48,7 @@ describe('<SequenceChoice>', () => {
     for (const cell of pendingChoice.cells.slice(1)) {
       selected = toggleChoiceCell(selected, cell, pendingChoice);
     }
-    expect(selected).toEqual(['1AC', '1KC', '1QC', '1JC', '1TC']);
+    expect(selected).toEqual(['1AC', '18H', '12S', '19H', '13S']);
   });
 
   it('confirms exactly five selected cells for the actor', async () => {
@@ -66,7 +66,7 @@ describe('<SequenceChoice>', () => {
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /confirm/i }));
 
-    expect(onConfirm).toHaveBeenCalledWith(['1AC', '1KC', '1QC', '1JC', '1TC']);
+    expect(onConfirm).toHaveBeenCalledWith(['1AC', '18H', '12S', '19H', '13S']);
   });
 
   it('shows non-actors a waiting state without a confirm action', () => {

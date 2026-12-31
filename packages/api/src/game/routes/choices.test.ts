@@ -118,15 +118,15 @@ describeIntegration('pending choice + dead-card turn-in (integration)', () => {
   );
 
   it('a >5 run freezes the turn (PendingChoice) until chooseSequenceCells resolves', async () => {
-    // Row 8 cols 1..6 are 23H 24H 25H 26H 27H 28H. Pre-place team 1 chips on
-    // cols 2..6, give seat 0 the 3H natural card so a place at 23H makes a 6-run.
+    // Fill row 8, columns 4 through 8. The 3H at column 9 makes six.
+    // Cover the other 3H so seat 1 must exchange its dead card.
     const board: Board = new Map([
       ['13H', { chip: 2 }],
+      ['29S', { chip: 1 }],
       ['24H', { chip: 1 }],
+      ['2TS', { chip: 1 }],
       ['25H', { chip: 1 }],
-      ['26H', { chip: 1 }],
-      ['27H', { chip: 1 }],
-      ['28H', { chip: 1 }],
+      ['26C', { chip: 1 }],
     ]);
     const hand: Card[] = [
       { rank: '3', suit: 'H' },
@@ -171,13 +171,13 @@ describeIntegration('pending choice + dead-card turn-in (integration)', () => {
     expect(mid?.pendingChoice).toBeTruthy();
     const version = mid!.version;
 
-    // Resolve: choose cols 1..5 (23H..27H) — a straight 5 including the placed.
+    // Choose columns 5 through 9, including the newly placed chip.
     const resolved = await h.mutate(
       'game.chooseSequenceCells',
       {
         gameId,
         version,
-        cells: ['23H', '24H', '25H', '26H', '27H'],
+        cells: ['23H', '29S', '24H', '2TS', '25H'],
       },
       cookie,
     );
@@ -201,11 +201,11 @@ describeIntegration('pending choice + dead-card turn-in (integration)', () => {
 
   it('only the placer may resolve a pending choice', async () => {
     const board: Board = new Map([
+      ['29S', { chip: 1 }],
       ['24H', { chip: 1 }],
+      ['2TS', { chip: 1 }],
       ['25H', { chip: 1 }],
-      ['26H', { chip: 1 }],
-      ['27H', { chip: 1 }],
-      ['28H', { chip: 1 }],
+      ['26C', { chip: 1 }],
     ]);
     const state = baseState({
       board,
@@ -258,7 +258,7 @@ describeIntegration('pending choice + dead-card turn-in (integration)', () => {
       {
         gameId,
         version: mid!.version,
-        cells: ['23H', '24H', '25H', '26H', '27H'],
+        cells: ['23H', '29S', '24H', '2TS', '25H'],
       },
       joiner.cookie,
     );
@@ -273,11 +273,11 @@ describeIntegration('pending choice + dead-card turn-in (integration)', () => {
 
   it('an invalid cell set is rejected', async () => {
     const board: Board = new Map([
+      ['29S', { chip: 1 }],
       ['24H', { chip: 1 }],
+      ['2TS', { chip: 1 }],
       ['25H', { chip: 1 }],
-      ['26H', { chip: 1 }],
-      ['27H', { chip: 1 }],
-      ['28H', { chip: 1 }],
+      ['26C', { chip: 1 }],
     ]);
     const state = baseState({
       board,
@@ -305,7 +305,7 @@ describeIntegration('pending choice + dead-card turn-in (integration)', () => {
       {
         gameId,
         version: mid!.version,
-        cells: ['24H', '25H', '26H', '27H', '28H'],
+        cells: ['29S', '24H', '2TS', '25H', '26C'],
       },
       cookie,
     );

@@ -25,7 +25,7 @@ test.describe('rematch route', () => {
     const page = await context.newPage();
 
     await page.goto(`/game/${gameId}`);
-    await expect(page.getByText('Team 1 wins')).toBeVisible();
+    await expect(page.getByText('Blue wins')).toBeVisible();
     await page.getByRole('button', { name: /rematch/i }).click();
     await expect(page).toHaveURL(/\/game\/[0-9a-f-]+$/);
     await expect(page.locator('main')).toContainText('Host');

@@ -51,6 +51,7 @@ export {
   type ParsedBoardCell,
   type PositionId,
 } from './board-map.ts';
+export { GAME_API_PATH } from './api-path.ts';
 
 // Deck + RNG
 export {

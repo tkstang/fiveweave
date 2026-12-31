@@ -1,5 +1,6 @@
 'use client';
 
+import { GAME_UPDATING_MESSAGE } from '@sequence/client-state';
 import * as stylex from '@stylexjs/stylex';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useParams, useRouter } from 'next/navigation';
@@ -73,6 +74,7 @@ export default function JoinPage() {
     ...trpc.game.preview.queryOptions({ inviteCode }),
     enabled: Boolean(inviteCode),
   });
+  const gameUpdating = preview.error?.message === GAME_UPDATING_MESSAGE;
 
   const join = useMutation(
     trpc.game.join.mutationOptions({
@@ -92,9 +94,13 @@ export default function JoinPage() {
         </main>
       ) : preview.isError || !preview.data ? (
         <main {...stylex.props(styles.centered)}>
-          <h1 {...stylex.props(styles.title)}>Game not found</h1>
+          <h1 {...stylex.props(styles.title)}>
+            {gameUpdating ? 'Update in progress' : 'Game not found'}
+          </h1>
           <p {...stylex.props(styles.body)}>
-            This invite link is invalid or the game has expired.
+            {gameUpdating
+              ? GAME_UPDATING_MESSAGE
+              : 'This invite link is invalid or the game has expired.'}
           </p>
         </main>
       ) : (
