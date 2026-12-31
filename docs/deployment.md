@@ -58,20 +58,30 @@ Relevant files:
 
 - `packages/api/Dockerfile` pins Node 26.15.0 and installs pnpm 10.34.10 with
   npm because Node 26 does not bundle Corepack.
-- `railway.json`
-- `packages/api/drizzle`
+- `packages/api/drizzle` holds the database migrations.
 
-Railway config-as-code uses:
+Railway stores the production settings on the service. Leave the Config File
+path empty. When restoring the service, set the Dockerfile path explicitly
+and check the deployment details to confirm Railway used it.
 
-- Dockerfile builder
-- predeploy migration command:
-  `pnpm --filter @sequence/api exec drizzle-kit migrate`
-- start command: `pnpm --filter @sequence/api start`
-- health check path: `/health`
+- Dockerfile path: `packages/api/Dockerfile` from the repository root
+- Pre-deploy command: `pnpm --filter @sequence/api exec drizzle-kit migrate`
+- Start command: `pnpm --filter @sequence/api start`
+- Health check: `/health` with a 120-second timeout
+- Restart on failure with up to 10 retries. Keep sleep disabled and run one
+  replica in the region above.
 
-The production API service is connected to the GitHub repository. Commits
-pushed to `main` deploy the API when the committed files match the
-`railway.json` watch patterns.
+Set these watch patterns on the service so pushes to `main` deploy the API
+only when a matching path changes:
+
+```text
+packages/api/**
+packages/game-logic/**
+package.json
+pnpm-lock.yaml
+pnpm-workspace.yaml
+tsconfig.base.json
+```
 
 Required Railway environment variables:
 
