@@ -100,6 +100,9 @@ describe('GameBoard', () => {
     expect(getByTestId('board.cell.1TH.symbols')).toHaveStyle({
       transform: [{ rotate: '-90deg' }],
     });
+    expect(getByTestId('board.cell.1AC.lock')).toHaveStyle({
+      transform: [{ rotate: '-90deg' }],
+    });
     // Sideways cells put the rank and suit on one line.
     expect(getByTestId('board.cell.1TH.symbols')).toHaveTextContent(
       '10♥\uFE0E',

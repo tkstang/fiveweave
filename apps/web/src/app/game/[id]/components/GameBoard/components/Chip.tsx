@@ -11,7 +11,6 @@ const styles = stylex.create({
     // Size by width so the chip stays round on a portrait cell.
     insetInlineStart: '50%',
     insetBlockStart: '50%',
-    transform: 'translate(-50%, -50%)',
     width: '84%',
   },
   // Clear of the small rank and suit that stay visible in the large view.
@@ -26,8 +25,8 @@ export interface ChipProps {
   team: Team;
   locked?: boolean;
   winning?: boolean;
-  /** Sit lower in the cell so the rank and suit above stay readable. */
-  belowIndex?: boolean;
+  /** Large view only. Keep the five upright below the card index. */
+  faceRotation?: number;
 }
 
 export function Chip({
@@ -35,16 +34,19 @@ export function Chip({
   team,
   locked = false,
   winning = false,
-  belowIndex = false,
+  faceRotation,
 }: ChipProps) {
   const label = `Team ${team} chip${locked ? ' locked' : ''}`;
   return (
     <span
       {...stylex.props(
         styles.onBoard,
-        belowIndex && styles.belowIndex,
+        faceRotation !== undefined && styles.belowIndex,
         winning && styles.winning,
       )}
+      style={{
+        transform: `translate(-50%, -50%) rotate(${-(faceRotation ?? 0)}deg)`,
+      }}
     >
       <TeamChip
         id={descriptionId}

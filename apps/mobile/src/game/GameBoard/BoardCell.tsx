@@ -144,6 +144,8 @@ function BoardCellImpl({
             styles.chip,
             {
               left: (cellWidth - 2 - chipSize) / 2,
+              // Keep the pressed five upright with the large rank and suit.
+              transform: [{ rotate: `${-faceRotation}deg` }],
               // Sit below the small rank and suit in the large view.
               top: (cellHeight - 2) * (face ? 0.62 : 0.5) - chipSize / 2,
             },

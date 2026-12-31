@@ -67,9 +67,9 @@ with gold actions.
   felt panels.
 - **`slate` and `slateSoft`** are the header and game-panel greens. The names
   predate this palette.
-- **Game panels** such as the lobby and results use `teamBlue`, `teamGreen` and
-  `teamRed` for team markers, `accent` with `accentText` for actions, and
-  `danger` with `dangerText` for errors.
+- **Game panels** use `teamBlue`, `teamGreen` and `teamRed` for team bands
+  and badges, `accent` with `accentText` for actions, and `danger` with
+  `dangerText` for errors.
 - **Board tokens** (`boardFelt`, `boardPaper`, `boardInk`, `boardRed` and
   `boardGold`) are the same in both themes, because the cards stay light.
 - **`CardFan`** is decorative and hidden from assistive technology. Never use it
@@ -90,7 +90,10 @@ felt.
   Blue has six wide bars, green has four pairs and red has eight narrow bars.
   A gold ring inside the rim marks a completed line. Use `TeamChip` beside the
   board so the player indicators match the pieces. Board controls announce the
-  team and lock state for occupied spaces.
+  team and lock state for occupied spaces. The five turns with full cards
+  and stays upright with large ranks. The six original 360 × 360 transparent
+  PNGs are the source artwork. Replace each color and its `-locked` version
+  together, preserving the filenames and alignment.
 - **The board stays readable while a card is selected.** Full cards that cannot be
   played fade slightly. Chips and large ranks do not fade.
 - **A turn never resizes the board.** Player cards, the guidance line and the

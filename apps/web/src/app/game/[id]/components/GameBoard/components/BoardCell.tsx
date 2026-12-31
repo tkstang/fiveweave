@@ -267,7 +267,7 @@ export function BoardCell({
           team={chip}
           locked={lockedBy !== undefined}
           winning={winning}
-          belowIndex={Boolean(face)}
+          faceRotation={face ? faceRotation : undefined}
         />
       ) : null}
     </button>
