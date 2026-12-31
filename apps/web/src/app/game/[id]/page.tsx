@@ -260,26 +260,6 @@ function turnAnnouncement(state: GameViewState): string {
   return `${player?.name ?? `Seat ${state.currentSeat + 1}`}'s turn`;
 }
 
-function connectionLossMessage(state: GameViewState): string | null {
-  if (state.local || state.status !== 'frozen') return null;
-  // `connected` is only as fresh as the last snapshot, so prefer the seat named
-  // by a live disconnect.
-  const seat = state.recentEvents
-    .filter((event) => event.type === 'PlayerDisconnected')
-    .at(-1)?.payload.seat;
-  const names = state.players
-    .filter((player) =>
-      seat === undefined ? !player.connected : player.seat === seat,
-    )
-    .map((player) => player.name);
-  if (names.length === 0) return null;
-  const who =
-    names.length === 1
-      ? names[0]
-      : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
-  return `${who} lost the connection. The game continues when everyone is back.`;
-}
-
 function GameLoadError({
   gameId,
   errorCode,
@@ -514,7 +494,6 @@ function GameRoutePlaceholder({
   const statusLabel =
     STATUS_LABELS[saveAndExit.isSuccess ? 'saved' : state.status] ??
     (handoffVisible ? 'Pass device' : null);
-  const connectionLoss = connectionLossMessage(state);
   const canMakeBoardMove =
     pendingChoice === undefined && !handoffVisible && !gameFinished;
   const tapSelection =
@@ -610,7 +589,9 @@ function GameRoutePlaceholder({
           ) : (
             turnAnnouncement(state)
           )}
-          {connectionLoss ? <span>{connectionLoss}</span> : null}
+          {!state.local && state.status === 'frozen' ? (
+            <span>Play resumes when everyone reconnects.</span>
+          ) : null}
         </output>
       </div>
 

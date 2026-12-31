@@ -156,12 +156,12 @@ describe('<GamePage>', () => {
     });
     expect(screen.getByRole('status')).toHaveTextContent('Game paused');
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Marcus and Lena lost the connection.',
+      'Play resumes when everyone reconnects.',
     );
     expect(screen.queryByText('turn')).toBeNull();
   });
 
-  it('names the player who just dropped, not seats with stale presence', () => {
+  it('does not identify missing players from stale presence or disconnect events', () => {
     const snapshot = fixture('active-not-your-turn');
     openGame({
       ...snapshot,
@@ -177,9 +177,9 @@ describe('<GamePage>', () => {
       }),
     );
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Marcus lost the connection.',
+      'Play resumes when everyone reconnects.',
     );
-    expect(screen.getByRole('status')).not.toHaveTextContent('Lena');
+    expect(screen.getByRole('status')).not.toHaveTextContent(/Marcus|Lena/);
   });
 
   it('names the turn on a shared device and keeps the next hand hidden until revealed', () => {

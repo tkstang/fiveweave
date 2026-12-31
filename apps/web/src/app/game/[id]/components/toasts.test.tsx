@@ -105,11 +105,10 @@ describe('game toasts', () => {
     expect(live).not.toHaveTextContent('Move played');
   });
 
-  it('expires repeated confirmations and their announcements without clearing a pending error', () => {
+  it('keeps the latest confirmation on its own timer when an error arrives', () => {
     vi.useFakeTimers();
     try {
       const { container } = render(<Notifications />);
-      fireEvent.click(screen.getByText('Fail'));
       fireEvent.click(screen.getByText('Play'));
       act(() => {
         vi.advanceTimersByTime(3000);
@@ -119,7 +118,9 @@ describe('game toasts', () => {
       act(() => {
         vi.advanceTimersByTime(2000);
       });
+      fireEvent.click(screen.getByText('Fail'));
       expect(live).toHaveTextContent('Move played');
+      expect(live).toHaveTextContent('Save failed');
       act(() => {
         vi.advanceTimersByTime(3000);
       });

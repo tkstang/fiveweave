@@ -46,7 +46,7 @@ export function useToastQueue() {
     setToasts((current) => [
       ...current.filter(
         (item) =>
-          item.tone !== 'success' &&
+          !(item.tone === 'success' && toast.tone === 'success') &&
           !(
             item.tone === 'error' &&
             toast.tone === 'error' &&
