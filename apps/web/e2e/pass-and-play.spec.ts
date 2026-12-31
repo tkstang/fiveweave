@@ -68,11 +68,17 @@ test.describe('pass-and-play and hard mode', () => {
     await page.goto(`/game/${gameId}`);
     const board = page.getByRole('grid', { name: /fiveweave board/i });
     await expect(page.getByLabel('Your hand')).toBeVisible();
-    const before = await board.boundingBox();
+    // Clicking a card can scroll the viewport. Measure the board on the page.
+    const boardPosition = () =>
+      board.evaluate((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return { x: x + window.scrollX, y: y + window.scrollY, width, height };
+      });
+    const before = await boardPosition();
     try {
       await playFirstHighlightedMove(page);
       await expect(page.getByText('Playing…')).toBeVisible();
-      expect(await board.boundingBox()).toEqual(before);
+      expect(await boardPosition()).toEqual(before);
     } finally {
       answer();
     }
