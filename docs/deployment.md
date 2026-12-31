@@ -34,6 +34,11 @@ lobbies, rematches and finished games. This also resets game-derived records.
    paths below. If the rollout fails, keep play stopped until the API and stored
    games use the same layout. Never restore old games over new play.
 
+Older invite screens hide the 412 update notice. The web page may show
+“Game not found” and the iPhone app may report a connection error. Ask players
+to reload the website or update the app, then use a new invite. Invites from
+the previous board no longer work.
+
 ## Railway API
 
 Railway project/service:
