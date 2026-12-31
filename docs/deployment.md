@@ -16,6 +16,24 @@ shape.
 - API origin: `https://sequence-api-production-8687.up.railway.app`
 - API WebSocket origin: `wss://sequence-api-production-8687.up.railway.app`
 
+## Switching to the Fiveweave board
+
+The [versioned API path](api-reference.md#api-path-and-board-version) keeps
+clients on the wrong board from playing. It does not convert saved positions.
+The new API must start with no games from the previous layout, including
+lobbies, rematches and finished games. This also resets game-derived records.
+
+1. Before merging, confirm the production service, database branch and recovery
+   window. Stop every old API instance so moves, timers and new games cannot
+   race the switch. Verify the counts of games and accounts.
+2. Retire only the verified old games in a single transaction. Check the
+   dependent seats and events and confirm the account counts are unchanged.
+   Roll back if the scope is uncertain. This is a one-time operator action.
+   Never add it to startup or a recurring migration.
+3. Deploy the matching server and web client. Check the current and retired
+   paths below. If the rollout fails, keep play stopped until the API and stored
+   games use the same layout. Never restore old games over new play.
+
 ## Railway API
 
 Railway project/service:
