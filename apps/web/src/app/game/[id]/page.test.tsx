@@ -206,7 +206,17 @@ describe('<GamePage>', () => {
   });
 
   it('covers a shared rematch when the other player goes first', () => {
-    openGame(sharedGame({ mySeat: 1 }));
+    const game = sharedGame();
+    // Local snapshots report the active seat as mySeat, even for a guest.
+    openGame({
+      ...game,
+      mySeat: 0,
+      players: [
+        { ...game.players[0]!, name: 'Riya', isCreator: false, isGuest: true },
+        { ...game.players[1]!, name: 'You', isCreator: true, isGuest: false },
+      ],
+    });
+    expect(screen.getByText('Pass to Riya')).toBeVisible();
     expect(screen.queryByLabelText('Your hand')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Show hand' }));
     expect(screen.getByLabelText('5C')).toBeVisible();
@@ -238,8 +248,10 @@ describe('<GamePage>', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Pass device');
     expect(screen.getByText('Pass to Riya')).toBeVisible();
 
-    // The timer can end that turn too before anyone takes the device.
+    // A press started on the previous turn must not reveal the next hand.
+    const firstReveal = screen.getByRole('button', { name: 'Show hand' });
     receive(sharedGame({ round: 2 }));
+    expect(firstReveal).not.toBeInTheDocument();
     expect(screen.getByText('Pass to You')).toBeVisible();
     expect(screen.queryByLabelText('Your hand')).toBeNull();
     receive(sharedGame({ round: 2, currentSeat: 1 }));

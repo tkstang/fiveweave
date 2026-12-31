@@ -546,8 +546,10 @@ function GameStateView({
   // Round and seat name each turn. On a shared device only the creator's opening
   // turn starts uncovered. Returning to a game cannot tell who holds the device.
   const turn = `${view.round}:${view.currentSeat}`;
-  const [revealedTurn, setRevealedTurn] = useState(
-    view.mySeat === 0 ? OPENING_TURN : null,
+  const [revealedTurn, setRevealedTurn] = useState(() =>
+    view.players.some((player) => player.seat === 0 && player.isCreator)
+      ? OPENING_TURN
+      : null,
   );
   const rematch = useMutation(trpc.game.rematch.mutationOptions());
   const localWithHands = view.local && view.localHands !== undefined;

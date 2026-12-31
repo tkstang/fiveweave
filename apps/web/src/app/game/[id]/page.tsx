@@ -457,8 +457,10 @@ function GameRoutePlaceholder({
   // Only the creator’s opening hand starts visible. A rematch can put the
   // other player in seat zero, so check who starts before revealing it.
   const turn = `${state.round}:${state.currentSeat}`;
-  const [revealedTurn, setRevealedTurn] = useState(
-    state.mySeat === 0 ? OPENING_TURN : null,
+  const [revealedTurn, setRevealedTurn] = useState(() =>
+    state.players.some((player) => player.seat === 0 && player.isCreator)
+      ? OPENING_TURN
+      : null,
   );
   const handoffVisible =
     state.local && state.status !== 'finished' && turn !== revealedTurn;
@@ -788,6 +790,7 @@ function GameRoutePlaceholder({
       <div {...stylex.props(styles.handArea)}>
         {!gameFinished && handoffVisible ? (
           <HandoffScreen
+            key={turn}
             playerName={activePlayerName}
             lastMoveLabel={state.lastMove?.label}
             onReveal={revealHandoff}

@@ -653,6 +653,25 @@ describe('GameRouteScreen active turn flow', () => {
     expect(queryByTestId('hand.card.AH')).toBeNull();
   });
 
+  it('covers a shared rematch when the guest starts in seat zero', async () => {
+    const game = localTurnView(0);
+    mockStreamView = {
+      ...game,
+      mySeat: 0,
+      players: [
+        { ...game.players[0]!, name: 'Riya', isCreator: false, isGuest: true },
+        { ...game.players[1]!, name: 'You', isCreator: true, isGuest: false },
+      ],
+    };
+    const { getByTestId, getByText, queryByTestId } = await render(
+      <GameRouteScreen />,
+    );
+    expect(getByText('Pass to Riya')).toBeTruthy();
+    expect(queryByTestId('hand.dock')).toBeNull();
+    await userEvent.setup().press(getByTestId('handoff.confirm'));
+    expect(getByTestId('hand.card.5C')).toBeTruthy();
+  });
+
   it('resumes a local game behind the handoff veil when another seat is active', async () => {
     const user = userEvent.setup();
     mockStreamView = localTurnView(1);
