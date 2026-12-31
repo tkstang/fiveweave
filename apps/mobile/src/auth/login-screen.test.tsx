@@ -1,5 +1,6 @@
 import {
   cleanup,
+  fireEvent,
   render,
   userEvent,
   waitFor,
@@ -17,6 +18,7 @@ var mockGuestGames: {
 }[] = [];
 
 jest.mock('expo-router', () => ({
+  useFocusEffect: jest.fn(),
   router: {
     push: (...args: unknown[]) => mockRouterPush(...args),
     replace: (...args: unknown[]) => mockRouterReplace(...args),
@@ -76,6 +78,24 @@ describe('LoginScreen', () => {
       });
     });
     expect(mockRouterReplace).toHaveBeenCalledWith('/');
+  });
+
+  it('keeps field labels while typing and submits only from the password keyboard', async () => {
+    const { getByLabelText, getByText } = await render(<LoginScreen />);
+    mockSignInEmail.mockResolvedValue({ error: null });
+    const email = getByLabelText('Email');
+    const password = getByLabelText('Password');
+    await fireEvent.changeText(email, 'ada@example.test');
+    await fireEvent.changeText(password, 'secret');
+    expect(getByText('Email')).toBeTruthy();
+    expect(getByText('Password')).toBeTruthy();
+    await fireEvent(email, 'submitEditing');
+    expect(mockSignInEmail).not.toHaveBeenCalled();
+    await fireEvent(password, 'submitEditing');
+    expect(mockSignInEmail).toHaveBeenCalledWith({
+      email: 'ada@example.test',
+      password: 'secret',
+    });
   });
 
   it('renders bad-credentials errors from the auth client', async () => {

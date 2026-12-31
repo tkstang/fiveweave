@@ -1,15 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
 
+import { AccountForm } from '../../auth/AccountForm.tsx';
 import { signUp } from '../../auth/client.ts';
-import { Button } from '../../components/Button.tsx';
-import { Card } from '../../components/Card.tsx';
-import { CardFan } from '../../components/CardFan.tsx';
-import { Screen } from '../../components/Screen.tsx';
-import { TextField } from '../../components/TextField.tsx';
-import { testId } from '../../test/test-ids.ts';
-import { useTheme } from '../../theme/use-theme.ts';
 
 function isValidEmail(value: string): boolean {
   return /\S+@\S+\.\S+/.test(value);
@@ -29,7 +22,6 @@ function getAuthErrorMessage(error: unknown): string {
 }
 
 export default function SignupScreen() {
-  const { colors } = useTheme();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -73,100 +65,17 @@ export default function SignupScreen() {
   }
 
   return (
-    <Screen
-      header={
-        <Screen.Header
-          actions={<CardFan variant="pair" />}
-          eyebrow="Account"
-          title="Create account"
-          testID="auth.signup.header"
-        />
-      }
-      scroll
-      testID={testId('auth', 'signup')}
-    >
-      <Card elevation="raised" testID={testId('auth', 'signup', 'card')}>
-        <View style={styles.form}>
-          <Text style={[styles.copy, { color: colors.textMuted }]}>
-            Create your Fiveweave account.
-          </Text>
-          <TextField
-            accessibilityLabel="Name"
-            onChangeText={setName}
-            placeholder="Name"
-            testID={testId('auth', 'signup', 'name')}
-            value={name}
-          />
-          <TextField
-            accessibilityLabel="Email"
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="email-address"
-            onChangeText={setEmail}
-            placeholder="Email"
-            testID={testId('auth', 'signup', 'email')}
-            textContentType="emailAddress"
-            value={email}
-          />
-          <TextField
-            accessibilityLabel="Password"
-            onChangeText={setPassword}
-            placeholder="Password"
-            secureTextEntry
-            testID={testId('auth', 'signup', 'password')}
-            value={password}
-          />
-          {error === null ? null : (
-            <Text
-              accessibilityRole="alert"
-              style={[styles.error, { color: colors.danger }]}
-              testID={testId('auth', 'signup', 'error')}
-            >
-              {error}
-            </Text>
-          )}
-          <View style={styles.actions}>
-            <Button
-              disabled={isSubmitting}
-              onPress={submit}
-              testID={testId('auth', 'signup', 'submit')}
-            >
-              Create account
-            </Button>
-            <Button
-              disabled={isSubmitting}
-              onPress={() => router.push('./login')}
-              testID={testId('auth', 'signup', 'login')}
-              variant="secondary"
-            >
-              Log in
-            </Button>
-          </View>
-        </View>
-      </Card>
-    </Screen>
+    <AccountForm
+      screen="signup"
+      email={email}
+      onEmailChange={setEmail}
+      password={password}
+      onPasswordChange={setPassword}
+      error={error}
+      isSubmitting={isSubmitting}
+      onSubmit={submit}
+      name={name}
+      onNameChange={setName}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  actions: {
-    display: 'flex',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-  },
-  copy: {
-    fontSize: 16,
-    lineHeight: 22,
-  },
-  error: {
-    fontSize: 14,
-    fontWeight: '700',
-    lineHeight: 20,
-  },
-  form: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 12,
-  },
-});

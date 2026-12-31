@@ -12,7 +12,10 @@ export function InfoLinks({ screen }: { screen: 'auth' | 'settings' }) {
       <Text
         accessibilityRole="link"
         onPress={() => router.push('/credits')}
-        style={[styles.link, { color: colors.accent }]}
+        style={[
+          styles.link,
+          { color: screen === 'auth' ? colors.feltMuted : colors.accent },
+        ]}
         testID={testId(screen, 'credits')}
       >
         Credits
@@ -29,8 +32,8 @@ const styles = StyleSheet.create({
     columnGap: 24,
   },
   link: {
-    ...nativeTypography.buttonLabel,
+    ...nativeTypography.badgeLarge,
     paddingVertical: 12,
-    textDecorationLine: 'underline',
+    paddingHorizontal: 12,
   },
 });

@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useTRPC } from '../../api/client.ts';
 import { Card } from '../../components/Card.tsx';
+import { PageHeader } from '../../components/PageHeader.tsx';
 import { Screen } from '../../components/Screen.tsx';
 import { testId } from '../../test/test-ids.ts';
 import { useTheme } from '../../theme/use-theme.ts';
@@ -37,11 +38,7 @@ export function HistoryScreen() {
   return (
     <Screen
       header={
-        <Screen.Header
-          eyebrow="History"
-          title="Your results"
-          testID={testId('history', 'header')}
-        />
+        <PageHeader title="Your results" testID={testId('history', 'header')} />
       }
       scroll
       testID={testId('history', 'screen')}

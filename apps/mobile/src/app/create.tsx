@@ -4,6 +4,7 @@ import type { Href } from 'expo-router';
 import { useState } from 'react';
 
 import { useTRPC } from '../api/client.ts';
+import { PageHeader } from '../components/PageHeader.tsx';
 import { Screen } from '../components/Screen.tsx';
 import {
   CreateForm,
@@ -40,11 +41,7 @@ export default function CreateScreen() {
   return (
     <Screen
       header={
-        <Screen.Header
-          eyebrow="New game"
-          title="Create game"
-          testID={testId('create', 'header')}
-        />
+        <PageHeader title="Create game" testID={testId('create', 'header')} />
       }
       testID={testId('create', 'screen')}
     >

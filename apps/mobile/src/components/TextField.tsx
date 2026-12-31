@@ -1,4 +1,5 @@
-import { StyleSheet, TextInput } from 'react-native';
+import type { Ref } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import type { KeyboardTypeOptions, TextInputProps } from 'react-native';
 
 import {
@@ -12,6 +13,11 @@ import { useTheme } from '../theme/use-theme.ts';
 export type TextFieldSize = 'sm' | 'md' | 'lg';
 
 export interface TextFieldProps {
+  ref?: Ref<TextInput>;
+  label?: string;
+  returnKeyType?: TextInputProps['returnKeyType'];
+  submitBehavior?: TextInputProps['submitBehavior'];
+  onSubmitEditing?: TextInputProps['onSubmitEditing'];
   value?: string;
   defaultValue?: string;
   placeholder?: string;
@@ -34,6 +40,11 @@ export function TextField({
   defaultValue,
   disabled = false,
   keyboardType,
+  label,
+  onSubmitEditing,
+  ref,
+  returnKeyType,
+  submitBehavior,
   onChangeText,
   placeholder,
   secureTextEntry = false,
@@ -44,9 +55,13 @@ export function TextField({
 }: TextFieldProps) {
   const { colors } = useTheme();
 
-  return (
+  const input = (
     <TextInput
-      accessibilityLabel={accessibilityLabel}
+      ref={ref}
+      accessibilityLabel={accessibilityLabel ?? label}
+      onSubmitEditing={disabled ? undefined : onSubmitEditing}
+      returnKeyType={returnKeyType}
+      submitBehavior={submitBehavior}
       accessibilityState={{ disabled }}
       autoCapitalize={autoCapitalize}
       autoCorrect={autoCorrect}
@@ -74,9 +89,23 @@ export function TextField({
       value={value}
     />
   );
+
+  if (!label) return input;
+  return (
+    <View style={styles.field}>
+      <Text
+        accessible={false}
+        style={[nativeTypography.badgeLarge, { color: colors.text }]}
+      >
+        {label}
+      </Text>
+      {input}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
+  field: { gap: nativeSpace.xs },
   root: {
     borderRadius: nativeRadius.md,
     borderStyle: 'solid',

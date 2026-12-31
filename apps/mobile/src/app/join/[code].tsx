@@ -3,7 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { Href } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useTRPC } from '../../api/client.ts';
 import { mapTRPCErrorToPolicy } from '../../api/error-policy.ts';
@@ -11,6 +11,7 @@ import { useSession } from '../../auth/client.ts';
 import { saveGuestGame, saveGuestToken } from '../../auth/guest-store.ts';
 import { Button } from '../../components/Button.tsx';
 import { Card } from '../../components/Card.tsx';
+import { PageHeader } from '../../components/PageHeader.tsx';
 import { Screen } from '../../components/Screen.tsx';
 import { TextField } from '../../components/TextField.tsx';
 import {
@@ -20,6 +21,7 @@ import {
   type JoinPreview,
 } from '../../features/join/PreviewCard.tsx';
 import { testId } from '../../test/test-ids.ts';
+import { nativeTypography } from '../../theme/native-tokens.ts';
 import { useTheme } from '../../theme/use-theme.ts';
 
 function firstParam(value: string | string[] | undefined): string {
@@ -131,120 +133,130 @@ export default function JoinPreviewScreen() {
   return (
     <Screen
       header={
-        <Screen.Header
-          eyebrow="Invite"
+        <PageHeader
           title="Game preview"
           testID={testId('join', 'preview', 'header')}
         />
       }
       testID={testId('join', 'preview', 'screen')}
     >
-      {preview.isPending ? (
-        <Text
-          style={[styles.body, { color: colors.textMuted }]}
-          testID={testId('join', 'preview', 'loading')}
-        >
-          Loading game...
-        </Text>
-      ) : genericPreviewError ? (
-        <Card variant="raised" testID={testId('join', 'preview', 'error')}>
-          <View style={styles.stateCard}>
-            <Text style={[styles.stateTitle, { color: colors.text }]}>
-              {gameUpdating ? 'Update in progress' : 'Could not load invite'}
-            </Text>
-            <Text style={[styles.body, { color: colors.textMuted }]}>
-              {gameUpdating
-                ? GAME_UPDATING_MESSAGE
-                : 'Check your connection and try again.'}
-            </Text>
-            <Button
-              onPress={() => {
-                void preview.refetch();
-              }}
-              testID={testId('join', 'preview', 'retry')}
-              variant="secondary"
-            >
-              Try again
-            </Button>
-          </View>
-        </Card>
-      ) : errorCode === 'NOT_FOUND' || !data ? (
-        <Card variant="raised" testID={testId('join', 'preview', 'notFound')}>
-          <View style={styles.stateCard}>
-            <Text style={[styles.stateTitle, { color: colors.text }]}>
-              Unknown invite code
-            </Text>
-            <Text style={[styles.body, { color: colors.textMuted }]}>
-              Check the code and try again, or ask the host for a new one.
-            </Text>
-          </View>
-        </Card>
-      ) : (
-        <View style={styles.stack}>
-          <PreviewCard preview={data} />
-          {unavailableMessage ? (
-            <Card variant="sunken" testID={testId('join', 'preview', 'closed')}>
-              <Text style={[styles.body, { color: colors.textMuted }]}>
-                {unavailableMessage}
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="interactive"
+        keyboardShouldPersistTaps="handled"
+      >
+        {preview.isPending ? (
+          <Text
+            style={[styles.body, { color: colors.textMuted }]}
+            testID={testId('join', 'preview', 'loading')}
+          >
+            Loading game...
+          </Text>
+        ) : genericPreviewError ? (
+          <Card variant="raised" testID={testId('join', 'preview', 'error')}>
+            <View style={styles.stateCard}>
+              <Text style={[styles.stateTitle, { color: colors.text }]}>
+                {gameUpdating ? 'Update in progress' : 'Could not load invite'}
               </Text>
-            </Card>
-          ) : (
-            <View style={styles.stack}>
-              {isSignedIn ? (
-                <Button
-                  accessibilityLabel="Join game"
-                  disabled={join.isPending}
-                  onPress={() => {
-                    void joinAsUser(data);
-                  }}
-                  size="lg"
-                  testID={testId('join', 'preview', 'join')}
-                >
-                  {join.isPending ? 'Joining...' : 'Join game'}
-                </Button>
-              ) : (
-                <Card
-                  variant="sunken"
-                  testID={testId('join', 'preview', 'guest')}
-                >
-                  <View style={styles.guestForm}>
-                    <Text style={[styles.stateTitle, { color: colors.text }]}>
-                      Join as guest
-                    </Text>
-                    <TextField
-                      accessibilityLabel="Guest name"
-                      onChangeText={setGuestName}
-                      placeholder="Guest name"
-                      testID={testId('join', 'preview', 'guestName')}
-                      value={guestName}
-                    />
-                    <Button
-                      accessibilityLabel="Continue as guest"
-                      disabled={join.isPending}
-                      onPress={() => {
-                        void joinAsGuest(data);
-                      }}
-                      size="lg"
-                      testID={testId('join', 'preview', 'guestJoin')}
-                    >
-                      {join.isPending ? 'Joining...' : 'Continue as guest'}
-                    </Button>
-                  </View>
-                </Card>
-              )}
+              <Text style={[styles.body, { color: colors.textMuted }]}>
+                {gameUpdating
+                  ? GAME_UPDATING_MESSAGE
+                  : 'Check your connection and try again.'}
+              </Text>
+              <Button
+                onPress={() => {
+                  void preview.refetch();
+                }}
+                testID={testId('join', 'preview', 'retry')}
+                variant="secondary"
+              >
+                Try again
+              </Button>
             </View>
-          )}
-          {joinError ? (
-            <Text
-              accessibilityRole="alert"
-              style={[styles.error, { color: colors.danger }]}
-              testID={testId('join', 'preview', 'joinError')}
-            >
-              {joinError}
-            </Text>
-          ) : null}
-        </View>
-      )}
+          </Card>
+        ) : errorCode === 'NOT_FOUND' || !data ? (
+          <Card variant="raised" testID={testId('join', 'preview', 'notFound')}>
+            <View style={styles.stateCard}>
+              <Text style={[styles.stateTitle, { color: colors.text }]}>
+                Unknown invite code
+              </Text>
+              <Text style={[styles.body, { color: colors.textMuted }]}>
+                Check the code and try again, or ask the host for a new one.
+              </Text>
+            </View>
+          </Card>
+        ) : (
+          <View style={styles.stack}>
+            <PreviewCard preview={data} />
+            {unavailableMessage ? (
+              <Card
+                variant="sunken"
+                testID={testId('join', 'preview', 'closed')}
+              >
+                <Text style={[styles.body, { color: colors.textMuted }]}>
+                  {unavailableMessage}
+                </Text>
+              </Card>
+            ) : (
+              <View style={styles.stack}>
+                {isSignedIn ? (
+                  <Button
+                    accessibilityLabel="Join game"
+                    block
+                    disabled={join.isPending}
+                    onPress={() => {
+                      void joinAsUser(data);
+                    }}
+                    size="lg"
+                    testID={testId('join', 'preview', 'join')}
+                  >
+                    {join.isPending ? 'Joining...' : 'Join game'}
+                  </Button>
+                ) : (
+                  <Card
+                    variant="surface"
+                    testID={testId('join', 'preview', 'guest')}
+                  >
+                    <View style={styles.guestForm}>
+                      <Text style={[styles.stateTitle, { color: colors.text }]}>
+                        Join as guest
+                      </Text>
+                      <TextField
+                        label="Guest name"
+                        returnKeyType="done"
+                        onChangeText={setGuestName}
+                        testID={testId('join', 'preview', 'guestName')}
+                        value={guestName}
+                      />
+                      <Button
+                        accessibilityLabel="Continue as guest"
+                        block
+                        disabled={join.isPending}
+                        onPress={() => {
+                          void joinAsGuest(data);
+                        }}
+                        size="lg"
+                        testID={testId('join', 'preview', 'guestJoin')}
+                      >
+                        {join.isPending ? 'Joining...' : 'Continue as guest'}
+                      </Button>
+                    </View>
+                  </Card>
+                )}
+              </View>
+            )}
+            {joinError ? (
+              <Text
+                accessibilityRole="alert"
+                style={[styles.error, { color: colors.danger }]}
+                testID={testId('join', 'preview', 'joinError')}
+              >
+                {joinError}
+              </Text>
+            ) : null}
+          </View>
+        )}
+      </ScrollView>
     </Screen>
   );
 }
@@ -260,11 +272,7 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     gap: 8,
   },
-  stateTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    lineHeight: 26,
-  },
+  stateTitle: nativeTypography.title,
   body: {
     fontSize: 15,
     lineHeight: 21,

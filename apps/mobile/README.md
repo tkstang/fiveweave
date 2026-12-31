@@ -12,6 +12,12 @@ Use this file as the package quick reference. Repo-wide workflow details live in
 TestFlight work in
 [`../../docs/mobile-operator-runbook.md`](../../docs/mobile-operator-runbook.md).
 
+On the login and signup screens, tap **Next** to move between fields and
+**Go** on the password keyboard to submit. Saved guest games appear below
+the login form. The dashboard shows your initial beside **Settings**, where
+you can check the signed-in name and email. **Full history & head-to-head**
+appears below recent results.
+
 Credits is available from Log in and Settings. It says where the card artwork
 comes from and links to the SVG files. The cards in `src/assets/cards/` are
 generated; see [Card artwork](../../docs/styling.md#card-artwork).

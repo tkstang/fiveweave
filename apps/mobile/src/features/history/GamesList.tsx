@@ -4,6 +4,7 @@ import { Badge } from '../../components/Badge.tsx';
 import { Button } from '../../components/Button.tsx';
 import { Card } from '../../components/Card.tsx';
 import { testId } from '../../test/test-ids.ts';
+import { nativeTypography } from '../../theme/native-tokens.ts';
 import { useTheme } from '../../theme/use-theme.ts';
 import type { HistoryGameRow } from './types.ts';
 
@@ -53,7 +54,10 @@ export function GamesList({
 
   return (
     <View style={styles.section} testID={testId('history', 'games')}>
-      <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
+      <Text
+        accessibilityRole="header"
+        style={[styles.sectionTitle, { color: colors.textMuted }]}
+      >
         Completed games
       </Text>
       {isLoading ? (
@@ -111,6 +115,7 @@ export function GamesList({
       )}
       {hasMore ? (
         <Button
+          block
           disabled={isLoadingMore}
           onPress={onLoadMore}
           testID={testId('history', 'loadMore')}
@@ -154,6 +159,7 @@ const styles = StyleSheet.create({
     display: 'flex',
     flexDirection: 'row',
     gap: 10,
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
   },
   section: {
@@ -162,9 +168,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   sectionTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    lineHeight: 16,
+    ...nativeTypography.eyebrow,
+    letterSpacing: 1,
     textTransform: 'uppercase',
   },
   stack: {

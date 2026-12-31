@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Badge } from '../../components/Badge.tsx';
 import { Card } from '../../components/Card.tsx';
 import { testId } from '../../test/test-ids.ts';
+import { nativeTypography } from '../../theme/native-tokens.ts';
 import { useTheme } from '../../theme/use-theme.ts';
 
 export interface JoinPreview {
@@ -61,15 +62,17 @@ export function PreviewCard({ preview }: { preview: JoinPreview }) {
           <Text style={[styles.inviteCode, { color: colors.text }]}>
             {preview.inviteCode}
           </Text>
-          <Text style={[styles.settings, { color: colors.textMuted }]}>
-            {preview.playerCount} players
-          </Text>
-          <Text style={[styles.settings, { color: colors.textMuted }]}>
-            {preview.mode} mode
-          </Text>
-          <Text style={[styles.settings, { color: colors.textMuted }]}>
-            {formatTimer(preview.timerSeconds)}
-          </Text>
+          <View style={styles.details}>
+            <Text style={[styles.settings, { color: colors.textMuted }]}>
+              {preview.playerCount} players
+            </Text>
+            <Text style={[styles.settings, { color: colors.textMuted }]}>
+              {preview.mode} mode
+            </Text>
+            <Text style={[styles.settings, { color: colors.textMuted }]}>
+              {formatTimer(preview.timerSeconds)}
+            </Text>
+          </View>
         </View>
 
         <View style={styles.section}>
@@ -132,7 +135,10 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     gap: 4,
   },
+  details: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 4 },
   inviteCode: {
+    letterSpacing: 2,
+    fontVariant: ['tabular-nums'],
     fontSize: 24,
     fontWeight: '800',
     lineHeight: 30,
@@ -147,9 +153,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   sectionTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    lineHeight: 16,
+    ...nativeTypography.eyebrow,
+    letterSpacing: 1,
     textTransform: 'uppercase',
   },
   empty: {
@@ -169,6 +174,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   playerName: {
+    flexShrink: 1,
     fontSize: 16,
     fontWeight: '700',
     lineHeight: 22,
