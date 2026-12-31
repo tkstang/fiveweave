@@ -53,13 +53,15 @@ function BoardCellImpl({
   const cellTestId = testId('board', 'cell', position);
   const interactive = onPress !== undefined;
   const target = spotlight === 'target';
+  const cellLabel = corner ? 'wild corner' : `${position.slice(1)} board cell`;
+  const chipLabel = chip
+    ? `, team ${chip} chip${lockedBy === undefined ? '' : ' locked'}`
+    : '';
   const chipSize = Math.floor(cellWidth * 0.82);
 
   return (
     <Pressable
-      accessibilityLabel={
-        corner ? 'wild corner' : `${position.slice(1)} board cell`
-      }
+      accessibilityLabel={cellLabel + chipLabel}
       accessibilityRole={interactive ? 'button' : undefined}
       accessibilityState={{ disabled: interactive ? disabled : undefined }}
       disabled={!interactive || disabled}
@@ -135,9 +137,6 @@ function BoardCellImpl({
 
       {chip ? (
         <TeamChip
-          accessibilityLabel={`team ${chip} chip${
-            lockedBy === undefined ? '' : ' locked'
-          }`}
           locked={lockedBy !== undefined}
           lockTestID={`${cellTestId}.lock`}
           size={chipSize}

@@ -1,4 +1,3 @@
-import { palette } from '@sequence/design-tokens';
 import type { Position, Team } from '@sequence/game-logic';
 import { BOARD_MAP, BOARD_SIZE } from '@sequence/game-logic';
 import {
@@ -9,6 +8,14 @@ import {
 } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import type { ViewStyle } from 'react-native';
+
+// jest-expo otherwise maps every PNG to the same asset ID.
+jest.mock('../../../../../assets/chips/blue.png', () => 11);
+jest.mock('../../../../../assets/chips/green.png', () => 12);
+jest.mock('../../../../../assets/chips/red.png', () => 13);
+jest.mock('../../../../../assets/chips/blue-locked.png', () => 21);
+jest.mock('../../../../../assets/chips/green-locked.png', () => 22);
+jest.mock('../../../../../assets/chips/red-locked.png', () => 23);
 
 jest.mock('react-native-reanimated', () => {
   const { View } = require('react-native') as typeof import('react-native');
@@ -133,34 +140,32 @@ describe('GameBoard', () => {
     }
   });
 
-  it('renders chip overlays with team colors', async () => {
+  it('matches each team to its plain and gold-ringed art and announces ownership on the cell', async () => {
     const board: BoardFixture = {
       '1AC': { chip: 1 },
       '1KC': { chip: 2 },
       '1QC': { chip: 3 },
+      '2AC': { chip: 1, lockedBy: 0 },
+      '2KC': { chip: 2, lockedBy: 1 },
+      '2QC': { chip: 3, lockedBy: 2 },
     };
-    const { getByTestId } = await render(<GameBoard board={board} />);
-
-    expect(styleFor(getByTestId('board.cell.1AC.chip')).backgroundColor).toBe(
-      palette.light.chipBlue,
-    );
-    expect(styleFor(getByTestId('board.cell.1KC.chip')).backgroundColor).toBe(
-      palette.light.chipGreen,
-    );
-    expect(styleFor(getByTestId('board.cell.1QC.chip')).backgroundColor).toBe(
-      palette.light.chipRed,
-    );
-  });
-
-  it('shows lock treatment for cells locked into a sequence', async () => {
     const { getByTestId } = await render(
-      <GameBoard board={{ '1AC': { chip: 1, lockedBy: 7 } }} />,
+      <GameBoard board={board} onCellPress={jest.fn()} />,
     );
-
-    expect(getByTestId('board.cell.1AC.lock')).toBeTruthy();
-    expect(getByTestId('board.cell.1AC.chip')).toHaveAccessibleName(
-      'team 1 chip locked',
-    );
+    for (const [card, team, play, locked] of [
+      ['AC', 1, 11, 21],
+      ['KC', 2, 12, 22],
+      ['QC', 3, 13, 23],
+    ] as const) {
+      expect(getByTestId(`board.cell.1${card}.chip`).props.source).toBe(play);
+      expect(getByTestId(`board.cell.2${card}.chip`).props.source).toBe(locked);
+      expect(getByTestId(`board.cell.1${card}`)).toHaveAccessibleName(
+        `${card} board cell, team ${team} chip`,
+      );
+      expect(getByTestId(`board.cell.2${card}`)).toHaveAccessibleName(
+        `${card} board cell, team ${team} chip locked`,
+      );
+    }
   });
 
   it('renders sequence ownership when supplied with completed sequences', async () => {
@@ -168,9 +173,7 @@ describe('GameBoard', () => {
       <GameBoard board={{}} sequences={[{ cells: ['1AC'], id: 8, team: 2 }]} />,
     );
 
-    expect(styleFor(getByTestId('board.cell.1AC.chip')).backgroundColor).toBe(
-      palette.light.chipGreen,
-    );
+    expect(getByTestId('board.cell.1AC.chip').props.source).toBe(22);
     expect(getByTestId('board.cell.1AC.lock')).toBeTruthy();
   });
 

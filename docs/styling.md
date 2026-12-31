@@ -1,6 +1,6 @@
 ---
 title: Styling (StyleX)
-description: "How the web app styles UI with StyleX: shared design tokens, light and dark themes, the build pipeline, tests, and styling conventions."
+description: 'How the web app styles UI with StyleX: shared design tokens, light and dark themes, the build pipeline, tests, and styling conventions.'
 ---
 
 # Styling (StyleX)
@@ -85,12 +85,12 @@ felt.
   playable spaces and the selected card. The guidance line and the player whose
   turn it is are gold too. The board frame, header and chip rims use thin or
   quieter gold, so they do not look like a move.
-- **Team chips** differ by color and by the mark inside them: a circle for blue,
-  a triangle for green and a diamond for red. A solid gold rim marks a chip in a
-  completed line. Use `TeamChip` wherever a team appears beside the board. Its
-  colors are the `chipBlue`, `chipGreen` and `chipRed` tokens. They are brighter
-  than `teamBlue`, `teamGreen` and `teamRed` so they stand out on felt and over a
-  card, and they are the same in both themes.
+- **Team chips** share the [same artwork](../assets/chips/) on web and iPhone
+  in both themes. The woven five and rim marks are pressed into the team color.
+  Blue has six wide bars, green has four pairs and red has eight narrow bars.
+  A gold ring inside the rim marks a completed line. Use `TeamChip` beside the
+  board so the player indicators match the pieces. Board controls announce the
+  team and lock state for occupied spaces.
 - **The board stays readable while a card is selected.** Full cards that cannot be
   played fade slightly. Chips and large ranks do not fade.
 - **A turn never resizes the board.** Player cards, the guidance line and the
