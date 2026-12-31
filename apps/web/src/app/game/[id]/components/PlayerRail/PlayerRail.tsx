@@ -133,11 +133,13 @@ const styles = stylex.create({
     flexShrink: 0,
     fontWeight: fontWeight.bold,
   },
-  lastCard: {
-    position: 'relative',
+  cardSlot: {
     height: '24px',
     width: '16px',
     flexShrink: 0,
+  },
+  lastCard: {
+    position: 'relative',
     overflow: 'hidden',
     borderRadius: '2px',
     backgroundColor: color.surface,
@@ -146,7 +148,8 @@ const styles = stylex.create({
     objectFit: 'contain',
   },
   lastCardEmpty: {
-    flexShrink: 0,
+    display: 'grid',
+    placeItems: 'center',
     whiteSpace: 'nowrap',
     fontSize: '0.62rem',
     color: 'rgba(255,255,255,0.7)',
@@ -280,7 +283,7 @@ export function PlayerRail({
                 </span>
               ) : null}
               {last ? (
-                <span {...stylex.props(styles.lastCard)}>
+                <span {...stylex.props(styles.cardSlot, styles.lastCard)}>
                   <Image
                     src={cardAssetPath(cardCode(last))}
                     alt={`${cardCode(last)} last played`}
@@ -291,7 +294,9 @@ export function PlayerRail({
                   />
                 </span>
               ) : (
-                <span {...stylex.props(styles.lastCardEmpty)}>--</span>
+                <span {...stylex.props(styles.cardSlot, styles.lastCardEmpty)}>
+                  --
+                </span>
               )}
             </div>
           );
