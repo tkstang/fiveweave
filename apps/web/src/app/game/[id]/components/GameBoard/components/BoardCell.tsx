@@ -2,6 +2,7 @@ import type { Position } from '@sequence/game-logic';
 import * as stylex from '@stylexjs/stylex';
 import Image from 'next/image';
 import type { DragEvent } from 'react';
+import { useId } from 'react';
 
 import { color, fontWeight } from '@/styles/tokens.stylex.ts';
 
@@ -156,6 +157,7 @@ export function BoardCell({
   onDragOver,
   onDrop,
 }: BoardCellProps) {
+  const chipDescriptionId = useId();
   const quarterTurn = faceRotation % 180 !== 0;
   // The small index above a chip has the opposite aspect ratio to a free cell.
   const stacked = chip ? quarterTurn : !quarterTurn;
@@ -194,6 +196,7 @@ export function BoardCell({
     <button
       type="button"
       aria-label={`${label} ${position}`}
+      aria-describedby={chip ? chipDescriptionId : undefined}
       data-position={position}
       data-highlight={highlight}
       draggable={draggable}
@@ -260,10 +263,11 @@ export function BoardCell({
       ) : null}
       {chip ? (
         <Chip
+          descriptionId={chipDescriptionId}
           team={chip}
           locked={lockedBy !== undefined}
           winning={winning}
-          belowIndex={Boolean(face)}
+          faceRotation={face ? faceRotation : undefined}
         />
       ) : null}
     </button>

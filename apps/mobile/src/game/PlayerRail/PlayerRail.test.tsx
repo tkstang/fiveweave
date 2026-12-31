@@ -4,8 +4,12 @@ import { cleanup, render } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import type { ViewStyle } from 'react-native';
 
-import { CHIP_COLOR } from '../GameBoard/TeamChip.tsx';
 import { PlayerRail } from './PlayerRail.tsx';
+
+// Give the player indicators distinct asset IDs under jest-expo.
+jest.mock('../../../../../assets/chips/blue.png', () => 11);
+jest.mock('../../../../../assets/chips/green.png', () => 12);
+jest.mock('../../../../../assets/chips/red.png', () => 13);
 
 jest.mock('../cards/CardFace.tsx', () => {
   const { Text } = require('react-native') as typeof import('react-native');
@@ -94,15 +98,13 @@ describe('PlayerRail', () => {
     expect(getByTestId('game.player.0.turn')).toHaveTextContent('Current turn');
   });
 
-  it('gives each team its own chip color', async () => {
+  it('pairs each player with the corresponding unlocked board chip', async () => {
     const { getByTestId } = await render(
       <PlayerRail currentSeat={0} players={players} status="active" />,
     );
     const chips = [0, 1, 2].map(
-      (seat) =>
-        styleFor(getByTestId(`game.player.${seat}.team`)).backgroundColor,
+      (seat) => getByTestId(`game.player.${seat}.team`).props.source,
     );
-    expect(chips).toEqual([CHIP_COLOR[1], CHIP_COLOR[2], CHIP_COLOR[3]]);
-    expect(new Set(chips).size).toBe(3);
+    expect(chips).toEqual([11, 12, 13]);
   });
 });

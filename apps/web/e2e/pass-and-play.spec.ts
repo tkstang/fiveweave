@@ -114,7 +114,9 @@ test.describe('pass-and-play and hard mode', () => {
       .dispatchEvent('dragend', { dataTransfer });
 
     await expect(
-      page.locator('[data-position="1TC"] [aria-label="Team 1 chip"]'),
+      page
+        .locator('[data-position="1TC"]')
+        .getByAltText('Team 1 chip', { exact: true }),
     ).toBeVisible();
 
     await context.close();

@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Badge } from '@/components/badge.tsx';
 import { Button } from '@/components/button.tsx';
 import { Card } from '@/components/card.tsx';
+import { TeamChip } from '@/components/team-chip.tsx';
 import {
   color,
   fontFamily,
@@ -75,16 +76,6 @@ const styles = stylex.create({
     alignItems: 'center',
     gap: space.sm,
   },
-  dot: {
-    display: 'inline-block',
-    width: '12px',
-    height: '12px',
-    flexShrink: 0,
-    borderRadius: radius.round,
-  },
-  dotColor: (c: string) => ({
-    backgroundColor: c,
-  }),
   guestTag: {
     fontSize: fontSize.xs,
     color: color.textFaint,
@@ -149,11 +140,6 @@ const styles = stylex.create({
     color: color.danger,
   },
 });
-
-const TEAM_COLORS: Record<number, string> = {
-  1: color.teamBlue,
-  2: color.teamGreen,
-};
 
 /** The public preview shape (mirrors `GamePreview` from the api). */
 export interface JoinPreview {
@@ -227,13 +213,9 @@ export function JoinView({
           <ul {...stylex.props(styles.roster)}>
             {preview.players.map((p) => (
               <li key={p.seat} {...stylex.props(styles.rosterRow)}>
-                <span
-                  {...stylex.props(
-                    styles.dot,
-                    styles.dotColor(TEAM_COLORS[p.team] ?? color.teamRed),
-                  )}
-                  aria-hidden
-                />
+                {p.team === 1 || p.team === 2 || p.team === 3 ? (
+                  <TeamChip team={p.team} alt={`Team ${p.team}`} size="16px" />
+                ) : null}
                 <span>{p.name}</span>
                 {p.isCreator ? <Badge tone="neutral">Host</Badge> : null}
                 {p.isGuest ? (

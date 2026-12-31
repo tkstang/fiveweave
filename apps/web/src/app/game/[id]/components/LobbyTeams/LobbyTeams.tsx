@@ -6,6 +6,7 @@ import { useState } from 'react';
 
 import { Badge } from '@/components/badge.tsx';
 import { Button } from '@/components/button.tsx';
+import { TeamChip } from '@/components/team-chip.tsx';
 import {
   color,
   fontSize,
@@ -50,12 +51,6 @@ const teamStyles = stylex.create({
     borderColor: color.teamRed,
     backgroundColor: `color-mix(in srgb, ${color.teamRed} 14%, ${color.surface})`,
   },
-});
-
-const teamDotStyles = stylex.create({
-  1: { backgroundColor: color.teamBlue },
-  2: { backgroundColor: color.teamGreen },
-  3: { backgroundColor: color.teamRed },
 });
 
 const styles = stylex.create({
@@ -139,11 +134,6 @@ const styles = stylex.create({
     letterSpacing: '0.05em',
     textTransform: 'uppercase',
     color: color.text,
-  },
-  dot: {
-    height: '10px',
-    width: '10px',
-    borderRadius: radius.pill,
   },
   slotRow: {
     display: 'flex',
@@ -434,10 +424,7 @@ export function LobbyTeams({
               {...stylex.props(styles.teamBand, teamStyles[team])}
             >
               <div {...stylex.props(styles.teamHeading)}>
-                <span
-                  {...stylex.props(styles.dot, teamDotStyles[team])}
-                  aria-hidden
-                />
+                <TeamChip team={team} size="16px" />
                 {meta.name}
               </div>
               <div {...stylex.props(styles.slotRow)}>

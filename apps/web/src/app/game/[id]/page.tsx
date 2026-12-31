@@ -17,6 +17,7 @@ import { useCallback, useEffect, useReducer, useState } from 'react';
 
 import { Badge } from '@/components/badge.tsx';
 import { buttonClassName } from '@/components/button.tsx';
+import { TeamChip } from '@/components/team-chip.tsx';
 import { useTRPC } from '@/lib/trpc/client.ts';
 import {
   color,
@@ -44,7 +45,6 @@ import {
   deadCardIndexes,
   type TapSelection,
 } from './components/controllers/tap-controller.ts';
-import { TeamChip } from './components/GameBoard/components/Chip.tsx';
 import {
   initialChoiceSelection,
   SequenceChoice,

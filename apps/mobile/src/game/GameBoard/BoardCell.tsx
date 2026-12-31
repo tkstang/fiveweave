@@ -53,13 +53,15 @@ function BoardCellImpl({
   const cellTestId = testId('board', 'cell', position);
   const interactive = onPress !== undefined;
   const target = spotlight === 'target';
+  const cellLabel = corner ? 'wild corner' : `${position.slice(1)} board cell`;
+  const chipLabel = chip
+    ? `, team ${chip} chip${lockedBy === undefined ? '' : ' locked'}`
+    : '';
   const chipSize = Math.floor(cellWidth * 0.82);
 
   return (
     <Pressable
-      accessibilityLabel={
-        corner ? 'wild corner' : `${position.slice(1)} board cell`
-      }
+      accessibilityLabel={cellLabel + chipLabel}
       accessibilityRole={interactive ? 'button' : undefined}
       accessibilityState={{ disabled: interactive ? disabled : undefined }}
       disabled={!interactive || disabled}
@@ -135,9 +137,6 @@ function BoardCellImpl({
 
       {chip ? (
         <TeamChip
-          accessibilityLabel={`team ${chip} chip${
-            lockedBy === undefined ? '' : ' locked'
-          }`}
           locked={lockedBy !== undefined}
           lockTestID={`${cellTestId}.lock`}
           size={chipSize}
@@ -145,6 +144,8 @@ function BoardCellImpl({
             styles.chip,
             {
               left: (cellWidth - 2 - chipSize) / 2,
+              // Keep the pressed five upright with the large rank and suit.
+              transform: [{ rotate: `${-faceRotation}deg` }],
               // Sit below the small rank and suit in the large view.
               top: (cellHeight - 2) * (face ? 0.62 : 0.5) - chipSize / 2,
             },

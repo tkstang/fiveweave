@@ -2,8 +2,6 @@ import type { Card, Position, Team } from '@sequence/game-logic';
 import { boardCellsFor } from '@sequence/game-logic';
 import { cleanup, render } from '@testing-library/react-native';
 import { createElement } from 'react';
-import { StyleSheet } from 'react-native';
-import type { ViewStyle } from 'react-native';
 
 jest.mock('react-native-reanimated', () => {
   const { View } = require('react-native') as typeof import('react-native');
@@ -25,7 +23,6 @@ import {
   isSpotlightDimmed,
   isSpotlightTarget,
 } from './spotlight.ts';
-import { CHIP_COLOR } from './TeamChip.tsx';
 
 jest.mock('../cards/CardFace.tsx', () => {
   const { Text } = require('react-native') as typeof import('react-native');
@@ -51,10 +48,6 @@ type BoardFixture = Record<Position, { chip?: Team; lockedBy?: number }>;
 
 const ACE_CLUBS: Card = { rank: 'A', suit: 'C' };
 const ONE_EYED_JACK: Card = { rank: 'J', suit: 'S' };
-
-function styleFor(testNode: { props: { style?: unknown } }): ViewStyle {
-  return StyleSheet.flatten(testNode.props.style) ?? {};
-}
 
 describe('GameBoard spotlight targeting', () => {
   it('derives selected normal-card targets from valid placements', () => {
@@ -141,8 +134,9 @@ describe('GameBoard spotlight targeting', () => {
     expect(queryByTestId('board.cell.1QC.spotlight.target')).toBeNull();
     expect(queryByTestId('board.cell.1KC.spotlight.dim')).toBeNull();
     expect(queryByTestId('board.cell.1QC.spotlight.dim')).toBeNull();
-    expect(styleFor(getByTestId('board.cell.1AC.chip')).backgroundColor).toBe(
-      CHIP_COLOR[2],
+    expect(getByTestId('board.cell.1AC')).toHaveAccessibleName(
+      'AC board cell, team 2 chip',
     );
+    expect(getByTestId('board.cell.1AC.chip')).toBeVisible();
   });
 });

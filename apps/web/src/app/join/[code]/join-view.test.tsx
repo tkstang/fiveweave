@@ -39,6 +39,7 @@ describe('<JoinView>', () => {
       />,
     );
     expect(screen.getByText('Sarah')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Team 1' })).toBeVisible();
     expect(screen.getByText('Host')).toBeInTheDocument();
     expect(screen.getByText(/4 players · tap mode/i)).toBeInTheDocument();
   });
