@@ -3,7 +3,6 @@
 import {
   applyStreamItem,
   ruleViolationMessage,
-  screenForState,
   type GameStreamItem,
   type GameViewState,
 } from '@sequence/client-state';
@@ -18,7 +17,6 @@ import { useEffect, useReducer, useState } from 'react';
 
 import { Badge } from '@/components/badge.tsx';
 import { buttonClassName } from '@/components/button.tsx';
-import { Card } from '@/components/card.tsx';
 import { useTRPC } from '@/lib/trpc/client.ts';
 import {
   color,
@@ -66,6 +64,11 @@ type ConnectionState = 'connecting' | 'live' | 'reconnecting' | 'error';
 type TrackedStreamItem = GameStreamItem | { data: GameStreamItem };
 type PlayerCount = 2 | 3 | 4 | 6;
 type RecoveryCursor = { seq: number; offset: 0 | 1 };
+
+const STATUS_LABELS: Partial<Record<GameViewState['status'], string>> = {
+  frozen: 'Game paused',
+  saved: 'Game saved',
+};
 
 const styles = stylex.create({
   centerMain: {
@@ -118,60 +121,22 @@ const styles = stylex.create({
     gap: { default: space.md, '@media (min-width: 640px)': space.lg },
     padding: { default: space.sm, '@media (min-width: 640px)': space.lg },
   },
-  statusCard: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: space.md,
-  },
   statusRow: {
+    marginBlockStart: space.sm,
     display: 'flex',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: space.sm,
-  },
-  connectedText: {
-    fontSize: fontSize.sm,
-    color: color.textMuted,
-  },
-  playerGrid: {
-    display: 'grid',
-    gap: space.sm,
-    gridTemplateColumns: {
-      default: '1fr',
-      '@media (min-width: 640px)': 'repeat(2, minmax(0, 1fr))',
-    },
-  },
-  playerCell: {
-    display: 'flex',
-    minWidth: 0,
-    alignItems: 'center',
-    gap: space.sm,
-    borderRadius: radius.md,
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: color.border,
-    backgroundColor: color.bg,
-    padding: space.sm,
+    overflowWrap: 'anywhere',
     fontSize: fontSize.sm,
     color: color.text,
   },
-  playerDot: {
-    height: '12px',
-    width: '12px',
-    flexShrink: 0,
-    borderRadius: radius.round,
-  },
-  playerName: {
-    minWidth: 0,
+  statusAnnouncement: {
+    position: 'absolute',
+    width: '1px',
+    height: '1px',
     overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-    fontWeight: fontWeight.medium,
-  },
-  turnTag: {
-    flexShrink: 0,
-    fontSize: fontSize.xs,
-    fontWeight: fontWeight.bold,
-    color: color.accent,
+    clipPath: 'inset(50%)',
   },
   boardSection: {
     display: 'flex',
@@ -247,10 +212,6 @@ const styles = stylex.create({
   },
 });
 
-const teamDotColor = stylex.create({
-  tint: (value: string) => ({ backgroundColor: value }),
-});
-
 function reducer(
   state: GameViewState | null,
   item: GameStreamItem,
@@ -291,6 +252,32 @@ function trpcErrorCode(error: unknown): string | undefined {
     return error.data.code;
   }
   return undefined;
+}
+
+function turnAnnouncement(state: GameViewState): string {
+  if (!state.local && state.currentSeat === state.mySeat) return 'Your turn';
+  const player = state.players.find((p) => p.seat === state.currentSeat);
+  return `${player?.name ?? `Seat ${state.currentSeat + 1}`}'s turn`;
+}
+
+function connectionLossMessage(state: GameViewState): string | null {
+  if (state.local || state.status !== 'frozen') return null;
+  // `connected` is only as fresh as the last snapshot, so prefer the seat named
+  // by a live disconnect.
+  const seat = state.recentEvents
+    .filter((event) => event.type === 'PlayerDisconnected')
+    .at(-1)?.payload.seat;
+  const names = state.players
+    .filter((player) =>
+      seat === undefined ? !player.connected : player.seat === seat,
+    )
+    .map((player) => player.name);
+  if (names.length === 0) return null;
+  const who =
+    names.length === 1
+      ? names[0]
+      : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+  return `${who} lost the connection. The game continues when everyone is back.`;
 }
 
 function GameLoadError({
@@ -354,7 +341,6 @@ function GameRoutePlaceholder({
   const trpc = useTRPC();
   const router = useRouter();
   const { toasts, pushToast, dismissToast } = useToastQueue();
-  const connected = state.players.filter((p) => p.connected).length;
   const [selectedCardIndex, setSelectedCardIndex] = useState<number | null>(
     null,
   );
@@ -383,7 +369,6 @@ function GameRoutePlaceholder({
     seat: activeSeat,
     veiled: handoffVisible,
   });
-  const screen = screenForState(state, handoffVisible);
 
   function revealHandoff() {
     setRevealedSeat(activeSeat);
@@ -459,7 +444,6 @@ function GameRoutePlaceholder({
   const saveAndExit = useMutation(
     trpc.game.saveAndExit.mutationOptions({
       onSuccess: () => {
-        pushToast({ tone: 'success', title: 'Game saved' });
         window.setTimeout(() => router.push('/dashboard'), 350);
       },
       onError: (error) => {
@@ -521,6 +505,15 @@ function GameRoutePlaceholder({
     1;
   const pendingChoice = state.pendingChoice;
   const gameFinished = state.status === 'finished';
+  // The stream can advance the turn before the mutation settles.
+  const movePending =
+    (makeMove.isPending && makeMove.variables.version === state.version) ||
+    (turnInDeadCard.isPending &&
+      turnInDeadCard.variables.version === state.version);
+  const statusLabel =
+    STATUS_LABELS[saveAndExit.isSuccess ? 'saved' : state.status] ??
+    (handoffVisible ? 'Pass device' : null);
+  const connectionLoss = connectionLossMessage(state);
   const canMakeBoardMove =
     pendingChoice === undefined && !handoffVisible && !gameFinished;
   const tapSelection =
@@ -581,53 +574,44 @@ function GameRoutePlaceholder({
 
   return (
     <main {...stylex.props(styles.gameMain)}>
-      <PlayerRail
-        players={state.players}
-        currentSeat={state.currentSeat}
-        round={state.round}
-        sequences={state.sequences}
-        lastPlayedCards={state.lastPlayedCards}
-        timerSeconds={state.timerSeconds}
-        turnDeadlineAt={state.turnDeadlineAt}
-        turnRemainingMs={state.turnRemainingMs}
-        status={state.status}
-      />
+      <div>
+        <PlayerRail
+          players={state.players}
+          currentSeat={state.currentSeat}
+          mySeat={state.local ? undefined : state.mySeat}
+          round={state.round}
+          sequences={state.sequences}
+          lastPlayedCards={state.lastPlayedCards}
+          timerSeconds={state.timerSeconds}
+          turnDeadlineAt={state.turnDeadlineAt}
+          turnRemainingMs={state.turnRemainingMs}
+          status={state.status}
+          movePending={movePending}
+        />
 
-      <Card {...stylex.props(styles.statusCard)}>
-        <div {...stylex.props(styles.statusRow)}>
-          <Badge tone={state.status === 'frozen' ? 'frozen' : 'neutral'}>
-            {screen}
-          </Badge>
-          <span {...stylex.props(styles.connectedText)}>
-            {connected}/{state.playerCount} connected
-          </span>
-        </div>
-        <div {...stylex.props(styles.playerGrid)}>
-          {state.players.map((player) => {
-            const dotColor =
-              player.team === 1
-                ? color.teamBlue
-                : player.team === 2
-                  ? color.teamGreen
-                  : color.teamRed;
-            return (
-              <div key={player.seat} {...stylex.props(styles.playerCell)}>
-                <span
-                  {...stylex.props(
-                    styles.playerDot,
-                    teamDotColor.tint(dotColor),
-                  )}
-                  aria-hidden
-                />
-                <span {...stylex.props(styles.playerName)}>{player.name}</span>
-                {player.seat === state.currentSeat ? (
-                  <span {...stylex.props(styles.turnTag)}>turn</span>
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
-      </Card>
+        {/* Turns and pending moves show in the bar, so they are only announced
+            here: a visible line of their own would move the board. */}
+        <output
+          aria-live="polite"
+          aria-atomic="true"
+          {...stylex.props(
+            statusLabel ? styles.statusRow : styles.statusAnnouncement,
+          )}
+        >
+          {statusLabel ? (
+            <Badge tone={state.status === 'frozen' ? 'frozen' : 'neutral'}>
+              {statusLabel}
+            </Badge>
+          ) : gameFinished ? (
+            'Game finished'
+          ) : movePending ? (
+            'Playing move…'
+          ) : (
+            turnAnnouncement(state)
+          )}
+          {connectionLoss ? <span>{connectionLoss}</span> : null}
+        </output>
+      </div>
 
       {!gameFinished && !handoffVisible ? (
         <ActiveGameControls

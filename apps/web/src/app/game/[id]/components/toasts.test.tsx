@@ -1,9 +1,51 @@
 import { ruleViolationMessage } from '@sequence/client-state';
-import { render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { ConnectionBanner, ToastViewport } from './toasts.tsx';
+import { ConnectionBanner, ToastViewport, useToastQueue } from './toasts.tsx';
+
+function Notifications() {
+  const queue = useToastQueue();
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => queue.pushToast({ tone: 'error', title: 'Save failed' })}
+      >
+        Fail
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          queue.pushToast({
+            tone: 'error',
+            title: 'Save failed',
+            detail: 'Offline',
+          })
+        }
+      >
+        Offline failure
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          queue.pushToast({ tone: 'success', title: 'Move played' })
+        }
+      >
+        Play
+      </button>
+      <ToastViewport {...queue} onDismiss={queue.dismissToast} />
+    </>
+  );
+}
 
 describe('game toasts', () => {
   it('maps typed rule violations into player-facing messages', () => {
@@ -15,6 +57,66 @@ describe('game toasts', () => {
     expect(ruleViolationMessage({ data: { code: 'CONFLICT' } })).toBe(
       'Game changed. Try again.',
     );
+  });
+
+  it('replaces repeated errors but keeps distinct errors until dismissed', async () => {
+    const user = userEvent.setup();
+    render(<Notifications />);
+    for (let i = 1; i <= 4; i++) {
+      await user.click(screen.getByText('Fail'));
+    }
+    await user.click(screen.getByText('Offline failure'));
+    await user.click(screen.getByText('Play'));
+    const dismiss = screen.getAllByRole('button', {
+      name: /dismiss notification/i,
+    });
+    await user.click(dismiss.at(-1)!);
+    await waitFor(() =>
+      expect(screen.queryByText('Move played', { selector: 'p' })).toBeNull(),
+    );
+    expect(screen.getAllByText('Save failed', { selector: 'p' })).toHaveLength(
+      2,
+    );
+    await user.click(
+      screen.getAllByRole('button', { name: /dismiss notification/i })[0]!,
+    );
+    await waitFor(() =>
+      expect(
+        screen.getAllByText('Save failed', { selector: 'p' }),
+      ).toHaveLength(1),
+    );
+    expect(screen.getByText('Offline', { selector: 'p' })).toBeVisible();
+  });
+
+  it('announces confirmations without their buttons and clears dismissed announcements', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<Notifications />);
+    const live = container.querySelector<HTMLElement>('[aria-live="polite"]')!;
+    await user.click(screen.getByText('Play'));
+    expect(live).toHaveTextContent('Move played');
+    expect(within(live).queryByRole('button')).toBeNull();
+    await user.click(
+      screen.getByRole('button', { name: /dismiss notification/i }),
+    );
+    expect(live).not.toHaveTextContent('Move played');
+  });
+
+  it('expires repeated confirmations and their announcements without clearing a pending error', () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = render(<Notifications />);
+      fireEvent.click(screen.getByText('Fail'));
+      for (let i = 0; i < 3; i++) fireEvent.click(screen.getByText('Play'));
+      const live = container.querySelector('[aria-live="polite"]')!;
+      expect(live).toHaveTextContent('Move played');
+      act(() => {
+        vi.advanceTimersByTime(6000);
+      });
+      expect(live).not.toHaveTextContent('Move played');
+      expect(live).toHaveTextContent('Save failed');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('renders dismissible toast messages', async () => {

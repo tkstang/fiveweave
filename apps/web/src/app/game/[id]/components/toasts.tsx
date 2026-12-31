@@ -2,7 +2,7 @@
 
 import * as stylex from '@stylexjs/stylex';
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import {
   color,
@@ -32,6 +32,7 @@ export type ToastInput = Omit<ToastMessage, 'id'> & { id?: string };
 
 export function useToastQueue() {
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const success = toasts.find((toast) => toast.tone === 'success');
   const dismissToast = useCallback((id: string) => {
     setToasts((current) => current.filter((toast) => toast.id !== id));
   }, []);
@@ -41,9 +42,28 @@ export function useToastQueue() {
       (typeof crypto !== 'undefined' && 'randomUUID' in crypto
         ? crypto.randomUUID()
         : `${Date.now()}-${Math.random()}`);
-    setToasts((current) => [...current.slice(-2), { ...toast, id }]);
+    const message = { ...toast, id };
+    setToasts((current) => [
+      ...current.filter(
+        (item) =>
+          item.tone !== 'success' &&
+          !(
+            item.tone === 'error' &&
+            toast.tone === 'error' &&
+            item.title === toast.title &&
+            item.detail === toast.detail
+          ),
+      ),
+      message,
+    ]);
     return id;
   }, []);
+  useEffect(() => {
+    if (!success) return;
+    const timer = window.setTimeout(() => dismissToast(success.id), 5000);
+    return () => window.clearTimeout(timer);
+  }, [success, dismissToast]);
+
   return { toasts, pushToast, dismissToast };
 }
 
@@ -53,6 +73,13 @@ export interface ToastViewportProps {
 }
 
 const styles = stylex.create({
+  announcement: {
+    position: 'absolute',
+    width: '1px',
+    height: '1px',
+    overflow: 'hidden',
+    clipPath: 'inset(50%)',
+  },
   viewport: {
     pointerEvents: 'none',
     position: 'fixed',
@@ -61,11 +88,14 @@ const styles = stylex.create({
     zIndex: zIndex.toast,
     display: 'flex',
     width: 'min(92vw, 22rem)',
+    maxHeight: `calc(100dvh - 2 * ${space.lg})`,
+    overflowY: 'auto',
     flexDirection: 'column',
     gap: space.sm,
   },
   toast: {
     pointerEvents: 'auto',
+    flexShrink: 0,
     borderRadius: radius.lg,
     borderWidth: '1px',
     borderStyle: 'solid',
@@ -149,11 +179,18 @@ const TONE_STYLE: Record<ToastTone, ReturnType<typeof stylex.props>> = {
 
 export function ToastViewport({ toasts, onDismiss }: ToastViewportProps) {
   return (
-    <div
-      aria-live="polite"
-      aria-relevant="additions text"
-      {...stylex.props(styles.viewport)}
-    >
+    <div {...stylex.props(styles.viewport)}>
+      <div
+        aria-live="polite"
+        aria-relevant="additions text"
+        {...stylex.props(styles.announcement)}
+      >
+        {toasts.map((toast) => (
+          <div key={toast.id}>
+            {toast.title} {toast.detail}
+          </div>
+        ))}
+      </div>
       <AnimatePresence initial={false}>
         {toasts.map((toast) => (
           <motion.div
@@ -166,7 +203,7 @@ export function ToastViewport({ toasts, onDismiss }: ToastViewportProps) {
             style={TONE_STYLE[toast.tone].style}
           >
             <div {...stylex.props(styles.toastRow)}>
-              <div>
+              <div aria-hidden>
                 <p {...stylex.props(styles.toastTitle)}>{toast.title}</p>
                 {toast.detail ? (
                   <p {...stylex.props(styles.toastDetail)}>{toast.detail}</p>
@@ -174,7 +211,7 @@ export function ToastViewport({ toasts, onDismiss }: ToastViewportProps) {
               </div>
               <button
                 type="button"
-                aria-label="Dismiss notification"
+                aria-label={`Dismiss notification: ${toast.title}`}
                 onClick={() => onDismiss(toast.id)}
                 {...stylex.props(styles.dismiss)}
               >

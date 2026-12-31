@@ -107,6 +107,18 @@ The game route uses `GameSnapshotView` plus streamed events from
 `components/game-state.ts`. Leaf components are prop-driven and should stay
 usable from tests or the fixture-driven playground (see above).
 
+The player bar shows each player once: team color, name, last card and turn.
+Your own turn reads **Your turn**. Another player's turn reads **turn**, and so
+does every pass-and-play turn because both players share the screen. While a
+move is on its way the bar reads **Playing…**, so the board stays in place.
+
+A status line below the bar appears only for a pause, a save or a handoff. It
+names players who lost the connection. Screen readers also hear each turn,
+moves in progress and the end of the game there.
+
+Success notices replace each other and disappear after five seconds. Errors
+stay until dismissed, and a repeated error replaces the earlier copy.
+
 Use **Board faces** beside Rotate to switch between full cards (the default)
 and large ranks and suits. This browser remembers the choice. Your hand and
 other players’ boards stay the same. Full cards use SVGs from `public/cards`

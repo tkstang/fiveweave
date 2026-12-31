@@ -32,7 +32,7 @@ test.describe('reconnect recovery', () => {
 
     await page.reload();
     await expect(board).toBeVisible();
-    await expect(page.getByText(/\d\/2 connected/)).toBeVisible();
+    await expect(page.getByLabel('Your hand')).toBeVisible();
 
     await context.close();
   });

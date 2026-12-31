@@ -16,10 +16,13 @@ import {
 } from '@/styles/tokens.stylex.ts';
 
 import { cardAssetPath } from '../GameBoard/GameBoard.utils.ts';
+import { TEAM_META } from '../LobbyTeams/LobbyTeams.tsx';
 
 export interface PlayerRailProps {
   players: readonly SnapshotPlayer[];
   currentSeat: number;
+  /** The viewer's own seat. Leave unset when players share one device. */
+  mySeat?: number;
   round: number;
   sequences: readonly SnapshotSequence[];
   lastPlayedCards?: Record<number, Card>;
@@ -27,6 +30,8 @@ export interface PlayerRailProps {
   turnDeadlineAt?: string | null;
   turnRemainingMs?: number | null;
   status: string;
+  /** The current player's move is on its way to the server. */
+  movePending?: boolean;
   nowMs?: number;
 }
 
@@ -107,11 +112,22 @@ const styles = stylex.create({
     flexShrink: 0,
     borderRadius: radius.round,
   },
+  teamName: {
+    position: 'absolute',
+    width: '1px',
+    height: '1px',
+    overflow: 'hidden',
+    clipPath: 'inset(50%)',
+  },
   name: {
     maxWidth: '5rem',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
+    fontWeight: fontWeight.bold,
+  },
+  turn: {
+    flexShrink: 0,
     fontWeight: fontWeight.bold,
   },
   lastCard: {
@@ -127,6 +143,8 @@ const styles = stylex.create({
     objectFit: 'contain',
   },
   lastCardEmpty: {
+    flexShrink: 0,
+    whiteSpace: 'nowrap',
     fontSize: '0.62rem',
     color: 'rgba(255,255,255,0.7)',
   },
@@ -213,6 +231,7 @@ function TimerDisplay({
 export function PlayerRail({
   players,
   currentSeat,
+  mySeat,
   round,
   sequences,
   lastPlayedCards = {},
@@ -220,6 +239,7 @@ export function PlayerRail({
   turnDeadlineAt,
   turnRemainingMs,
   status,
+  movePending = false,
   nowMs,
 }: PlayerRailProps) {
   const counts = useMemo(() => sequenceCounts(sequences), [sequences]);
@@ -229,10 +249,11 @@ export function PlayerRail({
       <div {...stylex.props(styles.playerGroup)}>
         {players.map((player) => {
           const last = lastPlayedCards[player.seat];
-          const active = player.seat === currentSeat;
+          const active = status === 'active' && player.seat === currentSeat;
           return (
             <div
               key={player.seat}
+              aria-current={active || undefined}
               {...stylex.props(styles.player, active && styles.playerActive)}
             >
               <span
@@ -243,6 +264,18 @@ export function PlayerRail({
                 aria-hidden
               />
               <span {...stylex.props(styles.name)}>{player.name}</span>
+              <span {...stylex.props(styles.teamName)}>
+                {TEAM_META[player.team].name} team
+              </span>
+              {active ? (
+                <span {...stylex.props(styles.turn)}>
+                  {movePending
+                    ? 'Playing…'
+                    : player.seat === mySeat
+                      ? 'Your turn'
+                      : 'turn'}
+                </span>
+              ) : null}
               {last ? (
                 <span {...stylex.props(styles.lastCard)}>
                   <Image
