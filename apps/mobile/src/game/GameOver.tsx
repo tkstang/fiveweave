@@ -89,7 +89,7 @@ export function GameOver({
     ? sequences.filter((sequence) => sequence.team === winnerTeam)
     : [];
   const title = resultTitle(winnerTeam, endReason);
-  // The account seat stays fixed when the phone changes hands.
+  // The seat from the last snapshot can differ from whoever holds the phone.
   const seatLabel = sharedDevice
     ? null
     : players.find((player) => player.seat === mySeat)?.name;

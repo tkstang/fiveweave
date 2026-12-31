@@ -46,8 +46,9 @@ The result screen uses the same symbols for the winning lines.
 
 On a shared device, only the host’s opening hand starts visible. If the other
 player starts a rematch, they tap **Show hand** first. A covered hand stays
-hidden through a pause or reload. After the game, both players see the
-winning team and player name. Only online games show a personal win or loss.
+hidden through a pause or reload. After a win, both players see the winning
+team and player name. If someone concedes, the result names the winner and
+the team that conceded. Only online games show a personal win or loss.
 VoiceOver announces the result in place of the final move notice.
 
 ## Commands
