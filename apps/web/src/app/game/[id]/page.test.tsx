@@ -218,10 +218,10 @@ describe('<GamePage>', () => {
     const game = fixture('sequence-choice');
     openGame(game);
     for (const name of [
-      /7 of spades/i,
-      /2 of hearts/i,
-      /8 of spades/i,
-      /10 of diamonds/i,
+      /7 of spades, space /i,
+      /2 of hearts, space /i,
+      /8 of spades, space /i,
+      /10 of diamonds, space /i,
     ]) {
       fireEvent.click(screen.getByRole('button', { name }));
     }
@@ -245,7 +245,7 @@ describe('<GamePage>', () => {
       }),
     );
     expect(
-      screen.getByRole('button', { name: /ace of diamonds/i }),
+      screen.getByRole('button', { name: /ace of diamonds, space /i }),
     ).toBeVisible();
     await act(async () => mocks.finishChoice());
     expect(
@@ -274,12 +274,12 @@ describe('<GamePage>', () => {
     expect(screen.getByText('Pass to Riya')).toBeVisible();
     expect(screen.queryByLabelText('Your hand')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Show hand' }));
-    expect(screen.getByLabelText('5C')).toBeVisible();
+    expect(screen.getByLabelText('5 of clubs')).toBeVisible();
   });
 
   it('names the turn on a shared device and keeps the next hand hidden until revealed', () => {
     openGame(sharedGame());
-    expect(screen.getByLabelText('5C')).toBeVisible();
+    expect(screen.getByLabelText('5 of clubs')).toBeVisible();
     expect(screen.queryByText('Your turn')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Concede' }));
     expect(
@@ -298,7 +298,7 @@ describe('<GamePage>', () => {
     observer.disconnect();
     expect(shown).not.toHaveLength(0);
     for (const node of shown) {
-      expect(node.outerHTML).not.toContain('aria-label="8H"');
+      expect(node.outerHTML).not.toContain('aria-label="8 of hearts"');
     }
     expect(screen.getByRole('status')).toHaveTextContent('Pass device');
     expect(screen.getByText('Pass to Riya')).toBeVisible();
@@ -316,7 +316,7 @@ describe('<GamePage>', () => {
     expect(screen.queryByRole('button', { name: 'Concede' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Show hand' }));
     expect(screen.getByLabelText('Your hand')).toBeVisible();
-    expect(screen.getByLabelText('8H')).toBeVisible();
+    expect(screen.getByLabelText('8 of hearts')).toBeVisible();
     expect(
       screen.queryByRole('button', { name: 'Confirm concede' }),
     ).toBeNull();
@@ -326,8 +326,8 @@ describe('<GamePage>', () => {
   });
 
   it.each([
-    { player: 'Riya', turn: { round: 1, currentSeat: 1 }, card: '8H' },
-    { player: 'You', turn: { round: 2, currentSeat: 0 }, card: '5C' },
+    { player: 'Riya', turn: { round: 1, currentSeat: 1 }, card: '8 of hearts' },
+    { player: 'You', turn: { round: 2, currentSeat: 0 }, card: '5 of clubs' },
   ])(
     'covers the hand when a shared game is reopened on the turn of $player',
     ({ player, turn, card }) => {
@@ -352,7 +352,7 @@ describe('<GamePage>', () => {
 
   it('shows a pending move in the bar and returns to the turn when it is rejected', async () => {
     openGame(fixture('active-your-turn'));
-    fireEvent.click(screen.getByLabelText('5C'));
+    fireEvent.click(screen.getByLabelText('5 of clubs'));
     expect(screen.getByText('Choose a gold space')).toBeVisible();
     fireEvent.click(screen.getByLabelText('5C 15C'));
 
@@ -367,6 +367,29 @@ describe('<GamePage>', () => {
     expect(
       screen.getByText('Move blocked', { selector: 'p' }),
     ).toBeInTheDocument();
+    expect(screen.queryByText('Choose a gold space')).toBeNull();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /Dismiss notification: Move blocked/,
+      }),
+    );
+    expect(screen.getByText('Choose a gold space')).toBeVisible();
+  });
+
+  it('keeps the turn visible and reports a lost connection in the header', () => {
+    const game = fixture('active-your-turn');
+    openGame(game);
+    mocks.subscription.status = 'error';
+    receive({ ...game, version: game.version + 1 });
+    expect(screen.getByRole('status')).toHaveTextContent('Your turn');
+    expect(
+      within(screen.getByRole('banner')).getByRole('alert'),
+    ).toHaveTextContent('Connection interrupted');
+    expect(screen.queryByText('Fiveweave')).toBeNull();
+    mocks.subscription.status = 'active';
+    receive({ ...game, version: game.version + 2 });
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByText('Fiveweave')).toBeVisible();
   });
 
   it('switches board faces and rotates the board without changing the hand', () => {
@@ -394,7 +417,9 @@ describe('<GamePage>', () => {
       expect(screen.getByRole('radio', { name: 'Full cards' })).toBeChecked();
       fireEvent.click(screen.getByRole('radio', { name: /large ranks/i }));
       expect(cell().querySelector('img')).toBeNull();
-      expect(screen.getByLabelText('5C').querySelector('img')).not.toBeNull();
+      expect(
+        screen.getByLabelText('5 of clubs').querySelector('img'),
+      ).not.toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'Rotate board' }));
       expect(within(cell()).getByText(/5♣/)).toHaveStyle({
         transform: 'rotate(-90deg)',

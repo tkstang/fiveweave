@@ -19,7 +19,7 @@ const styles = stylex.create({
     display: 'flex',
     flexDirection: 'var(--tools-direction, row)',
     width: '100%',
-    minHeight: '52px',
+    minHeight: { default: '52px', [SHORT]: '45px' },
     justifyContent: 'space-between',
     alignItems: 'stretch',
     borderBlockStartWidth: '1px',
@@ -38,7 +38,7 @@ const styles = stylex.create({
   },
   tool: {
     display: 'flex',
-    minHeight: '51px',
+    minHeight: { default: '51px', [SHORT]: '44px' },
     minWidth: '44px',
     alignItems: 'center',
     justifyContent: 'var(--tools-align, center)',

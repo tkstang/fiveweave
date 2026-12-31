@@ -47,7 +47,9 @@ test.describe('remote game critical path', () => {
     await expect(
       hostPage.locator('header [aria-current="true"]'),
     ).toContainText('Your turn');
-    await hostPage.getByRole('button', { name: /^TC$/ }).dispatchEvent('click');
+    await hostPage
+      .getByRole('button', { name: /^10 of clubs$/ })
+      .dispatchEvent('click');
     const winningCell = hostPage.locator('[data-position="1TC"]');
     await expect(winningCell).toHaveAttribute('data-highlight', 'valid-target');
     await winningCell.dispatchEvent('click');

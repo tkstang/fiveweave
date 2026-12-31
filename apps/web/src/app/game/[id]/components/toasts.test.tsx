@@ -87,7 +87,11 @@ describe('game toasts', () => {
       screen.getByRole('button', { name: 'Dismiss notification: Move played' }),
     );
     expect(screen.queryByText('Move played')).toBeNull();
-    // Replaced errors animate out independently of the header confirmation.
+    expect(
+      screen.getAllByRole('button', {
+        name: /Dismiss notification: Save failed/,
+      })[0],
+    ).toHaveAccessibleName('Dismiss notification: Save failed. Offline');
     await waitFor(() =>
       expect(
         screen.getAllByText('Save failed', { selector: 'p' }),

@@ -1,6 +1,10 @@
 'use client';
 
-import type { SnapshotPlayer, SnapshotSequence } from '@sequence/client-state';
+import {
+  describeCard,
+  type SnapshotPlayer,
+  type SnapshotSequence,
+} from '@sequence/client-state';
 import type { Card, Team } from '@sequence/game-logic';
 import * as stylex from '@stylexjs/stylex';
 import Image from 'next/image';
@@ -61,7 +65,7 @@ function sequenceCounts(sequences: readonly SnapshotSequence[]) {
 }
 
 const SHORT = '@media (orientation: landscape) and (max-height: 500px)';
-const TIGHT = '@media (orientation: landscape) and (max-height: 387px)';
+const TIGHT = '@media (orientation: landscape) and (max-height: 389px)';
 
 const styles = stylex.create({
   // The bar and the players are separate areas of the game screen's grid, so
@@ -79,6 +83,7 @@ const styles = stylex.create({
     borderBlockEndColor: color.feltLine,
   },
   brand: {
+    width: '7.25rem',
     display: 'flex',
     flexShrink: 0,
     alignItems: 'center',
@@ -357,7 +362,7 @@ export function PlayerRail({
                 <span {...stylex.props(styles.lastCard)}>
                   <Image
                     src={cardAssetPath(cardCode(last))}
-                    alt={`${cardCode(last)} last played`}
+                    alt={`${describeCard(last)} last played`}
                     fill
                     sizes="24px"
                     unoptimized

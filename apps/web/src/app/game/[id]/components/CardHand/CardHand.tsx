@@ -1,5 +1,6 @@
 'use client';
 
+import { describeCard } from '@sequence/client-state';
 import type { Card } from '@sequence/game-logic';
 import * as stylex from '@stylexjs/stylex';
 import Image from 'next/image';
@@ -127,7 +128,7 @@ export function CardHand({
             <span key={`${code}-${index}`} {...stylex.props(styles.slot)}>
               <button
                 type="button"
-                aria-label={`${code}${isDead ? ' dead card' : ''}`}
+                aria-label={`${describeCard(card)}${isDead ? ' dead card' : ''}`}
                 aria-pressed={selected}
                 draggable={draggable}
                 onClick={() => onSelectCard?.(card, index)}

@@ -43,6 +43,7 @@ export function useToastQueue() {
         : `${Date.now()}-${Math.random()}`);
     const message = { ...toast, id };
     setToasts((current) => [
+      message,
       ...current.filter(
         (item) =>
           !(item.tone === 'success' && toast.tone === 'success') &&
@@ -53,7 +54,6 @@ export function useToastQueue() {
             item.detail === toast.detail
           ),
       ),
-      message,
     ]);
     return id;
   }, []);
@@ -84,20 +84,23 @@ const styles = stylex.create({
     display: 'flex',
     width: '100%',
     maxWidth: '32rem',
-    maxHeight: '40dvh',
+    maxHeight: '44px',
+    overflowAnchor: 'none',
     overflowY: 'auto',
     flexDirection: 'column',
-    gap: space.sm,
+    gap: space.xxs,
   },
   toast: {
     flexShrink: 0,
-    borderRadius: radius.lg,
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    paddingInline: space.lg,
-    paddingBlock: space.md,
-    boxShadow: shadow.lg,
+    borderRadius: radius.md,
+    paddingInlineStart: space.sm,
     color: color.textOnDark,
+  },
+  connection: {
+    width: '7.25rem',
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.bold,
+    color: color.gold,
   },
   confirmation: {
     display: 'flex',
@@ -114,22 +117,22 @@ const styles = stylex.create({
     outlineOffset: '-2px',
   },
   toastError: {
-    borderColor: color.danger,
     backgroundColor: color.danger,
     color: color.dangerText,
   },
   toastInfo: {
-    borderColor: color.slate,
     backgroundColor: color.slate,
   },
   toastRow: {
     display: 'flex',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    gap: space.md,
+    gap: space.xs,
+    overflowWrap: 'anywhere',
+    lineHeight: 1.2,
   },
   toastTitle: {
-    fontSize: fontSize.sm,
+    fontSize: fontSize.xs,
     fontWeight: fontWeight.black,
   },
   toastDetail: {
@@ -148,7 +151,7 @@ const styles = stylex.create({
     outlineStyle: { default: 'none', ':focus-visible': 'solid' },
     outlineWidth: { default: '0', ':focus-visible': '2px' },
     outlineColor: 'currentColor',
-    outlineOffset: '2px',
+    outlineOffset: '-3px',
   },
   banner: {
     width: '100%',
@@ -211,46 +214,53 @@ export function ToastViewport({ toasts, onDismiss }: ToastViewportProps) {
           </div>
         ))}
       </div>
-      <AnimatePresence initial={false}>
-        {toasts.map((toast) =>
-          toast.tone === 'success' ? null : (
-            <motion.div
-              key={toast.id}
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.16 }}
-              className={TONE_STYLE[toast.tone].className}
-              style={TONE_STYLE[toast.tone].style}
-            >
-              <div {...stylex.props(styles.toastRow)}>
-                <div aria-hidden>
-                  <p {...stylex.props(styles.toastTitle)}>{toast.title}</p>
-                  {toast.detail ? (
-                    <p {...stylex.props(styles.toastDetail)}>{toast.detail}</p>
-                  ) : null}
-                </div>
-                <button
-                  type="button"
-                  aria-label={`Dismiss notification: ${toast.title}${toast.detail ? `. ${toast.detail}` : ''}`}
-                  onClick={() => onDismiss(toast.id)}
-                  {...stylex.props(styles.dismiss)}
-                >
-                  x
-                </button>
+
+      {toasts.map((toast) =>
+        toast.tone === 'success' ? null : (
+          <div
+            key={toast.id}
+            className={TONE_STYLE[toast.tone].className}
+            style={TONE_STYLE[toast.tone].style}
+          >
+            <div {...stylex.props(styles.toastRow)}>
+              <div aria-hidden>
+                <p {...stylex.props(styles.toastTitle)}>{toast.title}</p>
+                {toast.detail ? (
+                  <p {...stylex.props(styles.toastDetail)}>{toast.detail}</p>
+                ) : null}
               </div>
-            </motion.div>
-          ),
-        )}
-      </AnimatePresence>
+              <button
+                type="button"
+                aria-label={`Dismiss notification: ${toast.title}${toast.detail ? `. ${toast.detail}` : ''}`}
+                onClick={() => onDismiss(toast.id)}
+                {...stylex.props(styles.dismiss)}
+              >
+                ×
+              </button>
+            </div>
+          </div>
+        ),
+      )}
     </div>
   );
 }
 
-export function ConnectionBanner({ state }: { state: ConnectionBannerState }) {
+export function ConnectionBanner({
+  state,
+  compact = false,
+}: {
+  state: ConnectionBannerState;
+  compact?: boolean;
+}) {
   if (state === 'live') return null;
   const title =
     state === 'error' ? 'Connection interrupted' : 'Reconnecting...';
+  if (compact)
+    return (
+      <span role="alert" {...stylex.props(styles.connection)}>
+        {title}
+      </span>
+    );
   const banner = stylex.props(styles.banner);
   return (
     <AnimatePresence>

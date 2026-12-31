@@ -17,15 +17,21 @@ describe('<CardHand>', () => {
     expect(
       screen.getByRole('region', { name: /your hand/i }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'AC' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'JS' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'ace of clubs' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'jack of spades' }),
+    ).toBeInTheDocument();
   });
 
   it('reports the tapped card and its index', async () => {
     const onSelectCard = vi.fn();
     render(<CardHand hand={hand} mode="tap" onSelectCard={onSelectCard} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'JS' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'jack of spades' }),
+    );
     expect(onSelectCard).toHaveBeenCalledWith({ rank: 'J', suit: 'S' }, 1);
   });
 
@@ -34,21 +40,20 @@ describe('<CardHand>', () => {
       <CardHand hand={hand} mode="tap" deadCardIndexes={[2]} />,
     );
     expect(
-      screen.getByRole('button', { name: /9H dead card/i }),
+      screen.getByRole('button', { name: /9 of hearts dead card/i }),
     ).toBeInTheDocument();
 
     rerender(<CardHand hand={hand} mode="drag" deadCardIndexes={[2]} />);
     expect(
-      screen.queryByRole('button', { name: /9H dead card/i }),
+      screen.queryByRole('button', { name: /9 of hearts dead card/i }),
     ).not.toBeInTheDocument();
   });
 
   it('reflects controlled selection', () => {
     render(<CardHand hand={hand} mode="tap" selectedIndex={0} />);
-    expect(screen.getByRole('button', { name: 'AC' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(
+      screen.getByRole('button', { name: 'ace of clubs' }),
+    ).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('emits drag callbacks for hard-mode card turn-in', () => {
@@ -63,7 +68,7 @@ describe('<CardHand>', () => {
       />,
     );
     const dataTransfer = { effectAllowed: '', setData: vi.fn() };
-    const card = screen.getByRole('button', { name: 'JS' });
+    const card = screen.getByRole('button', { name: 'jack of spades' });
 
     fireEvent.dragStart(card, { dataTransfer });
     fireEvent.dragEnd(card, { dataTransfer });
@@ -80,9 +85,8 @@ describe('<CardHand>', () => {
         onCardDragEnd={onCardDragEnd}
       />,
     );
-    expect(screen.getByRole('button', { name: 'JS' })).toHaveAttribute(
-      'draggable',
-      'false',
-    );
+    expect(
+      screen.getByRole('button', { name: 'jack of spades' }),
+    ).toHaveAttribute('draggable', 'false');
   });
 });

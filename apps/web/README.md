@@ -134,8 +134,9 @@ Screen readers also hear each turn, moves in progress and the end of the game.
 
 A successful move temporarily replaces the Fiveweave wordmark with a
 dismissible confirmation. A new confirmation replaces the previous one and
-disappears after five seconds. Errors stay beside the guidance until dismissed. A repeated error
-replaces the earlier copy.
+disappears after five seconds. Connection warnings take priority in the
+same spot. Errors replace the guidance until dismissed. Scroll to read older
+errors. A repeated error replaces the earlier copy.
 
 Use **Board settings**, the gear at the top, to switch between full cards (the default)
 and large ranks and suits. This browser remembers the choice. Your hand and

@@ -42,7 +42,7 @@ describe('<PlayerRail>', () => {
     expect(screen.getByText('Round 4')).toBeInTheDocument();
     expect(screen.getByText('Lines 1 – 0')).toBeInTheDocument();
     expect(screen.getByText('Lines: Blue 1, Green 0')).toBeInTheDocument();
-    expect(screen.getByAltText('AC last played')).toBeInTheDocument();
+    expect(screen.getByAltText('ace of clubs last played')).toBeInTheDocument();
   });
 
   it.each([

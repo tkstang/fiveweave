@@ -61,12 +61,12 @@ import { LobbyTeams } from './components/LobbyTeams/LobbyTeams.tsx';
 import { PlayerRail } from './components/PlayerRail/PlayerRail.tsx';
 import {
   ConnectionBanner,
+  type ConnectionBannerState,
   ToastConfirmation,
   ToastViewport,
   useToastQueue,
 } from './components/toasts.tsx';
 
-type ConnectionState = 'connecting' | 'live' | 'reconnecting' | 'error';
 type TrackedStreamItem = GameStreamItem | { data: GameStreamItem };
 type PlayerCount = 2 | 3 | 4 | 6;
 type RecoveryCursor = { seq: number; offset: 0 | 1 };
@@ -86,7 +86,7 @@ const SMALL =
   '@media (max-width: 899.98px) and (min-height: 501px) and (max-height: 760px)';
 
 // A smaller rail leaves room for the third row of players.
-const TIGHT = '@media (orientation: landscape) and (max-height: 387px)';
+const TIGHT = '@media (orientation: landscape) and (max-height: 389px)';
 
 const styles = stylex.create({
   centerMain: {
@@ -152,10 +152,10 @@ const styles = stylex.create({
     '--tools-divider': { default: '0px', [WIDE]: '1px' },
     '--board-reserve': {
       default:
-        'calc(313px + var(--drag-row) + var(--player-rows) * (var(--player-height) + 8px))',
+        'calc(315px + var(--drag-row) + var(--player-rows) * (var(--player-height) + 8px))',
       [SMALL]:
-        'calc(291px + var(--drag-row) + var(--player-rows) * (var(--player-height) + 8px))',
-      [WIDE]: 'calc(265px + var(--drag-row))',
+        'calc(293px + var(--drag-row) + var(--player-rows) * (var(--player-height) + 8px))',
+      [WIDE]: 'calc(267px + var(--drag-row))',
       [SHORT]: '16px',
     },
     display: 'grid',
@@ -196,10 +196,10 @@ const styles = stylex.create({
   // On the shortest tables three rows of seats need a single line each.
   // Keep the usual distance between cards even as the faces get smaller.
   tightTable: {
-    // 250px covers the bar, three compact rows, guide, fan padding, tools and gaps.
+    // 257px covers the bar, three compact rows, guide, fan padding, tools and gaps.
     '--short-card': {
       default: null,
-      [TIGHT]: 'clamp(50px, calc((100dvh - 250px) * 0.717), 62px)',
+      [TIGHT]: 'clamp(45px, calc((100dvh - 257px) * 0.717), 62px)',
     },
     '--hand-slot': { default: null, [TIGHT]: '43.4px' },
     '--short-gap': { default: null, [TIGHT]: space.xxs },
@@ -226,6 +226,32 @@ const styles = stylex.create({
     minHeight: '26px',
     flexDirection: 'column',
     justifyContent: 'center',
+  },
+  // Spend the surrounding grid gaps on a full-size dismiss target. Both
+  // guidance and notices occupy the same row, even before an error arrives.
+  playGuide: {
+    marginBlock: {
+      default: '-8px',
+      [SHORT]: 'calc(-1 * var(--short-gap, 4px))',
+    },
+  },
+  dragGuide: {
+    flexDirection: { default: 'column', [SHORT]: 'row' },
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.xs,
+  },
+  message: { minWidth: 0, width: '100%' },
+  playMessage: {
+    display: 'flex',
+    flexDirection: 'column',
+    justifyContent: 'center',
+    minHeight: '44px',
+  },
+  dragHint: {
+    maxHeight: { default: null, [SHORT]: '44px' },
+    whiteSpace: { default: 'nowrap', [SHORT]: 'normal' },
+    fontSize: { default: '1.1rem', [SHORT]: '0.95rem' },
   },
   guide: {
     overflow: 'hidden',
@@ -264,16 +290,19 @@ const styles = stylex.create({
   },
   dragBar: {
     marginInline: 'auto',
-    display: 'flex',
+    display: { default: 'flex', [SHORT]: 'contents' },
     width: '100%',
     maxWidth: '32rem',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: space.md,
   },
+  chipLabel: { display: { default: 'inline', [SHORT]: 'none' } },
   playChip: {
+    order: { default: 0, [SHORT]: -1 },
+    flexShrink: 0,
     display: 'flex',
-    minHeight: '48px',
+    minHeight: { default: '48px', [SHORT]: '44px' },
     alignItems: 'center',
     gap: space.sm,
     borderRadius: radius.md,
@@ -281,7 +310,7 @@ const styles = stylex.create({
     borderStyle: 'solid',
     borderColor: color.gold,
     backgroundColor: 'rgba(9,49,39,0.53)',
-    paddingInline: space.lg,
+    paddingInline: { default: space.lg, [SHORT]: '7px' },
     fontSize: fontSize.sm,
     fontWeight: fontWeight.bold,
     color: color.textOnDark,
@@ -293,8 +322,8 @@ const styles = stylex.create({
   },
   discard: {
     display: 'flex',
-    minHeight: '48px',
-    minWidth: '112px',
+    minHeight: { default: '48px', [SHORT]: '44px' },
+    minWidth: { default: '112px', [SHORT]: 'auto' },
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.md,
@@ -302,7 +331,7 @@ const styles = stylex.create({
     borderStyle: 'dashed',
     borderColor: color.feltMuted,
     backgroundColor: 'transparent',
-    paddingInline: space.lg,
+    paddingInline: { default: space.lg, [SHORT]: '7px' },
     fontSize: fontSize.sm,
     fontWeight: fontWeight.bold,
     color: color.feltMuted,
@@ -453,9 +482,11 @@ function GameLoadError({
 
 function GameRoutePlaceholder({
   state,
+  connection,
   onConflictRecovery,
 }: {
   state: GameViewState;
+  connection: ConnectionBannerState;
   onConflictRecovery: () => void;
 }) {
   const trpc = useTRPC();
@@ -671,6 +702,8 @@ function GameRoutePlaceholder({
     clearDrag();
   };
 
+  const showGuide = !statusLabel && !gameFinished && !pendingChoice;
+  const hasNotice = toasts.some((toast) => toast.tone !== 'success');
   const tableProps = stylex.props(
     styles.gameMain,
     state.players.length > 2 && styles.tightTable,
@@ -696,7 +729,9 @@ function GameRoutePlaceholder({
         status={state.status}
         movePending={movePending}
         confirmation={
-          success ? (
+          connection !== 'live' ? (
+            <ConnectionBanner compact state={connection} />
+          ) : success ? (
             <ToastConfirmation toast={success} onDismiss={dismissToast} />
           ) : null
         }
@@ -750,41 +785,90 @@ function GameRoutePlaceholder({
         />
       </section>
 
-      <div {...stylex.props(styles.guideRow)}>
-        <ToastViewport toasts={toasts} onDismiss={dismissToast} />
-        {/* Turns and pending moves show with the players, so they are only
-            announced here. A pause takes the place of the guidance. */}
-        <output
-          aria-live="polite"
-          aria-atomic="true"
-          {...stylex.props(
-            statusLabel ? styles.statusRow : styles.statusAnnouncement,
-          )}
-        >
-          {statusLabel ? (
-            <Badge tone={state.status === 'frozen' ? 'frozen' : 'felt'}>
-              {statusLabel}
-            </Badge>
-          ) : gameFinished ? (
-            'Game finished'
-          ) : movePending ? (
-            'Playing move…'
-          ) : (
-            turnAnnouncement(state)
-          )}
-          {!state.local && state.status === 'frozen' ? (
-            <span>Play resumes when everyone reconnects.</span>
-          ) : null}
-        </output>
-        {statusLabel || gameFinished || pendingChoice ? null : (
-          <p
-            // The status above already announces turns and pending moves.
-            aria-live={tapSelection && !movePending ? 'polite' : 'off'}
-            {...stylex.props(styles.guide)}
-          >
-            {guidance(state, tapSelection, movePending)}
-          </p>
+      <div
+        {...stylex.props(
+          styles.guideRow,
+          showGuide && styles.playGuide,
+          dragMode && showGuide && styles.dragGuide,
         )}
+      >
+        <div {...stylex.props(styles.message, showGuide && styles.playMessage)}>
+          <ToastViewport toasts={toasts} onDismiss={dismissToast} />
+          {/* Turns and pending moves show with the players, so they are only
+            announced here. A pause takes the place of the guidance. */}
+          <output
+            aria-live="polite"
+            aria-atomic="true"
+            {...stylex.props(
+              statusLabel ? styles.statusRow : styles.statusAnnouncement,
+            )}
+          >
+            {statusLabel ? (
+              <Badge tone={state.status === 'frozen' ? 'frozen' : 'felt'}>
+                {statusLabel}
+              </Badge>
+            ) : gameFinished ? (
+              'Game finished'
+            ) : movePending ? (
+              'Playing move…'
+            ) : (
+              turnAnnouncement(state)
+            )}
+            {!state.local && state.status === 'frozen' ? (
+              <span>Play resumes when everyone reconnects.</span>
+            ) : null}
+          </output>
+          {!showGuide || hasNotice ? null : (
+            <p
+              // The status above already announces turns and pending moves.
+              aria-live={tapSelection && !movePending ? 'polite' : 'off'}
+              {...stylex.props(styles.guide, dragMode && styles.dragHint)}
+            >
+              {guidance(state, tapSelection, movePending)}
+            </p>
+          )}
+        </div>
+        {!gameFinished && dragMode ? (
+          <section {...stylex.props(styles.dragBar)}>
+            <button
+              type="button"
+              draggable
+              aria-label="Drag chip to board"
+              onDragStart={(event) => {
+                event.dataTransfer.effectAllowed = 'copyMove';
+                event.dataTransfer.setData('text/plain', 'chip');
+                setDragIntent({ kind: 'place' });
+              }}
+              onDragEnd={clearDrag}
+              {...stylex.props(styles.playChip)}
+            >
+              <TeamChip team={myTeam} size="28px" />
+              <span {...stylex.props(styles.chipLabel)}>Play chip</span>
+            </button>
+            <button
+              type="button"
+              aria-label="Discard"
+              data-active={
+                dragIntent?.kind === 'removeChip' ||
+                dragIntent?.kind === 'turnInDeadCard'
+              }
+              onDragOver={(event) => {
+                if (!dragIntent) return;
+                event.preventDefault();
+              }}
+              onDrop={handleDiscardDrop}
+              {...stylex.props(
+                styles.discard,
+                (dragIntent?.kind === 'removeChip' ||
+                  dragIntent?.kind === 'turnInDeadCard') &&
+                  styles.discardActive,
+              )}
+            >
+              Discard
+            </button>
+          </section>
+        ) : null}
+
         {gameFinished ? (
           <GameOver
             winnerTeam={state.winnerTeam}
@@ -827,47 +911,6 @@ function GameRoutePlaceholder({
             lastMoveLabel={state.lastMove?.label}
             onReveal={revealHandoff}
           />
-        ) : null}
-
-        {!gameFinished && dragMode ? (
-          <section {...stylex.props(styles.dragBar)}>
-            <button
-              type="button"
-              draggable
-              aria-label="Drag chip to board"
-              onDragStart={(event) => {
-                event.dataTransfer.effectAllowed = 'copyMove';
-                event.dataTransfer.setData('text/plain', 'chip');
-                setDragIntent({ kind: 'place' });
-              }}
-              onDragEnd={clearDrag}
-              {...stylex.props(styles.playChip)}
-            >
-              <TeamChip team={myTeam} size="28px" />
-              Play chip
-            </button>
-            <button
-              type="button"
-              aria-label="Discard"
-              data-active={
-                dragIntent?.kind === 'removeChip' ||
-                dragIntent?.kind === 'turnInDeadCard'
-              }
-              onDragOver={(event) => {
-                if (!dragIntent) return;
-                event.preventDefault();
-              }}
-              onDrop={handleDiscardDrop}
-              {...stylex.props(
-                styles.discard,
-                (dragIntent?.kind === 'removeChip' ||
-                  dragIntent?.kind === 'turnInDeadCard') &&
-                  styles.discardActive,
-              )}
-            >
-              Discard
-            </button>
-          </section>
         ) : null}
 
         {!gameFinished && !handoffVisible ? (
@@ -917,7 +960,7 @@ export default function GamePage() {
   const trpc = useTRPC();
   const [state, dispatch] = useReducer(reducer, null);
   const [connectionState, setConnectionState] =
-    useState<ConnectionState>('connecting');
+    useState<ConnectionBannerState>('connecting');
   const [recoveryCursor, setRecoveryCursor] = useState<RecoveryCursor | null>(
     null,
   );
@@ -956,8 +999,8 @@ export default function GamePage() {
     ),
   );
 
-  const showConnection =
-    connectionState !== 'live' || subscription.status === 'error';
+  const connection =
+    subscription.status === 'error' ? 'error' : connectionState;
   const subscriptionErrorCode = trpcErrorCode(subscription.error);
   const showInitialLoadError = !state && subscription.status === 'error';
   const isMutating =
@@ -968,10 +1011,8 @@ export default function GamePage() {
 
   return (
     <>
-      {showConnection && !showInitialLoadError ? (
-        <ConnectionBanner
-          state={subscription.status === 'error' ? 'error' : connectionState}
-        />
+      {(!state || state.status === 'lobby') && !showInitialLoadError ? (
+        <ConnectionBanner state={connection} />
       ) : null}
       {state?.status === 'lobby' ? (
         <LobbyTeams
@@ -995,6 +1036,7 @@ export default function GamePage() {
         />
       ) : state ? (
         <GameRoutePlaceholder
+          connection={connection}
           state={state}
           onConflictRecovery={() =>
             setRecoveryCursor((current) => ({
