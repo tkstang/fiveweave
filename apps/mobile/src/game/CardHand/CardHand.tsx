@@ -61,11 +61,18 @@ export function CardHand({
     ? selectedIndex
     : internalSelectedIndex;
   // Keep the native button mounted across selection changes for VoiceOver.
-  // Gesture Handler requires a separate recognizer for each detector.
-  const draggable = dragGesture !== undefined;
-  const idleGestures = useMemo(
-    () => (draggable ? hand.map(() => Gesture.Pan().enabled(false)) : []),
-    [draggable, hand],
+  // Gesture Handler mutates the attached pan in place. Rebuild the inactive
+  // pans when selection changes so a deselected card cannot keep its callbacks.
+  const gestures = useMemo(
+    () =>
+      dragGesture
+        ? hand.map((_, index) =>
+            index === activeSelectedIndex && !disabled
+              ? dragGesture
+              : Gesture.Pan().enabled(false),
+          )
+        : [],
+    [activeSelectedIndex, disabled, dragGesture, hand],
   );
   const deadCardCodes = useMemo(() => {
     const rulesBoard = snapshotBoardToRulesBoard(board);
@@ -173,13 +180,9 @@ export function CardHand({
               ) : null}
             </Pressable>
           );
-          return dragGesture ? (
-            <GestureDetector
-              key={`${code}-${index}`}
-              gesture={
-                selected && !disabled ? dragGesture : idleGestures[index]!
-              }
-            >
+          const gesture = gestures[index];
+          return gesture ? (
+            <GestureDetector key={`${code}-${index}`} gesture={gesture}>
               {button}
             </GestureDetector>
           ) : (
