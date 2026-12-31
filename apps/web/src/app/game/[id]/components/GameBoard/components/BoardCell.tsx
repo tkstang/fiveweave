@@ -7,7 +7,7 @@ import { color, fontWeight } from '@/styles/tokens.stylex.ts';
 
 import { GameIcon } from '../../GameIcon.tsx';
 import type { BoardCellView, CellHighlight } from '../GameBoard.utils.ts';
-import { Chip } from './Chip.tsx';
+import { Chip, chipLabel } from './Chip.tsx';
 
 export interface BoardCellProps {
   position: Position;
@@ -156,6 +156,7 @@ export function BoardCell({
   onDragOver,
   onDrop,
 }: BoardCellProps) {
+  const locked = lockedBy !== undefined;
   const quarterTurn = faceRotation % 180 !== 0;
   // The small index above a chip has the opposite aspect ratio to a free cell.
   const stacked = chip ? quarterTurn : !quarterTurn;
@@ -194,6 +195,7 @@ export function BoardCell({
     <button
       type="button"
       aria-label={`${label} ${position}`}
+      aria-description={chip ? chipLabel(chip, locked) : undefined}
       data-position={position}
       data-highlight={highlight}
       draggable={draggable}
@@ -261,7 +263,7 @@ export function BoardCell({
       {chip ? (
         <Chip
           team={chip}
-          locked={lockedBy !== undefined}
+          locked={locked}
           winning={winning}
           belowIndex={Boolean(face)}
         />

@@ -1,7 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
 import Image from 'next/image';
 
-import { color, radius, shadow } from '@/styles/tokens.stylex.ts';
+import { TeamChip } from '@/components/team-chip.tsx';
+import { color, shadow } from '@/styles/tokens.stylex.ts';
 
 const CARDS = ['9C', 'QH', 'AS', 'KD', '5S'] as const;
 
@@ -54,17 +55,9 @@ const styles = stylex.create({
   chip: {
     position: 'absolute',
     top: '5.3em',
-    width: '2.4em',
-    height: '2.4em',
-    borderRadius: radius.round,
-    boxShadow: shadow.md,
-    outlineWidth: '1px',
-    outlineStyle: 'dashed',
-    outlineColor: 'rgba(255,246,226,0.75)',
-    outlineOffset: '-0.45em',
   },
-  chipBlue: { backgroundColor: color.teamBlue, insetInlineStart: '62%' },
-  chipGreen: { backgroundColor: color.teamGreen, insetInlineStart: '26%' },
+  chipBlue: { insetInlineStart: '62%' },
+  chipGreen: { insetInlineStart: '26%' },
 });
 
 const TILT = [
@@ -95,8 +88,12 @@ export function CardFan({
           {...stylex.props(styles.card, TILT[index])}
         />
       ))}
-      <span {...stylex.props(styles.chip, styles.chipGreen)} />
-      <span {...stylex.props(styles.chip, styles.chipBlue)} />
+      <span {...stylex.props(styles.chip, styles.chipGreen)}>
+        <TeamChip team={2} size="2.4em" />
+      </span>
+      <span {...stylex.props(styles.chip, styles.chipBlue)}>
+        <TeamChip team={1} size="2.4em" />
+      </span>
     </div>
   );
 }

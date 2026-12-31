@@ -11,6 +11,7 @@ import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 
+import { TeamChip } from '@/components/team-chip.tsx';
 import {
   color,
   fontFamily,
@@ -20,7 +21,6 @@ import {
   space,
 } from '@/styles/tokens.stylex.ts';
 
-import { TeamChip } from '../GameBoard/components/Chip.tsx';
 import { cardAssetPath } from '../GameBoard/GameBoard.utils.ts';
 import { GameIcon } from '../GameIcon.tsx';
 import { TEAM_META } from '../LobbyTeams/LobbyTeams.tsx';

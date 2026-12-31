@@ -50,6 +50,7 @@ describe('<GameBoard>', () => {
     });
     const occupied = screen.getByLabelText('AC 1AC');
     expect(occupied).toHaveTextContent(/A\s*♣/);
+    expect(occupied).toHaveAccessibleDescription('Team 1 chip locked');
     expect(within(occupied).getByLabelText('Team 1 chip locked')).toBeVisible();
     await userEvent.click(ten());
     expect(onCellSelect).toHaveBeenCalledWith('1TH');
@@ -68,8 +69,15 @@ describe('<GameBoard>', () => {
     const grid = screen.getByRole('grid', { name: /fiveweave board/i });
     expect(grid).toBeInTheDocument();
     expect(within(grid).getAllByRole('button')).toHaveLength(100);
-    expect(screen.getByLabelText(/team 1 chip/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/team 2 chip locked/i)).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Team 1 chip').querySelector('img'),
+    ).toHaveAttribute('src', expect.stringMatching(/\/chips\/blue\.png$/));
+    expect(
+      screen.getByLabelText('Team 2 chip locked').querySelector('img'),
+    ).toHaveAttribute(
+      'src',
+      expect.stringMatching(/\/chips\/green-locked\.png$/),
+    );
   });
 
   it('marks valid, hover, pending, choice-selected, and winning cells', () => {
