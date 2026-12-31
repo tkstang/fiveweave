@@ -4,12 +4,11 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-// The table uses brighter chips than the team colors on cream surfaces, so
-// they stay distinct on felt and over a playing card in both themes.
+// Chips look the same in both themes, because the table is always felt.
 export const CHIP_COLOR: Record<Team, string> = {
-  1: '#317ae5',
-  2: '#079762',
-  3: '#cf4237',
+  1: palette.light.chipBlue,
+  2: palette.light.chipGreen,
+  3: palette.light.chipRed,
 };
 
 export interface TeamChipProps {

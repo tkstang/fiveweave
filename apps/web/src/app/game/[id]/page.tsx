@@ -133,7 +133,8 @@ const styles = stylex.create({
     '--player-columns': {
       default: 'repeat(2, minmax(0, 1fr))',
       [WIDE]: 'minmax(0, 1fr)',
-      [SHORT]: 'repeat(auto-fit, minmax(8rem, 1fr))',
+      // Wide enough for "Current turn" between the chip and the last card.
+      [SHORT]: 'repeat(auto-fit, minmax(10.25rem, 1fr))',
     },
     '--tools-direction': { default: 'row', [WIDE]: 'column' },
     '--tools-align': { default: 'center', [WIDE]: 'flex-start' },
@@ -450,17 +451,19 @@ function GameRoutePlaceholder({
   const [choiceCells, setChoiceCells] = useState<Position[]>(
     initialChoiceSelection(state.pendingChoice),
   );
-  const [revealedSeat, setRevealedSeat] = useState(
-    state.local ? state.currentSeat : state.mySeat,
-  );
-  const [handoffTargetSeat, setHandoffTargetSeat] = useState<number | null>(
-    null,
-  );
+  const [turn, setTurn] = useState({ seat: state.currentSeat, revealed: true });
+  // Cover the hands while rendering, not in an effect: an effect would run after
+  // the next hand had already been drawn. A turn that ends before anyone takes
+  // the device covers them again for whoever is next.
+  if (state.local && turn.seat !== state.currentSeat) {
+    setTurn({ seat: state.currentSeat, revealed: false });
+    setSelectedCardIndex(null);
+    setDragIntent(null);
+    setDragHoverPosition(null);
+  }
   const handoffVisible =
-    state.local && state.status === 'active' && handoffTargetSeat !== null;
-  const activeSeat = state.local
-    ? (handoffTargetSeat ?? state.currentSeat)
-    : state.mySeat;
+    state.local && state.status !== 'finished' && !turn.revealed;
+  const activeSeat = state.local ? state.currentSeat : state.mySeat;
   const activeHand = visibleHandForSeat({
     local: state.local,
     localHands: state.localHands,
@@ -470,20 +473,7 @@ function GameRoutePlaceholder({
   });
 
   function revealHandoff() {
-    setRevealedSeat(activeSeat);
-    setHandoffTargetSeat(null);
-  }
-
-  function showLocalHandoffAfterTurn(result: {
-    events?: readonly { type: string; seat?: number }[];
-  }) {
-    if (!state.local) return;
-    const turnAdvanced = result.events?.find(
-      (event) => event.type === 'TurnAdvanced',
-    );
-    if (turnAdvanced?.seat !== undefined) {
-      setHandoffTargetSeat(turnAdvanced.seat);
-    }
+    setTurn((current) => ({ ...current, revealed: true }));
   }
 
   function notifyGameError(error: unknown) {
@@ -499,8 +489,7 @@ function GameRoutePlaceholder({
 
   const makeMove = useMutation(
     trpc.game.makeMove.mutationOptions({
-      onSuccess: (result) => {
-        showLocalHandoffAfterTurn(result);
+      onSuccess: () => {
         pushToast({ tone: 'success', title: 'Move played' });
         setSelectedCardIndex(null);
         setDragIntent(null);
@@ -521,8 +510,7 @@ function GameRoutePlaceholder({
   );
   const chooseSequenceCells = useMutation(
     trpc.game.chooseSequenceCells.mutationOptions({
-      onSuccess: (result) => {
-        showLocalHandoffAfterTurn(result);
+      onSuccess: () => {
         pushToast({ tone: 'success', title: 'Line locked' });
         setChoiceCells([]);
       },
@@ -582,22 +570,6 @@ function GameRoutePlaceholder({
   useEffect(() => {
     setChoiceCells(initialChoiceSelection(state.pendingChoice));
   }, [pendingChoiceKey, state.pendingChoice]);
-  useEffect(() => {
-    if (!state.local || state.status !== 'active') {
-      setHandoffTargetSeat(null);
-      setRevealedSeat(state.currentSeat);
-      return;
-    }
-    if (state.currentSeat !== revealedSeat && handoffTargetSeat === null) {
-      setHandoffTargetSeat(state.currentSeat);
-    }
-  }, [
-    handoffTargetSeat,
-    revealedSeat,
-    state.currentSeat,
-    state.local,
-    state.status,
-  ]);
   const myTeam =
     state.teams[activeSeat] ??
     state.players.find((player) => player.seat === activeSeat)?.team ??
@@ -755,7 +727,7 @@ function GameRoutePlaceholder({
           )}
         >
           {statusLabel ? (
-            <Badge tone={state.status === 'frozen' ? 'frozen' : 'neutral'}>
+            <Badge tone={state.status === 'frozen' ? 'frozen' : 'felt'}>
               {statusLabel}
             </Badge>
           ) : gameFinished ? (
@@ -887,6 +859,7 @@ function GameRoutePlaceholder({
       <div {...stylex.props(styles.toolsArea)}>
         <ActiveGameControls
           viewOnly={gameFinished || handoffVisible}
+          turnSeat={state.currentSeat}
           isSaving={saveAndExit.isPending}
           isConceding={concede.isPending}
           onRotate={rotate}

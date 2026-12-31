@@ -15,6 +15,7 @@ type ButtonVariant =
   | 'secondary'
   | 'ghost'
   | 'danger'
+  | 'feltDanger'
   | 'gold'
   | 'felt';
 type ButtonSize = 'md' | 'lg';
@@ -68,6 +69,12 @@ const styles = stylex.create({
   danger: {
     backgroundColor: { default: color.danger, ':hover': color.dangerHover },
     color: color.dangerText,
+  },
+  // The focus ring is dark green in light mode, which disappears on felt.
+  feltDanger: {
+    backgroundColor: { default: color.danger, ':hover': color.dangerHover },
+    color: color.dangerText,
+    outlineColor: color.textOnDark,
   },
   gold: {
     backgroundColor: { default: color.gold, ':hover': color.goldHover },

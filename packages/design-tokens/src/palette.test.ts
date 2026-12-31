@@ -82,6 +82,12 @@ describe('palette', () => {
     expect(palette.dark[compileTimeColorToken]).toBeDefined();
   });
 
+  it('gives each team a different chip color, the same in both themes', () => {
+    const { chipBlue, chipGreen, chipRed } = palette.light;
+    expect(new Set([chipBlue, chipGreen, chipRed]).size).toBe(3);
+    expect(palette.dark).toMatchObject({ chipBlue, chipGreen, chipRed });
+  });
+
   it('keeps labels readable on the shared felt surfaces', () => {
     for (const colors of Object.values(palette)) {
       for (const [text, fill] of [

@@ -429,7 +429,7 @@ describe('GameRouteScreen active turn flow', () => {
   it('fits a measured viewport once and keeps the board size when controls expand', async () => {
     mockStreamView = fixtureView('active-your-turn');
     const { getByTestId } = await render(<GameRouteScreen />);
-    expect(getByTestId('game.header')).toHaveStyle({ minHeight: 45 });
+    expect(getByTestId('game.header')).toHaveStyle({ height: 45 });
     expect(getByTestId('board.grid')).not.toBeVisible();
     await fireEvent(getByTestId('game.screen.scroll'), 'layout', {
       nativeEvent: { layout: { height: 718 } },

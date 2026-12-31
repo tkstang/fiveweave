@@ -17,7 +17,10 @@ import { TimerBadge } from './PlayerRail/TimerBadge.tsx';
 const TEAM_NAME: Record<Team, string> = { 1: 'Blue', 2: 'Green', 3: 'Red' };
 
 export interface GameHeaderProps {
-  /** A short event that stays through a turn, such as a locked line. */
+  /**
+   * A short event that stays through a turn, such as a locked line. It shares
+   * the timer's row, so pass one line of text that can shrink to fit.
+   */
   notice?: ReactNode;
   nowMs?: number;
   players: readonly SnapshotPlayer[];
@@ -78,14 +81,21 @@ export function GameHeader({
             .map(({ lines }) => lines)
             .join(' – ')}`}
         </Text>
-        <TimerBadge
-          nowMs={nowMs}
-          status={status}
-          timerSeconds={timerSeconds}
-          turnDeadlineAt={turnDeadlineAt}
-          turnRemainingMs={turnRemainingMs}
-        />
-        {notice}
+        {timerSeconds === null && !notice ? null : (
+          <View
+            style={[styles.event, notice ? styles.eventRow : null]}
+            testID={testId('game', 'header', 'event')}
+          >
+            <TimerBadge
+              nowMs={nowMs}
+              status={status}
+              timerSeconds={timerSeconds}
+              turnDeadlineAt={turnDeadlineAt}
+              turnRemainingMs={turnRemainingMs}
+            />
+            {notice}
+          </View>
+        )}
       </View>
       <BoardSettings />
     </View>
@@ -99,7 +109,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
     marginHorizontal: 12,
-    minHeight: 45,
+    // Fixed, so a notice never changes the space the board was measured for.
+    height: 45,
   },
   brand: { alignItems: 'center', flexDirection: 'row', gap: 5 },
   title: {
@@ -118,6 +129,14 @@ const styles = StyleSheet.create({
     minWidth: 0,
     rowGap: 1,
   },
+  event: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 6,
+    justifyContent: 'center',
+    maxWidth: '100%',
+  },
+  eventRow: { width: '100%' },
   score: {
     fontSize: 11.5,
     fontVariant: ['tabular-nums'],

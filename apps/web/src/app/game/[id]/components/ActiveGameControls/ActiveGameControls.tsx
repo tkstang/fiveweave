@@ -58,6 +58,8 @@ const styles = stylex.create({
 export interface ActiveGameControlsProps {
   /** Omit the save and concede actions, for example between shared turns. */
   viewOnly?: boolean;
+  /** Whose turn it is. A change drops an open confirmation. */
+  turnSeat?: number;
   isSaving?: boolean;
   isConceding?: boolean;
   onRotate: () => void;
@@ -67,6 +69,7 @@ export interface ActiveGameControlsProps {
 
 export function ActiveGameControls({
   viewOnly = false,
+  turnSeat,
   isSaving = false,
   isConceding = false,
   onRotate,
@@ -76,10 +79,26 @@ export function ActiveGameControls({
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
   // Swapping buttons would drop keyboard focus, so move it with the choice.
   const [returnTo, setReturnTo] = useState<PendingAction>(null);
+  const [askedInTurn, setAskedInTurn] = useState(turnSeat);
   const controls = useRef<HTMLElement>(null);
   const busy = isSaving || isConceding;
 
+  // A question asked in one turn must not be answered in another, or by the
+  // next player after a handoff.
+  if (pendingAction && (viewOnly || askedInTurn !== turnSeat)) {
+    setPendingAction(null);
+  }
+
   useEffect(() => {
+    const focused = document.activeElement;
+    // A turn can close the question while focus is somewhere else.
+    if (
+      focused !== document.body &&
+      focused !== null &&
+      !controls.current?.contains(focused)
+    ) {
+      return;
+    }
     controls.current
       ?.querySelector<HTMLButtonElement>('[data-take-focus="true"]')
       ?.focus({ preventScroll: true });
@@ -88,6 +107,7 @@ export function ActiveGameControls({
   function ask(action: 'save' | 'concede') {
     setPendingAction(action);
     setReturnTo(action);
+    setAskedInTurn(turnSeat);
   }
 
   function confirm() {
@@ -96,7 +116,7 @@ export function ActiveGameControls({
     if (pendingAction === 'concede') onConcede?.();
   }
 
-  if (!viewOnly && pendingAction) {
+  if (pendingAction) {
     return (
       <section
         ref={controls}
@@ -113,7 +133,7 @@ export function ActiveGameControls({
           Cancel
         </Button>
         <Button
-          variant={pendingAction === 'save' ? 'gold' : 'danger'}
+          variant={pendingAction === 'save' ? 'gold' : 'feltDanger'}
           size="lg"
           onClick={confirm}
           disabled={busy}

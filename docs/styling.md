@@ -87,13 +87,19 @@ felt.
   quieter gold, so they do not look like a move.
 - **Team chips** differ by color and by the mark inside them: a circle for blue,
   a triangle for green and a diamond for red. A solid gold rim marks a chip in a
-  completed line. Use `TeamChip` wherever a team appears beside the board.
+  completed line. Use `TeamChip` wherever a team appears beside the board. Its
+  colors are the `chipBlue`, `chipGreen` and `chipRed` tokens. They are brighter
+  than `teamBlue`, `teamGreen` and `teamRed` so they stand out on felt and over a
+  card, and they are the same in both themes.
 - **The board stays readable while a card is selected.** Full cards that cannot be
   played fade slightly. Chips and large ranks do not fade.
 - **A turn never resizes the board.** Player cards, the guidance line and the
   actions keep their size when the turn, selection or message changes.
-- **Table-only colors** sit beside the component that uses them. Move one to
-  `@sequence/design-tokens` when a second surface needs it.
+- **Controls on the table** need colors made for felt in light mode too. On web,
+  use the `felt` badge and the `feltDanger` button there.
+- **Other table-only colors**, such as the board frame and playable spaces, sit
+  beside the component that uses them. Move one to `@sequence/design-tokens` when
+  other surfaces need it.
 
 The palette test in `@sequence/design-tokens` holds text pairs at 4.5:1 or
 better in both themes. Add a pair there when you put text on a new surface.

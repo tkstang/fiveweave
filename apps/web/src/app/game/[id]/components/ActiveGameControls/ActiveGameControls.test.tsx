@@ -75,6 +75,21 @@ describe('<ActiveGameControls>', () => {
     expect(screen.getByRole('button', { name: 'Concede' })).toHaveFocus();
   });
 
+  it('drops an open confirmation when the turn changes', async () => {
+    const { rerender } = render(
+      <ActiveGameControls turnSeat={0} onRotate={vi.fn()} />,
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: /save and exit/i }),
+    );
+    rerender(<ActiveGameControls turnSeat={1} onRotate={vi.fn()} />);
+
+    expect(screen.queryByRole('button', { name: /confirm save/i })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: /save and exit/i }),
+    ).toHaveFocus();
+  });
+
   it('offers only the board view between shared turns', async () => {
     const onRotate = vi.fn();
     render(<ActiveGameControls viewOnly onRotate={onRotate} />);

@@ -792,7 +792,10 @@ export default function GameRouteScreen() {
       <Text
         accessibilityLiveRegion="polite"
         accessibilityRole="alert"
+        adjustsFontSizeToFit
         maxFontSizeMultiplier={1.2}
+        minimumFontScale={0.7}
+        numberOfLines={1}
         style={[
           styles.streamNotificationText,
           styles.headerNotice,

@@ -8,6 +8,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -199,14 +200,44 @@ describe('<GamePage>', () => {
     };
     openGame(snapshot);
     expect(screen.queryByText('Your turn')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Concede' }));
+    expect(
+      screen.getByRole('button', { name: 'Confirm concede' }),
+    ).toBeVisible();
 
+    // The veil has to be there from the first paint, so check every node that
+    // was added and not only what is left once effects have run.
+    const observer = new MutationObserver(() => {});
+    observer.observe(document.body, { childList: true, subtree: true });
     receive({ ...snapshot, currentSeat: 1 });
+    const shown = observer
+      .takeRecords()
+      .flatMap((record) => [...record.addedNodes])
+      .filter((node) => node instanceof Element);
+    observer.disconnect();
+    expect(shown).not.toHaveLength(0);
+    for (const node of shown) {
+      expect(node.outerHTML).not.toContain('aria-label="8H"');
+    }
     expect(screen.getByRole('status')).toHaveTextContent('Pass device');
+    expect(screen.getByText('Pass to Riya')).toBeVisible();
+
+    // The timer can end that turn too before anyone takes the device.
+    receive({ ...snapshot, currentSeat: 0 });
+    expect(screen.getByText('Pass to You')).toBeVisible();
+    expect(screen.queryByLabelText('Your hand')).toBeNull();
+    receive({ ...snapshot, currentSeat: 1 });
+    expect(screen.getByText('Pass to Riya')).toBeVisible();
     expect(screen.queryByLabelText('Your hand')).toBeNull();
     expect(screen.getByRole('button', { name: 'Rotate board' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Concede' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Show hand' }));
     expect(screen.getByLabelText('Your hand')).toBeVisible();
+    expect(screen.getByLabelText('8H')).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Confirm concede' }),
+    ).toBeNull();
+    expect(screen.getByRole('button', { name: 'Concede' })).toBeVisible();
     expect(screen.getByRole('status')).toHaveTextContent("Riya's turn");
     expect(screen.queryByText('Your turn')).toBeNull();
   });
@@ -230,7 +261,7 @@ describe('<GamePage>', () => {
     ).toBeInTheDocument();
   });
 
-  it('keeps the chosen board faces on this device and the hand as full cards', () => {
+  it('switches board faces and rotates the board without changing the hand', () => {
     // Node 26 can expose an unavailable localStorage in the jsdom worker, and
     // jsdom has no modal dialogs.
     const storage = new Map<string, string>();
@@ -256,10 +287,21 @@ describe('<GamePage>', () => {
       fireEvent.click(screen.getByRole('radio', { name: /large ranks/i }));
       expect(cell().querySelector('img')).toBeNull();
       expect(screen.getByLabelText('5C').querySelector('img')).not.toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Rotate board' }));
+      expect(within(cell()).getByText(/5♣/)).toHaveStyle({
+        transform: 'rotate(-90deg)',
+      });
 
       cleanup();
       openGame(fixture('active-your-turn'));
       expect(cell().querySelector('img')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Board settings' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'Full cards' }));
+      expect(cell().querySelector('img')).not.toBeNull();
+
+      cleanup();
+      openGame(fixture('active-your-turn'));
+      expect(cell().querySelector('img')).not.toBeNull();
     } finally {
       vi.unstubAllGlobals();
       if (original) Object.defineProperty(prototype, 'showModal', original);

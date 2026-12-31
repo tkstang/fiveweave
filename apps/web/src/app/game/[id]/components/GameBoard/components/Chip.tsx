@@ -3,14 +3,6 @@ import * as stylex from '@stylexjs/stylex';
 
 import { color, radius } from '@/styles/tokens.stylex.ts';
 
-// The table uses brighter chips than the team colors on cream surfaces, so
-// they stay distinct on felt and over a playing card in both themes.
-const CHIP_COLOR: Record<Team, string> = {
-  1: '#317ae5',
-  2: '#079762',
-  3: '#cf4237',
-};
-
 const styles = stylex.create({
   disc: {
     display: 'block',
@@ -21,7 +13,9 @@ const styles = stylex.create({
       '0 1px 3px rgba(4,19,24,0.55), inset 0 0 0 1px rgba(255,255,255,0.38), inset 0 -2px 2px rgba(0,0,0,0.16)',
   },
   sized: (size: string) => ({ width: size }),
-  tint: (background: string) => ({ backgroundColor: background }),
+  blue: { backgroundColor: color.chipBlue },
+  green: { backgroundColor: color.chipGreen },
+  red: { backgroundColor: color.chipRed },
   onBoard: {
     position: 'absolute',
     // Size by width so the chip stays round on a portrait cell.
@@ -36,6 +30,12 @@ const styles = stylex.create({
     boxShadow: `0 0 0 2px ${color.boardGold}, 0 1px 3px rgba(4,19,24,0.55)`,
   },
 });
+
+const TEAM_STYLE = {
+  1: styles.blue,
+  2: styles.green,
+  3: styles.red,
+} as const satisfies Record<Team, unknown>;
 
 /** Teams differ by mark as well as color; locked chips swap dashes for gold. */
 function ChipMarks({ team, locked }: { team: Team; locked: boolean }) {
@@ -62,11 +62,7 @@ export function TeamChip({ team, size }: { team: Team; size: string }) {
   return (
     <span
       aria-hidden
-      {...stylex.props(
-        styles.disc,
-        styles.sized(size),
-        styles.tint(CHIP_COLOR[team]),
-      )}
+      {...stylex.props(styles.disc, styles.sized(size), TEAM_STYLE[team])}
     >
       <ChipMarks team={team} locked={false} />
     </span>
@@ -94,7 +90,7 @@ export function Chip({
         styles.disc,
         styles.onBoard,
         belowIndex && styles.belowIndex,
-        styles.tint(CHIP_COLOR[team]),
+        TEAM_STYLE[team],
         winning && styles.winning,
       )}
     >

@@ -103,5 +103,6 @@ describe('PlayerRail', () => {
         styleFor(getByTestId(`game.player.${seat}.team`)).backgroundColor,
     );
     expect(chips).toEqual([CHIP_COLOR[1], CHIP_COLOR[2], CHIP_COLOR[3]]);
+    expect(new Set(chips).size).toBe(3);
   });
 });
