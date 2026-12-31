@@ -6,6 +6,7 @@ import { Button } from '../components/Button.tsx';
 import { testId } from '../test/test-ids.ts';
 import { nativeRadius, nativeTypography } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';
+import { TeamChip } from './GameBoard/TeamChip.tsx';
 import { TEAM_META } from './LobbyTeams.tsx';
 
 export interface GameOverProps {
@@ -83,10 +84,10 @@ export function GameOver({
     : [];
   const seatLabel = players.find((player) => player.seat === mySeat)?.name;
   const detail = reasonLabel(endReason);
-  const chipColor =
+  const winningChipTeam =
     winnerTeam &&
     (endReason === 'win' || (endReason === null && winningSequences.length > 0))
-      ? colors[TEAM_META[winnerTeam].badge]
+      ? winnerTeam
       : null;
 
   return (
@@ -100,20 +101,10 @@ export function GameOver({
     >
       <View style={[styles.header, { backgroundColor: colors.feltDark }]}>
         <Text style={[styles.eyebrow, { color: colors.feltMuted }]}>Final</Text>
-        {chipColor ? (
+        {winningChipTeam ? (
           <View style={styles.line} accessibilityElementsHidden>
             {[0, 1, 2, 3, 4].map((index) => (
-              <View
-                key={index}
-                style={[
-                  styles.chip,
-                  { backgroundColor: chipColor, borderColor: colors.gold },
-                ]}
-              >
-                <View
-                  style={[styles.ring, { borderColor: colors.textOnDark }]}
-                />
-              </View>
+              <TeamChip key={index} team={winningChipTeam} size={26} locked />
             ))}
           </View>
         ) : null}
@@ -234,14 +225,6 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   line: { flexDirection: 'row', gap: 6, marginVertical: 4 },
-  chip: { borderWidth: 1, borderRadius: 13, padding: 4 },
-  ring: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-  },
   title: {
     ...nativeTypography.title,
     fontSize: 34,

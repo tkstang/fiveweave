@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import type { LayoutChangeEvent, StyleProp, ViewStyle } from 'react-native';
 import { ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import {
   nativeChromeSize,
@@ -10,6 +9,7 @@ import {
   nativeTypography,
 } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';
+import { Felt } from './Felt.tsx';
 
 export interface ScreenProps {
   children: ReactNode;
@@ -58,7 +58,12 @@ function ScreenRoot({
       ]}
       testID={testID}
     >
-      {felt ? <FeltSurface /> : null}
+      {felt ? (
+        <>
+          <StatusBar barStyle="light-content" />
+          <Felt />
+        </>
+      ) : null}
       <View style={styles.root}>
         {header}
         {scroll ? (
@@ -83,30 +88,6 @@ function ScreenRoot({
         )}
       </View>
     </SafeAreaView>
-  );
-}
-
-function FeltSurface() {
-  const { colors } = useTheme();
-  return (
-    <>
-      <StatusBar barStyle="light-content" />
-      <Svg
-        height="100%"
-        pointerEvents="none"
-        preserveAspectRatio="none"
-        style={StyleSheet.absoluteFill}
-        width="100%"
-      >
-        <Defs>
-          <RadialGradient cx="49%" cy="34%" id="felt" rx="55%" ry="71%">
-            <Stop offset="0" stopColor={colors.felt} />
-            <Stop offset="1" stopColor={colors.feltDark} />
-          </RadialGradient>
-        </Defs>
-        <Rect fill="url(#felt)" height="100%" width="100%" />
-      </Svg>
-    </>
   );
 }
 
