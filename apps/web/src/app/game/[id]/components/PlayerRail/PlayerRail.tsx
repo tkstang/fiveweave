@@ -340,7 +340,7 @@ export function PlayerRail({
                   {player.name}
                 </span>
                 <span {...stylex.props(styles.srOnly)}>
-                  {TEAM_META[player.team].name} team
+                  Team {player.team}, {TEAM_META[player.team].name}
                 </span>
                 <span
                   {...stylex.props(

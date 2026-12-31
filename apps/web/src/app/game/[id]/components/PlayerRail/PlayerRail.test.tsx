@@ -37,7 +37,7 @@ describe('<PlayerRail>', () => {
 
     expect(screen.getByText('Host')).toBeInTheDocument();
     expect(screen.getByText('Guest')).toBeInTheDocument();
-    expect(screen.getByText('Green team')).toBeInTheDocument();
+    expect(screen.getByText('Team 2, Green')).toBeInTheDocument();
     expect(screen.getByText('Your turn')).toBeVisible();
     expect(screen.getByText('Round 4')).toBeInTheDocument();
     expect(screen.getByText('Lines 1 – 0')).toBeInTheDocument();
