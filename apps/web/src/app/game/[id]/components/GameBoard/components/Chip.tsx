@@ -40,17 +40,19 @@ export function Chip({
   const label = `Team ${team} chip${locked ? ' locked' : ''}`;
   return (
     <span
-      aria-label={label}
       {...stylex.props(
         styles.onBoard,
         belowIndex && styles.belowIndex,
         winning && styles.winning,
       )}
     >
-      <span id={descriptionId} hidden>
-        {label}
-      </span>
-      <TeamChip team={team} locked={locked} size="100%" />
+      <TeamChip
+        id={descriptionId}
+        alt={label}
+        team={team}
+        locked={locked}
+        size="100%"
+      />
     </span>
   );
 }

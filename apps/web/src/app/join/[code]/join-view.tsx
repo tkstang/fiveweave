@@ -213,10 +213,9 @@ export function JoinView({
           <ul {...stylex.props(styles.roster)}>
             {preview.players.map((p) => (
               <li key={p.seat} {...stylex.props(styles.rosterRow)}>
-                <TeamChip
-                  team={p.team === 1 || p.team === 2 ? p.team : 3}
-                  size="12px"
-                />
+                {p.team === 1 || p.team === 2 || p.team === 3 ? (
+                  <TeamChip team={p.team} alt={`Team ${p.team}`} size="16px" />
+                ) : null}
                 <span>{p.name}</span>
                 {p.isCreator ? <Badge tone="neutral">Host</Badge> : null}
                 {p.isGuest ? (

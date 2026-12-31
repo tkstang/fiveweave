@@ -424,7 +424,7 @@ export function LobbyTeams({
               {...stylex.props(styles.teamBand, teamStyles[team])}
             >
               <div {...stylex.props(styles.teamHeading)}>
-                <TeamChip team={team} size="10px" />
+                <TeamChip team={team} size="16px" />
                 {meta.name}
               </div>
               <div {...stylex.props(styles.slotRow)}>
