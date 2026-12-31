@@ -21,11 +21,8 @@ const styles = stylex.create({
   },
 });
 
-export function chipLabel(team: Team, locked: boolean) {
-  return `Team ${team} chip${locked ? ' locked' : ''}`;
-}
-
 export interface ChipProps {
+  descriptionId: string;
   team: Team;
   locked?: boolean;
   winning?: boolean;
@@ -34,21 +31,25 @@ export interface ChipProps {
 }
 
 export function Chip({
+  descriptionId,
   team,
   locked = false,
   winning = false,
   belowIndex = false,
 }: ChipProps) {
+  const label = `Team ${team} chip${locked ? ' locked' : ''}`;
   return (
     <span
-      role="img"
-      aria-label={chipLabel(team, locked)}
+      aria-label={label}
       {...stylex.props(
         styles.onBoard,
         belowIndex && styles.belowIndex,
         winning && styles.winning,
       )}
     >
+      <span id={descriptionId} hidden>
+        {label}
+      </span>
       <TeamChip team={team} locked={locked} size="100%" />
     </span>
   );
