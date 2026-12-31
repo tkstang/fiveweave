@@ -85,8 +85,8 @@ felt.
   playable spaces and the selected card. The guidance line and the player whose
   turn it is are gold too. The board frame, header and chip rims use thin or
   quieter gold, so they do not look like a move.
-- **Team chips** share the [same artwork](../assets/chips/) on web and iPhone
-  in both themes. The woven five and rim marks are pressed into the team color.
+- **Team chips** use the same files in `assets/chips/` on web and iPhone in
+  both themes. The woven five and rim marks are pressed into the team color.
   Blue has six wide bars, green has four pairs and red has eight narrow bars.
   A gold ring inside the rim marks a completed line. Use `TeamChip` beside the
   board so the player indicators match the pieces. Board controls announce the
