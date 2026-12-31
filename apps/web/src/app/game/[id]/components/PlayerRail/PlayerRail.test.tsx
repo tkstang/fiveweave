@@ -40,8 +40,29 @@ describe('<PlayerRail>', () => {
     expect(screen.getByText('Green team')).toBeInTheDocument();
     expect(screen.getByText('Your turn')).toBeVisible();
     expect(screen.getByText('4')).toBeInTheDocument();
-    expect(screen.getByText('1/0/0')).toBeInTheDocument();
+    expect(screen.getByText('1/0')).toBeInTheDocument();
     expect(screen.getByAltText('AC last played')).toBeInTheDocument();
+  });
+
+  it.each([
+    { label: 'two teams across four seats', teams: [1, 2, 1, 2], lines: '1/0' },
+    {
+      label: 'three teams seated out of order',
+      teams: [3, 1, 2],
+      lines: '1/0/0',
+    },
+  ] as const)('shows one line total per team: $label', ({ teams, lines }) => {
+    render(
+      <PlayerRail
+        {...props({
+          players: teams.map((team, seat) =>
+            player(seat, team, `Player ${seat + 1}`),
+          ),
+        })}
+      />,
+    );
+
+    expect(screen.getByText(lines)).toBeInTheDocument();
   });
 
   it('formats the active timer from the server deadline', () => {

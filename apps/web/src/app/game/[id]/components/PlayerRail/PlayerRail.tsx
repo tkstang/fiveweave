@@ -249,6 +249,9 @@ export function PlayerRail({
   nowMs,
 }: PlayerRailProps) {
   const counts = useMemo(() => sequenceCounts(sequences), [sequences]);
+  const teams = ([1, 2, 3] as const).filter((team) =>
+    players.some((player) => player.team === team),
+  );
 
   return (
     <header {...stylex.props(styles.header)}>
@@ -311,7 +314,7 @@ export function PlayerRail({
         <div {...stylex.props(styles.stat)}>
           <div {...stylex.props(styles.statLabel)}>Lines</div>
           <div {...stylex.props(styles.statValue)}>
-            {counts[1]}/{counts[2]}/{counts[3]}
+            {teams.map((team) => counts[team]).join('/')}
           </div>
         </div>
         <TimerDisplay

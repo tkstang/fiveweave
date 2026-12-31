@@ -48,6 +48,9 @@ export function PlayerRail({
     3: colors.teamRed,
   } as const satisfies TeamColorMap;
   const counts = useMemo(() => sequenceCounts(sequences), [sequences]);
+  const teams = ([1, 2, 3] as const).filter((team) =>
+    players.some((player) => player.team === team),
+  );
 
   return (
     <View
@@ -168,7 +171,7 @@ export function PlayerRail({
         </View>
         <View style={styles.stat} testID={testId('game', 'sequences')}>
           <Text style={[styles.statValue, { color: colors.textOnDark }]}>
-            Lines {counts[1]}/{counts[2]}/{counts[3]}
+            Lines {teams.map((team) => counts[team]).join('/')}
           </Text>
         </View>
         <TimerBadge
