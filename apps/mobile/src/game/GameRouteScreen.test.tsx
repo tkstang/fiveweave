@@ -836,6 +836,75 @@ describe('GameRouteScreen active turn flow', () => {
     });
   });
 
+  it('announces each new line and keeps a paused choice visible but disabled', async () => {
+    const announce = jest.mocked(AccessibilityInfo.announceForAccessibility);
+    announce.mockClear();
+    const first = fixtureView('sequence-choice');
+    mockStreamView = { ...first, status: 'frozen' };
+    const { getByTestId, getByRole, rerender } = await render(
+      <GameRouteScreen />,
+    );
+    expect(getByTestId('sequenceChoice.window.0')).toBeDisabled();
+    await fireEvent.press(getByTestId('sequenceChoice.submit'));
+    expect(mockMutate).not.toHaveBeenCalled();
+    expect(announce).not.toHaveBeenCalledWith('Choose a line of five');
+
+    mockStreamView = first;
+    await rerender(<GameRouteScreen />);
+    expect(
+      getByRole('header', { name: 'Choose a line of five' }),
+    ).toBeOnTheScreen();
+    expect(getByTestId('sequenceChoice.submit')).toBeEnabled();
+    expect(announce).toHaveBeenLastCalledWith('Choose a line of five');
+    announce.mockClear();
+    mockStreamView = { ...first, pendingChoice: { ...first.pendingChoice! } };
+    await rerender(<GameRouteScreen />);
+    expect(announce).not.toHaveBeenCalled();
+
+    mockStreamView = {
+      ...first,
+      pendingChoice: {
+        seat: 0,
+        placed: '14C',
+        cells: ['14C', '1AD', '19C', '16D', '12C', '2QH'],
+      },
+    };
+    await rerender(<GameRouteScreen />);
+    expect(announce).toHaveBeenLastCalledWith('Choose a line of five');
+  });
+
+  it('preselects the only line reusing at most one locked chip', async () => {
+    const cells = [
+      '14S',
+      '1QH',
+      '15S',
+      '1KH',
+      '16S',
+      '17D',
+      '12C',
+      '18D',
+      '13C',
+    ];
+    mockStreamView = fixtureView('sequence-choice', {
+      board: Object.fromEntries(
+        cells.map((cell, index) => [
+          cell,
+          { chip: 1, lockedBy: index < 5 ? 1 : undefined },
+        ]),
+      ),
+      sequences: [{ id: 1, team: 1, cells: cells.slice(0, 5) }],
+      pendingChoice: { seat: 0, placed: '17D', cells },
+    });
+    const { getByTestId, queryByTestId } = await render(<GameRouteScreen />);
+    expect(queryByTestId('sequenceChoice.window.1')).toBeNull();
+    await fireEvent.press(getByTestId('sequenceChoice.submit'));
+    expect(mockMutate).toHaveBeenCalledWith({
+      cells: cells.slice(4),
+      gameId: mockGameId,
+      version: 12,
+    });
+  });
+
   it('shows a frozen sequence-choice banner without the sheet for another seat', async () => {
     mockStreamView = fixtureView('sequence-choice', {
       pendingChoice: {
@@ -848,7 +917,9 @@ describe('GameRouteScreen active turn flow', () => {
     const { getByTestId, queryByTestId } = await render(<GameRouteScreen />);
 
     expect(queryByTestId('sequenceChoice.sheet')).toBeNull();
-    expect(getByTestId('sequenceChoice.frozen')).toBeTruthy();
+    expect(getByTestId('sequenceChoice.frozen')).toHaveTextContent(
+      'Waiting for Riya to choose a line.',
+    );
   });
 
   it('keeps the lobby branch intact', async () => {

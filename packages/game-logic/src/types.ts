@@ -252,6 +252,8 @@ export type GameEvent =
       readonly type: 'PendingChoice';
       readonly seat: Seat;
       readonly cells: readonly Position[];
+      readonly placed: Position;
+      readonly additionalRuns: readonly (readonly Position[])[];
     }
   | {
       readonly type: 'TurnAdvanced';

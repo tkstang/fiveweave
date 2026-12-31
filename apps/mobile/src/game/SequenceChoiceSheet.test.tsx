@@ -29,6 +29,7 @@ describe('SequenceChoiceSheet', () => {
 
     const { getByTestId, queryByTestId } = await render(
       <SequenceChoiceSheet
+        board={{}}
         mySeat={0}
         onChoose={onChoose}
         onHighlightedCellsChange={onHighlightedCellsChange}
@@ -60,14 +61,16 @@ describe('SequenceChoiceSheet', () => {
     const user = userEvent.setup();
     const onChoose = jest.fn();
     const cells = ['1WW', '1AH', '17S', '12H', '18S', '1TD'];
-    const { getByRole, getByText } = await render(
+    const choice = () => (
       <SequenceChoiceSheet
+        board={{ '1WW': { lockedBy: 1 }, '17S': { chip: 1, lockedBy: 1 } }}
         mySeat={0}
         onChoose={onChoose}
         pendingChoice={{ seat: 0, cells, placed: '1AH' }}
         version={8}
-      />,
+      />
     );
+    const { getByRole, getByText, rerender } = await render(choice());
     expect(getByText('★', { includeHiddenElements: true })).toBeOnTheScreen();
     expect(
       getByRole('button', {
@@ -78,6 +81,8 @@ describe('SequenceChoiceSheet', () => {
     await user.press(
       getByRole('button', { name: /Line 2, ace of hearts, .*10 of diamonds/ }),
     );
+    // An equivalent fresh snapshot must not silently reset the chosen line.
+    await rerender(choice());
     await user.press(getByRole('button', { name: 'Lock line' }));
     expect(onChoose).toHaveBeenCalledWith({
       cells: cells.slice(1),
@@ -89,6 +94,7 @@ describe('SequenceChoiceSheet', () => {
     const onHighlightedCellsChange = jest.fn();
     const { getByText, rerender } = await render(
       <SequenceChoiceSheet
+        board={{}}
         mySeat={0}
         onChoose={jest.fn()}
         onHighlightedCellsChange={onHighlightedCellsChange}
@@ -99,6 +105,7 @@ describe('SequenceChoiceSheet', () => {
 
     await rerender(
       <SequenceChoiceSheet
+        board={{}}
         mySeat={0}
         onChoose={jest.fn()}
         onHighlightedCellsChange={onHighlightedCellsChange}
@@ -130,6 +137,7 @@ describe('SequenceChoiceSheet', () => {
 
     const { getByText, queryByTestId } = await render(
       <SequenceChoiceSheet
+        board={{}}
         mySeat={0}
         onChoose={jest.fn()}
         onHighlightedCellsChange={onHighlightedCellsChange}
@@ -154,6 +162,7 @@ describe('SequenceChoiceSheet', () => {
 
     const { getByTestId, getByText } = await render(
       <SequenceChoiceSheet
+        board={{}}
         mySeat={0}
         onChoose={onChoose}
         pendingChoice={malformedChoice}

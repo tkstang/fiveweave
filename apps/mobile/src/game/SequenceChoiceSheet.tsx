@@ -1,5 +1,5 @@
-import type { PendingChoiceView } from '@sequence/client-state';
-import type { Position } from '@sequence/game-logic';
+import type { GameViewState, PendingChoiceView } from '@sequence/client-state';
+import { isCorner, type Position } from '@sequence/game-logic';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -16,6 +16,9 @@ export interface SequenceChoiceSubmit {
 }
 
 export interface SequenceChoiceSheetProps {
+  board: GameViewState['board'];
+  chooserName?: string;
+  disabled?: boolean;
   errorMessage?: string | null;
   isSubmitting?: boolean;
   mySeat: number;
@@ -33,14 +36,20 @@ interface SequenceWindow {
 
 export function sequenceChoiceWindows(
   pendingChoice: PendingChoiceView,
+  board: GameViewState['board'],
 ): SequenceWindow[] {
   const placed = pendingChoice.placed;
   const windows: SequenceWindow[] = [];
 
   for (let start = 0; start <= pendingChoice.cells.length - 5; start += 1) {
     const cells = pendingChoice.cells.slice(start, start + 5);
-    if (cells.length !== 5) continue;
     if (placed && !cells.includes(placed)) continue;
+    // Every chip in this run is ours. Shared wild corners are never chips,
+    // even if a SequenceCompleted event marked their position as locked.
+    const locked = cells.filter(
+      (cell) => !isCorner(cell) && board[cell]?.lockedBy !== undefined,
+    );
+    if (locked.length > 1) continue;
 
     windows.push({
       cells,
@@ -53,6 +62,9 @@ export function sequenceChoiceWindows(
 }
 
 export function SequenceChoiceSheet({
+  board,
+  chooserName,
+  disabled = false,
   errorMessage = null,
   isSubmitting = false,
   mySeat,
@@ -63,18 +75,16 @@ export function SequenceChoiceSheet({
 }: SequenceChoiceSheetProps) {
   const { colors } = useTheme();
   const windows = useMemo(
-    () => (pendingChoice ? sequenceChoiceWindows(pendingChoice) : []),
-    [pendingChoice],
+    () => (pendingChoice ? sequenceChoiceWindows(pendingChoice, board) : []),
+    [pendingChoice, board],
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const ownsChoice = pendingChoice?.seat === mySeat;
+  // A fresh snapshot of the same run must preserve the player's pick.
+  // A new run has different cell IDs, so it starts on the first legal line.
   const selectedWindow =
     windows.find((window) => window.id === selectedId) ?? windows[0] ?? null;
   const hasAdditionalRuns = (pendingChoice?.additionalRuns?.length ?? 0) > 0;
-
-  useEffect(() => {
-    setSelectedId(windows[0]?.id ?? null);
-  }, [pendingChoice, windows]);
 
   useEffect(() => {
     onHighlightedCellsChange?.(
@@ -97,13 +107,15 @@ export function SequenceChoiceSheet({
         testID={testId('sequenceChoice', 'frozen')}
       >
         <Text style={[styles.frozenText, { color: colors.text }]}>
-          Waiting for seat {pendingChoice.seat + 1} to choose a line.
+          Waiting for {chooserName ?? `seat ${pendingChoice.seat + 1}`} to
+          choose a line.
         </Text>
       </View>
     );
   }
 
-  const submitDisabled = isSubmitting || selectedWindow === null;
+  const choicesDisabled = disabled || isSubmitting;
+  const submitDisabled = choicesDisabled || selectedWindow === null;
 
   return (
     <View
@@ -115,7 +127,10 @@ export function SequenceChoiceSheet({
       testID={testId('sequenceChoice', 'sheet')}
     >
       <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.text }]}>
+        <Text
+          accessibilityRole="header"
+          style={[styles.title, { color: colors.text }]}
+        >
           Choose a line of five
         </Text>
         {pendingChoice.placed ? (
@@ -133,7 +148,8 @@ export function SequenceChoiceSheet({
             <Pressable
               accessibilityLabel={`Line ${index + 1}, ${window.label}`}
               accessibilityRole="button"
-              accessibilityState={{ selected }}
+              accessibilityState={{ selected, disabled: choicesDisabled }}
+              disabled={choicesDisabled}
               key={window.id}
               onPress={() => setSelectedId(window.id)}
               style={[
@@ -148,7 +164,11 @@ export function SequenceChoiceSheet({
               testID={testId('sequenceChoice', 'window', index)}
             >
               <LineCards cells={window.cells} />
-              {selected ? <GameIcon name="check" color={colors.gold} /> : null}
+              <View style={styles.check}>
+                {selected ? (
+                  <GameIcon name="check" color={colors.gold} />
+                ) : null}
+              </View>
             </Pressable>
           );
         })}
@@ -240,5 +260,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
+  check: { width: 20, height: 20 },
   windowList: { gap: 6 },
 });

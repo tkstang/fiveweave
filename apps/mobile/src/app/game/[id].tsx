@@ -436,6 +436,12 @@ function ActiveGameView({
         ) : null}
         {pendingChoice ? (
           <SequenceChoiceSheet
+            board={view.board}
+            chooserName={
+              view.players.find((player) => player.seat === pendingChoice.seat)
+                ?.name
+            }
+            disabled={interactionDisabled}
             errorMessage={choiceError}
             isSubmitting={chooseSequenceCells.isPending}
             mySeat={view.mySeat}
@@ -569,18 +575,27 @@ function GameStateView({
   const currentPlayerName =
     view.players.find((player) => player.seat === view.currentSeat)?.name ??
     `Seat ${view.currentSeat + 1}`;
+  // Two crossing runs can require separate decisions on the same turn.
+  const choiceRun =
+    view.status === 'active' &&
+    !handoffVisible &&
+    view.pendingChoice?.seat === activeSeat
+      ? view.pendingChoice.cells.join('|')
+      : null;
   const turnMessage =
     view.status !== 'active'
       ? null
       : handoffVisible
         ? `Pass to ${currentPlayerName}`
-        : view.currentSeat === activeSeat
-          ? 'Your turn'
-          : `${currentPlayerName}'s turn`;
+        : choiceRun
+          ? 'Choose a line of five'
+          : view.currentSeat === activeSeat
+            ? 'Your turn'
+            : `${currentPlayerName}'s turn`;
   // React Native live regions are Android-only. Announce turns to VoiceOver.
   useEffect(() => {
     if (turnMessage) AccessibilityInfo.announceForAccessibility(turnMessage);
-  }, [turnMessage, view.currentSeat]);
+  }, [turnMessage, view.currentSeat, choiceRun]);
   const visibleActiveView: GameViewState = {
     ...view,
     hand: [...activeHand],

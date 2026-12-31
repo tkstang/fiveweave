@@ -467,9 +467,15 @@ describe('applyMove — chained >5 runs resolve sequentially (m4)', () => {
     // First choice is frozen; a second run is queued.
     expect(placement.nextState.pendingChoice).toBeDefined();
     expect(placement.nextState.pendingChoice?.additionalRuns?.length).toBe(1);
-    expect(
-      placement.events.filter((e) => e.type === 'PendingChoice'),
-    ).toHaveLength(1);
+    expect(placement.events.filter((e) => e.type === 'PendingChoice')).toEqual([
+      {
+        type: 'PendingChoice',
+        seat: 0,
+        cells: horizontal,
+        placed,
+        additionalRuns: [vertical],
+      },
+    ]);
     expect(placement.events.some((e) => e.type === 'TurnAdvanced')).toBe(false);
 
     // Resolve the first run → its sequence locks AND a fresh PendingChoice for
@@ -488,7 +494,15 @@ describe('applyMove — chained >5 runs resolve sequentially (m4)', () => {
     expect(r1.nextState.sequences).toHaveLength(1);
     expect(r1.nextState.pendingChoice).toBeDefined();
     expect(r1.events.some((e) => e.type === 'SequenceCompleted')).toBe(true);
-    expect(r1.events.some((e) => e.type === 'PendingChoice')).toBe(true);
+    expect(r1.events.filter((e) => e.type === 'PendingChoice')).toEqual([
+      {
+        type: 'PendingChoice',
+        seat: 0,
+        cells: vertical,
+        placed,
+        additionalRuns: [],
+      },
+    ]);
     expect(r1.events.some((e) => e.type === 'TurnAdvanced')).toBe(false);
 
     // Resolve the second run → second sequence locks; in a 2-team game that is
