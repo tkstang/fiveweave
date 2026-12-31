@@ -57,7 +57,7 @@ test.describe('pass-and-play and hard mode', () => {
     page,
   }) => {
     const { gameId } = await createLocalGame(page.context(), 'SlowHost');
-    let answer = () => {};
+    let answer!: () => void;
     const held = new Promise<void>((resolve) => {
       answer = resolve;
     });
@@ -69,10 +69,13 @@ test.describe('pass-and-play and hard mode', () => {
     const board = page.getByRole('grid', { name: /fiveweave board/i });
     await expect(page.getByLabel('Your hand')).toBeVisible();
     const before = await board.boundingBox();
-    await playFirstHighlightedMove(page);
-    await expect(page.getByText('Playing…')).toBeVisible();
-    expect(await board.boundingBox()).toEqual(before);
-    answer();
+    try {
+      await playFirstHighlightedMove(page);
+      await expect(page.getByText('Playing…')).toBeVisible();
+      expect(await board.boundingBox()).toEqual(before);
+    } finally {
+      answer();
+    }
     await expect(page.getByRole('button', { name: 'Show hand' })).toBeVisible();
   });
 
