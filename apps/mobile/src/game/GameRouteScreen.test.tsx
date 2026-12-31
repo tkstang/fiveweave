@@ -226,6 +226,7 @@ function localTurnView(
       },
     ],
     playerCount: 2,
+    round: 1,
     teams: [1, 2],
     ...overrides,
   });
@@ -638,7 +639,7 @@ describe('GameRouteScreen active turn flow', () => {
     expect(getByText('Pass to Riya')).toBeTruthy();
 
     const previousConfirm = getByTestId('handoff.confirm');
-    mockStreamView = localTurnView(0, { timerSeconds: 30 });
+    mockStreamView = localTurnView(0, { round: 2, timerSeconds: 30 });
     await rerender(<GameRouteScreen />);
     expect(getByText('Pass to You')).toBeTruthy();
     // A press begun by the previous recipient must not carry over.
@@ -671,6 +672,52 @@ describe('GameRouteScreen active turn flow', () => {
     expect(getByTestId('hand.card.AH')).toBeTruthy();
     expect(queryByTestId('hand.card.5C')).toBeNull();
   });
+
+  it.each([
+    { name: 'Riya', seat: 1, round: 1, card: 'AH', other: '5C' },
+    { name: 'You', seat: 0, round: 2, card: '5C', other: 'AH' },
+  ])(
+    'keeps the hand of $name covered through a pause until it is confirmed',
+    async ({ name, seat, round, card, other }) => {
+      const user = userEvent.setup();
+      const active = localTurnView(seat, { round });
+      const frozen = { ...active, status: 'frozen' as const };
+      // Returning to a paused game starts with the pause.
+      mockStreamView = frozen;
+      const { getByTestId, getByText, queryByTestId, rerender } = await render(
+        <GameRouteScreen />,
+      );
+      const expectCovered = () => {
+        expect(getByText(`Pass to ${name}`)).toBeTruthy();
+        expect(queryByTestId('hand.dock')).toBeNull();
+        expect(queryByTestId(`hand.card.${card}`)).toBeNull();
+        expect(queryByTestId(`hand.card.${other}`)).toBeNull();
+      };
+      expectCovered();
+      mockStreamView = active;
+      await rerender(<GameRouteScreen />);
+      expectCovered();
+      mockStreamView = frozen;
+      await rerender(<GameRouteScreen />);
+      expectCovered();
+      mockStreamView = active;
+      await rerender(<GameRouteScreen />);
+      expectCovered();
+
+      await user.press(getByTestId('handoff.confirm'));
+      expect(getByTestId(`hand.card.${card}`)).toBeEnabled();
+
+      // Later pauses in this turn keep the same hand, and play resumes with it.
+      mockStreamView = frozen;
+      await rerender(<GameRouteScreen />);
+      expect(getByTestId(`hand.card.${card}`)).toBeDisabled();
+      expect(queryByTestId(`hand.card.${other}`)).toBeNull();
+      mockStreamView = active;
+      await rerender(<GameRouteScreen />);
+      expect(getByTestId(`hand.card.${card}`)).toBeEnabled();
+      expect(queryByTestId(`hand.card.${other}`)).toBeNull();
+    },
+  );
 
   it('selects drag mode and submits a cardless move when a dragged chip drops on a cell', async () => {
     const user = userEvent.setup();

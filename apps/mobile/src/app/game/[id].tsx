@@ -173,6 +173,8 @@ function Placeholder({ title, view }: { title: string; view: GameViewState }) {
   );
 }
 
+// Games start in round 1 with seat 0. The round goes up when play returns there.
+const OPENING_TURN = '1:0';
 const PLAY_TOP_PADDING = 6;
 const STACK_GAP = 6;
 // One guidance line, or two of the smaller lines longer messages use.
@@ -541,16 +543,19 @@ function GameStateView({
   const trpc = useTRPC();
   const router = useRouter();
   const [rematchError, setRematchError] = useState<string | null>(null);
-  const [revealedSeat, setRevealedSeat] = useState<number | null>(view.mySeat);
+  // Round and seat name each turn. On a shared device only the creator's opening
+  // turn starts uncovered. Returning to a game cannot tell who holds the device.
+  const turn = `${view.round}:${view.currentSeat}`;
+  const [revealedTurn, setRevealedTurn] = useState(
+    view.mySeat === 0 ? OPENING_TURN : null,
+  );
   const rematch = useMutation(trpc.game.rematch.mutationOptions());
-  const localActiveWithHands =
-    view.local && view.status === 'active' && view.localHands !== undefined;
-  const handoffVisible =
-    localActiveWithHands && view.currentSeat !== revealedSeat;
-  const activeSeat = localActiveWithHands ? view.currentSeat : view.mySeat;
+  const localWithHands = view.local && view.localHands !== undefined;
+  const handoffVisible = localWithHands && turn !== revealedTurn;
+  const activeSeat = localWithHands ? view.currentSeat : view.mySeat;
   const activeHand = visibleHandForSeat({
     fallbackHand: view.hand,
-    local: localActiveWithHands,
+    local: localWithHands,
     localHands: view.localHands,
     seat: activeSeat,
     veiled: handoffVisible,
@@ -587,16 +592,6 @@ function GameStateView({
       setRematchError(rematchMutationMessage(error));
     }
   };
-
-  useEffect(() => {
-    // Keep both hands covered even if the timer cycles back before confirmation.
-    if (!localActiveWithHands) setRevealedSeat(view.currentSeat);
-    else if (handoffVisible) setRevealedSeat(null);
-  }, [handoffVisible, localActiveWithHands, view.currentSeat]);
-
-  function revealHandoff() {
-    setRevealedSeat(activeSeat);
-  }
 
   if (view.status === 'lobby') {
     if (!isLobbyPlayerCount(view.playerCount)) {
@@ -643,13 +638,13 @@ function GameStateView({
     );
   }
 
-  if (view.status === 'active') {
+  if (view.status === 'active' || view.status === 'frozen') {
     if (handoffVisible) {
       return (
         <HandoffScreen
-          key={activeSeat}
+          key={turn}
           lastMoveLabel={view.lastMove?.label}
-          onReveal={revealHandoff}
+          onReveal={() => setRevealedTurn(turn)}
           playerName={activePlayerName}
         />
       );
@@ -658,6 +653,7 @@ function GameStateView({
     return (
       <ActiveGameView
         gameId={gameId}
+        interactionDisabled={view.status === 'frozen'}
         viewportHeight={viewportHeight}
         view={visibleActiveView}
       />
@@ -677,16 +673,6 @@ function GameStateView({
         players={view.players}
         sequences={view.sequences}
         winnerTeam={view.winnerTeam}
-      />
-    );
-  }
-  if (view.status === 'frozen') {
-    return (
-      <ActiveGameView
-        gameId={gameId}
-        interactionDisabled
-        viewportHeight={viewportHeight}
-        view={view}
       />
     );
   }

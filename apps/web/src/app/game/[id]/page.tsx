@@ -75,6 +75,9 @@ const STATUS_LABELS: Partial<Record<GameViewState['status'], string>> = {
   saved: 'Game saved',
 };
 
+// Games start in round 1 with seat 0. The round goes up when play returns there.
+const OPENING_TURN = '1:0';
+
 // These never overlap, so each layout is decided by exactly one of them.
 const WIDE = '@media (min-width: 900px) and (min-height: 501px)';
 const SHORT = '@media (orientation: landscape) and (max-height: 500px)';
@@ -451,18 +454,13 @@ function GameRoutePlaceholder({
   const [choiceCells, setChoiceCells] = useState<Position[]>(
     initialChoiceSelection(state.pendingChoice),
   );
-  const [turn, setTurn] = useState({ seat: state.currentSeat, revealed: true });
-  // Cover the hands while rendering, not in an effect: an effect would run after
-  // the next hand had already been drawn. A turn that ends before anyone takes
-  // the device covers them again for whoever is next.
-  if (state.local && turn.seat !== state.currentSeat) {
-    setTurn({ seat: state.currentSeat, revealed: false });
-    setSelectedCardIndex(null);
-    setDragIntent(null);
-    setDragHoverPosition(null);
-  }
+  // Round and seat name each turn. On a shared device every turn after the
+  // opening one stays covered until someone asks to see the hand, including
+  // after a pause or a reload, which cannot tell who is holding the device.
+  const turn = `${state.round}:${state.currentSeat}`;
+  const [revealedTurn, setRevealedTurn] = useState(OPENING_TURN);
   const handoffVisible =
-    state.local && state.status !== 'finished' && !turn.revealed;
+    state.local && state.status !== 'finished' && turn !== revealedTurn;
   const activeSeat = state.local ? state.currentSeat : state.mySeat;
   const activeHand = visibleHandForSeat({
     local: state.local,
@@ -473,7 +471,9 @@ function GameRoutePlaceholder({
   });
 
   function revealHandoff() {
-    setTurn((current) => ({ ...current, revealed: true }));
+    setRevealedTurn(turn);
+    setSelectedCardIndex(null);
+    clearDrag();
   }
 
   function notifyGameError(error: unknown) {

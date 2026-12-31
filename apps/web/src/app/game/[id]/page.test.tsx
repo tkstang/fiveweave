@@ -107,6 +107,22 @@ function fixture(id: string): GameSnapshotView {
   return getGameFixture(id)!.snapshot;
 }
 
+/** A shared game on its opening turn. The host holds 5C and Riya holds 8H. */
+function sharedGame(overrides: Partial<GameSnapshotView> = {}) {
+  const snapshot = fixture('active-your-turn');
+  return {
+    ...snapshot,
+    playerCount: 2,
+    players: snapshot.players.slice(0, 2),
+    teams: [1, 2],
+    local: true,
+    localHands: [[{ rank: '5', suit: 'C' }], [{ rank: '8', suit: 'H' }]],
+    round: 1,
+    currentSeat: 0,
+    ...overrides,
+  } satisfies GameSnapshotView;
+}
+
 const cell = () => screen.getByLabelText('5C 15C');
 
 describe('<GamePage>', () => {
@@ -190,15 +206,8 @@ describe('<GamePage>', () => {
   });
 
   it('names the turn on a shared device and keeps the next hand hidden until revealed', () => {
-    const snapshot: GameSnapshotView = {
-      ...fixture('active-your-turn'),
-      playerCount: 2,
-      players: fixture('active-your-turn').players.slice(0, 2),
-      teams: [1, 2],
-      local: true,
-      localHands: [[{ rank: '5', suit: 'C' }], [{ rank: '8', suit: 'H' }]],
-    };
-    openGame(snapshot);
+    openGame(sharedGame());
+    expect(screen.getByLabelText('5C')).toBeVisible();
     expect(screen.queryByText('Your turn')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Concede' }));
     expect(
@@ -209,7 +218,7 @@ describe('<GamePage>', () => {
     // was added and not only what is left once effects have run.
     const observer = new MutationObserver(() => {});
     observer.observe(document.body, { childList: true, subtree: true });
-    receive({ ...snapshot, currentSeat: 1 });
+    receive(sharedGame({ currentSeat: 1 }));
     const shown = observer
       .takeRecords()
       .flatMap((record) => [...record.addedNodes])
@@ -223,10 +232,10 @@ describe('<GamePage>', () => {
     expect(screen.getByText('Pass to Riya')).toBeVisible();
 
     // The timer can end that turn too before anyone takes the device.
-    receive({ ...snapshot, currentSeat: 0 });
+    receive(sharedGame({ round: 2 }));
     expect(screen.getByText('Pass to You')).toBeVisible();
     expect(screen.queryByLabelText('Your hand')).toBeNull();
-    receive({ ...snapshot, currentSeat: 1 });
+    receive(sharedGame({ round: 2, currentSeat: 1 }));
     expect(screen.getByText('Pass to Riya')).toBeVisible();
     expect(screen.queryByLabelText('Your hand')).toBeNull();
     expect(screen.getByRole('button', { name: 'Rotate board' })).toBeVisible();
@@ -241,6 +250,31 @@ describe('<GamePage>', () => {
     expect(screen.getByRole('status')).toHaveTextContent("Riya's turn");
     expect(screen.queryByText('Your turn')).toBeNull();
   });
+
+  it.each([
+    { player: 'Riya', turn: { round: 1, currentSeat: 1 }, card: '8H' },
+    { player: 'You', turn: { round: 2, currentSeat: 0 }, card: '5C' },
+  ])(
+    'covers the hand when a shared game is reopened on the turn of $player',
+    ({ player, turn, card }) => {
+      // A reload drops the connection, so the first snapshot can be paused.
+      openGame(sharedGame({ ...turn, status: 'frozen' }));
+      expect(screen.getByText(`Pass to ${player}`)).toBeVisible();
+      expect(screen.queryByLabelText('Your hand')).toBeNull();
+      receive(sharedGame(turn));
+      expect(screen.getByText(`Pass to ${player}`)).toBeVisible();
+      expect(screen.queryByLabelText('Your hand')).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Show hand' }));
+      expect(screen.getByLabelText(card)).toBeVisible();
+
+      // The same turn carries on after a later pause.
+      receive(sharedGame({ ...turn, status: 'frozen' }));
+      receive(sharedGame(turn));
+      expect(screen.getByLabelText(card)).toBeVisible();
+      expect(screen.getByText('Choose a card')).toBeVisible();
+    },
+  );
 
   it('shows a pending move in the bar and returns to the turn when it is rejected', async () => {
     openGame(fixture('active-your-turn'));
