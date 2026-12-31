@@ -1,5 +1,12 @@
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Keyboard,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import { Button } from '../../components/Button.tsx';
 import { Card } from '../../components/Card.tsx';
@@ -69,12 +76,23 @@ export function CreateForm({
   submitError,
 }: CreateFormProps) {
   const { colors } = useTheme();
+  const scroll = useRef<ScrollView>(null);
   const [playerCount, setPlayerCount] = useState<PlayerCount>(2);
   const [mode, setMode] = useState<PlayMode>('tap');
   const [timerSeconds, setTimerSeconds] = useState<number | null>(null);
   const [local, setLocal] = useState(false);
   const [opponentName, setOpponentName] = useState('');
   const [error, setError] = useState<string | null>(null);
+
+  function revealActions() {
+    scroll.current?.scrollToEnd({ animated: true });
+  }
+
+  useEffect(() => {
+    if (!local) return;
+    const shown = Keyboard.addListener('keyboardDidShow', revealActions);
+    return () => shown.remove();
+  }, [local]);
 
   function choosePlayerCount(next: PlayerCount) {
     setPlayerCount(next);
@@ -91,6 +109,7 @@ export function CreateForm({
   }
 
   async function submit() {
+    if (isSubmitting) return;
     setError(null);
     const trimmedOpponentName = opponentName.trim();
     if (local && trimmedOpponentName.length === 0) {
@@ -102,6 +121,7 @@ export function CreateForm({
       return;
     }
 
+    Keyboard.dismiss();
     try {
       await onCreate({
         playerCount,
@@ -119,6 +139,7 @@ export function CreateForm({
 
   return (
     <ScrollView
+      ref={scroll}
       automaticallyAdjustKeyboardInsets
       keyboardDismissMode="interactive"
       keyboardShouldPersistTaps="handled"
@@ -217,10 +238,11 @@ export function CreateForm({
           </Pressable>
         </View>
         {local ? (
-          <View style={styles.localName}>
+          <View onLayout={revealActions} style={styles.localName}>
             <TextField
               label="Opponent name"
-              returnKeyType="done"
+              returnKeyType="go"
+              onSubmitEditing={() => void submit()}
               onChangeText={setOpponentName}
               placeholder="e.g. Sarah"
               testID={testId('create', 'local', 'opponentName')}
@@ -233,6 +255,7 @@ export function CreateForm({
       {message ? (
         <Text
           accessibilityRole="alert"
+          onLayout={revealActions}
           style={[styles.error, { color: colors.danger }]}
           testID={testId('create', 'error')}
         >
@@ -352,7 +375,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 8,
   },
-  segment: { flexGrow: 1, flexBasis: 60 },
+  segment: { flexGrow: 1, minWidth: 60 },
   timer: { minWidth: '23%' },
   optionLabel: {
     fontVariant: ['tabular-nums'],

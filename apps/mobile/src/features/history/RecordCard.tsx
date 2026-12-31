@@ -25,7 +25,7 @@ export function RecordCard({ isLoading = false, record }: RecordCardProps) {
         accessibilityRole="header"
         style={[styles.sectionTitle, { color: colors.feltMuted }]}
       >
-        Your record
+        Your online record
       </Text>
       {isLoading ? (
         <Text
@@ -49,7 +49,11 @@ function Stat({ label, value }: { label: string; value: number }) {
   const { colors } = useTheme();
 
   return (
-    <View style={styles.stat}>
+    <View
+      accessible
+      accessibilityLabel={`${label}: ${value}`}
+      style={styles.stat}
+    >
       <Text style={[styles.statValue, { color: colors.textOnDark }]}>
         {value}
       </Text>
@@ -90,7 +94,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     display: 'flex',
     flexGrow: 1,
-    flexBasis: 84,
+    minWidth: 84,
+    maxWidth: '100%',
     flexDirection: 'column',
     gap: 4,
   },

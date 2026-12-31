@@ -17,6 +17,7 @@ export interface TextFieldProps {
   label?: string;
   returnKeyType?: TextInputProps['returnKeyType'];
   submitBehavior?: TextInputProps['submitBehavior'];
+  onFocus?: TextInputProps['onFocus'];
   onSubmitEditing?: TextInputProps['onSubmitEditing'];
   value?: string;
   defaultValue?: string;
@@ -41,6 +42,7 @@ export function TextField({
   disabled = false,
   keyboardType,
   label,
+  onFocus,
   onSubmitEditing,
   ref,
   returnKeyType,
@@ -59,6 +61,7 @@ export function TextField({
     <TextInput
       ref={ref}
       accessibilityLabel={accessibilityLabel ?? label}
+      onFocus={onFocus}
       onSubmitEditing={disabled ? undefined : onSubmitEditing}
       returnKeyType={returnKeyType}
       submitBehavior={submitBehavior}

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import {
   Keyboard,
@@ -44,8 +44,39 @@ export function AccountForm(props: AccountFormProps) {
   const { colors } = useTheme();
   const email = useRef<TextInput>(null);
   const password = useRef<TextInput>(null);
+  const scroll = useRef<ScrollView>(null);
+  const submitAction = useRef<View>(null);
   const login = screen === 'login';
   useFeltStatusBar();
+
+  // iOS reveals the input, but the Passwords bar can still cover the action.
+  // Target the button itself so extra guest rows and larger text don't change the offset.
+  function revealSubmit() {
+    if (!Keyboard.isVisible()) return;
+    scroll.current?.getNativeScrollRef()?.measureInWindow((_, top) => {
+      if (!submitAction.current) return;
+      scroll.current?.scrollResponderScrollNativeHandleToKeyboard(
+        submitAction.current,
+        top + nativeSpace.lg,
+        true,
+      );
+    });
+  }
+
+  const hasPassword = props.password.length > 0;
+  useEffect(() => {
+    // AutoFill can populate both fields without moving focus to the password.
+    if (hasPassword && email.current?.isFocused()) revealSubmit();
+    const shown = Keyboard.addListener('keyboardDidShow', () => {
+      if (
+        password.current?.isFocused() ||
+        (hasPassword && email.current?.isFocused())
+      ) {
+        revealSubmit();
+      }
+    });
+    return () => shown.remove();
+  }, [hasPassword]);
 
   function submit() {
     if (isSubmitting) return;
@@ -60,6 +91,7 @@ export function AccountForm(props: AccountFormProps) {
     >
       <Felt />
       <ScrollView
+        ref={scroll}
         automaticallyAdjustKeyboardInsets
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
@@ -117,6 +149,7 @@ export function AccountForm(props: AccountFormProps) {
               autoCorrect={false}
               secureTextEntry
               textContentType={login ? 'password' : 'newPassword'}
+              onFocus={revealSubmit}
               returnKeyType="go"
               onSubmitEditing={submit}
               onChangeText={props.onPasswordChange}
@@ -133,15 +166,17 @@ export function AccountForm(props: AccountFormProps) {
               </Text>
             )}
             <View style={styles.actions}>
-              <Button
-                block
-                size="lg"
-                disabled={isSubmitting}
-                onPress={submit}
-                testID={testId('auth', screen, 'submit')}
-              >
-                {login ? 'Log in' : 'Create account'}
-              </Button>
+              <View ref={submitAction} collapsable={false}>
+                <Button
+                  block
+                  size="lg"
+                  disabled={isSubmitting}
+                  onPress={submit}
+                  testID={testId('auth', screen, 'submit')}
+                >
+                  {login ? 'Log in' : 'Create account'}
+                </Button>
+              </View>
               <Pressable
                 accessibilityRole="link"
                 disabled={isSubmitting}

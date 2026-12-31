@@ -27,7 +27,7 @@ export function HeadToHeadTable({
         accessibilityRole="header"
         style={[styles.sectionTitle, { color: colors.textMuted }]}
       >
-        Head to head
+        Online head to head
       </Text>
       {isLoading ? (
         <Text
