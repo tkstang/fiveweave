@@ -1,6 +1,7 @@
 import type { SnapshotPlayer, SnapshotSequence } from '@sequence/client-state';
 import type { Team } from '@sequence/game-logic';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect } from 'react';
+import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '../components/Button.tsx';
 import { testId } from '../test/test-ids.ts';
@@ -16,6 +17,7 @@ export interface GameOverProps {
   errorMessage?: string | null;
   exitLabel?: string;
   isRematching?: boolean;
+  sharedDevice?: boolean;
   mySeat: number;
   myTeam?: Team | null;
   onExit: () => void;
@@ -37,7 +39,7 @@ function reasonLabel(endReason?: string | null): string | null {
   return null;
 }
 
-function localOutcome({
+function personalOutcome({
   concededTeam,
   myTeam,
   winnerTeam,
@@ -72,6 +74,7 @@ export function GameOver({
   errorMessage = null,
   exitLabel = 'Dashboard',
   isRematching = false,
+  sharedDevice = false,
   mySeat,
   myTeam = null,
   onExit,
@@ -85,7 +88,22 @@ export function GameOver({
   const winningSequences = winnerTeam
     ? sequences.filter((sequence) => sequence.team === winnerTeam)
     : [];
-  const seatLabel = players.find((player) => player.seat === mySeat)?.name;
+  const title = resultTitle(winnerTeam, endReason);
+  // The account seat stays fixed when the phone changes hands.
+  const seatLabel = sharedDevice
+    ? null
+    : players.find((player) => player.seat === mySeat)?.name;
+  const announcement =
+    endReason === 'concede'
+      ? concededTeam
+        ? `${TEAM_META[concededTeam].label} conceded.`
+        : title
+      : winnerNames
+        ? `${title}. ${winnerNames}`
+        : title;
+  useEffect(() => {
+    AccessibilityInfo.announceForAccessibility(announcement);
+  }, [announcement]);
   const detail = reasonLabel(endReason);
   const winningChipTeam =
     winnerTeam &&
@@ -115,7 +133,7 @@ export function GameOver({
           accessibilityRole="header"
           style={[styles.title, { color: colors.textOnDark }]}
         >
-          {resultTitle(winnerTeam, endReason)}
+          {title}
         </Text>
         {winnerNames && endReason === 'concede' ? (
           <Text
@@ -133,9 +151,11 @@ export function GameOver({
             {winnerNames}
           </Text>
         ) : null}
-        <Text style={[styles.outcome, { color: colors.gold }]}>
-          {localOutcome({ concededTeam, myTeam, winnerTeam })}
-        </Text>
+        {sharedDevice ? null : (
+          <Text style={[styles.outcome, { color: colors.gold }]}>
+            {personalOutcome({ concededTeam, myTeam, winnerTeam })}
+          </Text>
+        )}
         {detail ? (
           <Text style={[styles.meta, { color: colors.feltMuted }]}>
             {detail}

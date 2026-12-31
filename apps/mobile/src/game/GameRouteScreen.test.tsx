@@ -1043,6 +1043,43 @@ describe('GameRouteScreen active turn flow', () => {
     expect(mockRouterReplace).toHaveBeenCalledWith('/');
   });
 
+  it('names the winner on a shared phone without addressing the account owner', async () => {
+    const announce = jest.mocked(AccessibilityInfo.announceForAccessibility);
+    mockStreamView = localTurnView(1);
+    const { getByText, queryByText, queryByTestId, rerender } = await render(
+      <GameRouteScreen />,
+    );
+    announce.mockClear();
+    mockStreamView = {
+      ...mockStreamView,
+      status: 'finished',
+      winnerTeam: 2,
+      endReason: 'win',
+      lastSeq: 6,
+      version: 13,
+      recentEvents: [
+        {
+          type: 'SequenceCompleted',
+          seq: 5,
+          version: 13,
+          payload: { team: 2 },
+        },
+        { type: 'GameWon', seq: 6, version: 13, payload: { team: 2 } },
+      ],
+    };
+    await rerender(<GameRouteScreen />);
+
+    expect(getByText('Green wins')).toBeVisible();
+    expect(getByText('Riya')).toBeVisible();
+    expect(queryByText(/Your team/)).toBeNull();
+    expect(queryByText(/^Seat 1:/)).toBeNull();
+    expect(queryByTestId('game.notification')).toBeNull();
+    expect(announce).toHaveBeenCalledWith('Green wins. Riya');
+    mockStreamView = { ...mockStreamView };
+    await rerender(<GameRouteScreen />);
+    expect(announce).toHaveBeenCalledTimes(1);
+  });
+
   it('offers guests a route back to login after a game', async () => {
     mockStreamView = fixtureView('game-over');
     const { getByRole } = await render(

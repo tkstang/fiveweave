@@ -698,6 +698,7 @@ function GameStateView({
         endReason={view.endReason}
         errorMessage={rematchError}
         isRematching={rematch.isPending}
+        sharedDevice={view.local}
         mySeat={view.mySeat}
         myTeam={teamForSeat(view)}
         exitLabel={home === '/login' ? 'Back to login' : 'Dashboard'}
@@ -881,7 +882,10 @@ export default function GameRouteScreen() {
           }
           paused={stream.view?.status === 'frozen'}
         />
-        {streamNotification && !headerNotice ? (
+        {/* The result replaces the final move notice, including for VoiceOver. */}
+        {streamNotification &&
+        !headerNotice &&
+        stream.view?.status !== 'finished' ? (
           <View
             accessibilityLiveRegion="polite"
             style={[
