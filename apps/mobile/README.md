@@ -30,8 +30,9 @@ under the board says what to do next. The active board sizes itself to leave
 room for that line, the hand and the actions below it. When more than two players, a
 smaller phone or larger text needs more space, scroll down to see the rest.
 
-On a shared device each hand stays covered until **Show hand**, also after a
-pause or when you return to the game.
+On a shared device, only the host’s opening hand starts visible. If the other
+player starts a rematch, they tap **Show hand** first. A covered hand stays
+hidden through a pause or reload.
 
 ## Commands
 

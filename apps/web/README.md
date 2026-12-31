@@ -119,8 +119,9 @@ every pass-and-play turn because both players share the screen. While a move is
 on its way the player reads **Playing…**. **Lines** shows one total per team in
 the game, in blue, green, red order.
 
-On a shared device each hand stays covered until **Show hand**, also after a
-pause or a reload. Only the opening turn of a game starts uncovered.
+On a shared device, only the host’s opening hand starts visible. If the other
+player starts a rematch, they tap **Show hand** first. A covered hand stays
+hidden through a pause or reload.
 
 The line under the board says what to do next, such as **Choose a gold space**.
 A pause, a save, a handoff or a choice of line takes its place. A

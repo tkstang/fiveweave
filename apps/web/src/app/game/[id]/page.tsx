@@ -454,11 +454,12 @@ function GameRoutePlaceholder({
   const [choiceCells, setChoiceCells] = useState<Position[]>(
     initialChoiceSelection(state.pendingChoice),
   );
-  // Round and seat name each turn. On a shared device every turn after the
-  // opening one stays covered until someone asks to see the hand, including
-  // after a pause or a reload, which cannot tell who is holding the device.
+  // Only the creator’s opening hand starts visible. A rematch can put the
+  // other player in seat zero, so check who starts before revealing it.
   const turn = `${state.round}:${state.currentSeat}`;
-  const [revealedTurn, setRevealedTurn] = useState(OPENING_TURN);
+  const [revealedTurn, setRevealedTurn] = useState(
+    state.mySeat === 0 ? OPENING_TURN : null,
+  );
   const handoffVisible =
     state.local && state.status !== 'finished' && turn !== revealedTurn;
   const activeSeat = state.local ? state.currentSeat : state.mySeat;

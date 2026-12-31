@@ -205,6 +205,13 @@ describe('<GamePage>', () => {
     expect(screen.getByRole('status')).not.toHaveTextContent(/Marcus|Lena/);
   });
 
+  it('covers a shared rematch when the other player goes first', () => {
+    openGame(sharedGame({ mySeat: 1 }));
+    expect(screen.queryByLabelText('Your hand')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Show hand' }));
+    expect(screen.getByLabelText('5C')).toBeVisible();
+  });
+
   it('names the turn on a shared device and keeps the next hand hidden until revealed', () => {
     openGame(sharedGame());
     expect(screen.getByLabelText('5C')).toBeVisible();
