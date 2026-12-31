@@ -23,21 +23,25 @@ clients on the wrong board from playing. It does not convert saved positions.
 The new API must start with no games from the previous layout, including
 lobbies, rematches and finished games. This also resets game-derived records.
 
-1. Before merging, confirm the production service, database branch and recovery
-   window. Stop every old API instance so moves, timers and new games cannot
-   race the switch. Verify the counts of games and accounts.
+**Complete steps 1 and 2 before merging.** Merging this board change to
+`main` triggers both Railway and Vercel deployments.
+
+1. Confirm the production service, database branch and recovery window. Stop
+   every old API instance so moves, timers and new games cannot race the switch.
+   Verify the counts of games and accounts.
 2. Retire only the verified old games in a single transaction. Check the
    dependent seats and events and confirm the account counts are unchanged.
    Roll back if the scope is uncertain. This is a one-time operator action.
    Never add it to startup or a recurring migration.
-3. Deploy the matching server and web client. Check the current and retired
+3. Merge and verify both deployments. Check the current and retired
    paths below. If the rollout fails, keep play stopped until the API and stored
    games use the same layout. Never restore old games over new play.
 
-Older invite screens hide the 412 update notice. The web page may show
-“Game not found” and the iPhone app may report a connection error. Ask players
-to reload the website or update the app, then use a new invite. Invites from
-the previous board no longer work.
+Older screens can hide the 412 update notice. An invite may show “Game not
+found” on the web or a connection error on iPhone. Ask players to reload the
+website and use a new invite. Invites from the previous board no longer work.
+The web deployment does not update installed apps. Until a matching iPhone
+build is available, players with older builds can use the website.
 
 ## Railway API
 
