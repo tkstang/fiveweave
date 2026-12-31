@@ -92,4 +92,31 @@ describe('PlayerRail', () => {
     expect(getByTestId('game.player.1.turn')).toBeTruthy();
     expect(getByTestId('game.player.2.offline')).toBeTruthy();
   });
+
+  it.each([
+    { label: 'two teams across four seats', teams: [1, 2, 1, 2], lines: '1/0' },
+    {
+      label: 'three teams seated out of order',
+      teams: [3, 1, 2],
+      lines: '1/0/0',
+    },
+  ] as const)(
+    'shows one line total per team: $label',
+    async ({ teams, lines }) => {
+      const { getByText } = await render(
+        <PlayerRail
+          currentSeat={0}
+          players={teams.map((team, seat) =>
+            player(seat, team, `Player ${seat + 1}`, true),
+          )}
+          round={4}
+          sequences={sequences.slice(0, 1)}
+          status="active"
+          timerSeconds={null}
+        />,
+      );
+
+      expect(getByText(`Lines ${lines}`)).toBeTruthy();
+    },
+  );
 });

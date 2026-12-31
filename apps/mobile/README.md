@@ -25,7 +25,8 @@ During a game, tap **A♠** beside the rotation arrow to switch views, including
 as a guest. The choice stays on this device. Both views show your hand as
 full cards.
 
-During play the player bar shows whose turn it is. The active board sizes
+During play the player bar shows whose turn it is and one line total per team
+in the game, in blue, green, red order. The active board sizes
 itself to leave room for the hand below it. When more than two players, a
 smaller phone or larger text needs more space, scroll down to see the hand.
 

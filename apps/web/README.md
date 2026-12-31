@@ -111,6 +111,7 @@ The player bar shows each player once: team color, name, last card and turn.
 Your own turn reads **Your turn**. Another player's turn reads **turn**, and so
 does every pass-and-play turn because both players share the screen. While a
 move is on its way the bar reads **Playing…**, so the board stays in place.
+**Lines** shows one total per team in the game, in blue, green, red order.
 
 A status line below the bar appears only for a pause, a save or a handoff. It
 explains when online play resumes without guessing who is still offline.
