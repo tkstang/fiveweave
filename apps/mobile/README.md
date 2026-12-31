@@ -58,7 +58,7 @@ hidden through a pause or reload. After a win, both players see the winning
 team and player name. If someone concedes, the result names the winner and
 the team that conceded. Only online games show a personal win or loss.
 VoiceOver announces the result in place of the final move notice. The five
-winning chips fade in together with the result, respecting Reduce Motion.
+winning chips fade in one after another unless Reduce Motion is on.
 
 ## Commands
 

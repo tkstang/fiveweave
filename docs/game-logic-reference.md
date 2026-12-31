@@ -32,7 +32,7 @@ internal.
 
 ### `MoveResult` — the reducer's discriminated union
 
-Every reducer entry point returns a `MoveResult` (`types.ts:267`). It is a
+Every reducer entry point returns a `MoveResult` (`types.ts:269`). It is a
 discriminated union keyed on `ok`: never throws for rule violations, never
 partially mutates.
 
@@ -92,7 +92,7 @@ type GameEvent =
 
 Ordering matters: `TurnAdvanced` precedes any `DeadCardSwapped` attributed to the
 incoming player, so consumers reconstruct per-turn state in order
-(`apply-move.ts:531`).
+(`apply-move.ts:534`).
 
 ### `Rng` — the determinism contract
 
@@ -109,7 +109,7 @@ interface Rng {
 scenario is reproducible from a seed. The reducer entry points (`applyMove`,
 `resolveSequenceChoice`, `turnInDeadCard`, `forfeitTurn`) take `rng` optionally:
 when omitted they derive a default seed from coarse state, so two-arg callers
-still get determinism (`apply-move.ts:50`).
+still get determinism (`apply-move.ts:52`).
 
 ## Reducer / Turn Loop (`apply-move.ts`)
 
@@ -122,7 +122,7 @@ function applyMove(state: GameState, move: Move, rng?: Rng): MoveResult
 ```
 Validate and apply a move (`place` or `removeChip`), returning the next state and
 ordered events. Rejects up front on inactive game, unresolved pending choice, or
-wrong seat. (`apply-move.ts:63`)
+wrong seat. (`apply-move.ts:64`)
 
 ```ts
 function resolveSequenceChoice(
@@ -134,33 +134,33 @@ function resolveSequenceChoice(
 ```
 Resolve a frozen >5-run choice: the placer picks exactly five contiguous cells
 (including the just-placed cell) to lock. Locks, checks the win, chains any
-further queued runs, else completes the turn. (`apply-move.ts:146`)
+further queued runs, else completes the turn. (`apply-move.ts:159`)
 
 ```ts
 function turnInDeadCard(state: GameState, seat: Seat, card: Card, rng?: Rng): MoveResult
 ```
 Hard-mode manual dead-card turn-in: validates the card is genuinely dead, swaps
 it for a fresh draw, and continues the same turn (no advance). At most one
-turn-in per turn. (`apply-move.ts:288`)
+turn-in per turn. (`apply-move.ts:292`)
 
 ```ts
 function forfeitTurn(state: GameState, rng?: Rng): MoveResult
 ```
 Forfeit the current turn (timer expiry): advance without any play or draw.
-(`apply-move.ts:340`)
+(`apply-move.ts:344`)
 
 ```ts
 function drawForSeat(state: GameState, seat: Seat, rng: Rng, events: GameEvent[]): GameState
 ```
 Draw one card for the seat (auto-draw), pushing a `CardDrawn` event. No-op if no
-card is available. (`apply-move.ts:492`)
+card is available. (`apply-move.ts:491`)
 
 ```ts
 function advanceTurn(state: GameState, rng: Rng, events: GameEvent[]): GameState
 ```
 Advance to the next seat (wrapping increments `round`), reset the per-turn
 turn-in budget, emit `TurnAdvanced`, then run default-mode auto-swap for the
-incoming player. (`apply-move.ts:514`)
+incoming player. (`apply-move.ts:513`)
 
 ## Game Creation (`create-game.ts`)
 
@@ -443,4 +443,4 @@ functions the reducer uses, so client previews never disagree with the server.
 | `Placement` | `{ readonly position: Position; readonly card?: Card }` — a bare placement intent for consumption inference. | `types.ts:193` |
 | `RuleViolation` | Union of `{ code }` rejection codes — see [the catalog above](#ruleviolation--the-rejection-code-catalog). | `types.ts:202` |
 | `GameEvent` | Union of broadcast events — see [the variant list above](#gameevent--the-broadcast-event-variants). | `types.ts:224` |
-| `MoveResult` | The reducer's ok/error union — see [the contract above](#moveresult--the-reducers-discriminated-union). | `types.ts:267` |
+| `MoveResult` | The reducer's ok/error union — see [the contract above](#moveresult--the-reducers-discriminated-union). | `types.ts:269` |

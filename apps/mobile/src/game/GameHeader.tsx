@@ -3,7 +3,6 @@ import type {
   SnapshotPlayer,
   SnapshotSequence,
 } from '@sequence/client-state';
-import type { Team } from '@sequence/game-logic';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -13,9 +12,8 @@ import { nativeDisplayFont } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';
 import { BoardSettings } from './BoardSettings.tsx';
 import { GameIcon } from './GameIcon.tsx';
+import { TEAM_META } from './LobbyTeams.tsx';
 import { TimerBadge } from './PlayerRail/TimerBadge.tsx';
-
-const TEAM_NAME: Record<Team, string> = { 1: 'Blue', 2: 'Green', 3: 'Red' };
 
 export interface GameHeaderProps {
   /**
@@ -23,7 +21,6 @@ export interface GameHeaderProps {
    * the timer's row, so pass one line of text that can shrink to fit.
    */
   notice?: ReactNode;
-  nowMs?: number;
   players: readonly SnapshotPlayer[];
   round: number;
   sequences?: readonly SnapshotSequence[];
@@ -36,7 +33,6 @@ export interface GameHeaderProps {
 /** The bar above the table: round, lines, timer and board settings. */
 export function GameHeader({
   notice,
-  nowMs,
   players,
   round,
   sequences = [],
@@ -49,7 +45,7 @@ export function GameHeader({
   const totals = ([1, 2, 3] as const)
     .filter((team) => players.some((player) => player.team === team))
     .map((team) => ({
-      name: TEAM_NAME[team],
+      name: TEAM_META[team].label,
       lines: sequences.filter((sequence) => sequence.team === team).length,
     }));
 
@@ -88,7 +84,6 @@ export function GameHeader({
             testID={testId('game', 'header', 'event')}
           >
             <TimerBadge
-              nowMs={nowMs}
               status={status}
               timerSeconds={timerSeconds}
               turnDeadlineAt={turnDeadlineAt}

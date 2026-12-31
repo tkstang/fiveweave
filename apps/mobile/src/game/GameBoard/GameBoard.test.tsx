@@ -1,3 +1,4 @@
+import { palette } from '@sequence/design-tokens';
 import type { Position, Team } from '@sequence/game-logic';
 import { BOARD_MAP, BOARD_SIZE } from '@sequence/game-logic';
 import {
@@ -30,7 +31,6 @@ import {
   useBoardRotation,
 } from './GameBoard.tsx';
 import { createBoardLayoutMap } from './layout-map.ts';
-import { CHIP_COLOR } from './TeamChip.tsx';
 
 jest.mock('../cards/CardFace.tsx', () => {
   const { Text } = require('react-native') as typeof import('react-native');
@@ -142,13 +142,13 @@ describe('GameBoard', () => {
     const { getByTestId } = await render(<GameBoard board={board} />);
 
     expect(styleFor(getByTestId('board.cell.1AC.chip')).backgroundColor).toBe(
-      CHIP_COLOR[1],
+      palette.light.chipBlue,
     );
     expect(styleFor(getByTestId('board.cell.1KC.chip')).backgroundColor).toBe(
-      CHIP_COLOR[2],
+      palette.light.chipGreen,
     );
     expect(styleFor(getByTestId('board.cell.1QC.chip')).backgroundColor).toBe(
-      CHIP_COLOR[3],
+      palette.light.chipRed,
     );
   });
 
@@ -169,7 +169,7 @@ describe('GameBoard', () => {
     );
 
     expect(styleFor(getByTestId('board.cell.1AC.chip')).backgroundColor).toBe(
-      CHIP_COLOR[2],
+      palette.light.chipGreen,
     );
     expect(getByTestId('board.cell.1AC.lock')).toBeTruthy();
   });

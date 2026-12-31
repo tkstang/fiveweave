@@ -1,13 +1,6 @@
 import type { ReactNode } from 'react';
 
-type GameIconName =
-  | 'spade'
-  | 'settings'
-  | 'exit'
-  | 'rotate'
-  | 'flag'
-  | 'star'
-  | 'check';
+type GameIconName = 'spade' | 'settings' | 'exit' | 'rotate' | 'flag' | 'star';
 
 const FILLED: Partial<Record<GameIconName, ReactNode>> = {
   spade: (
@@ -33,7 +26,6 @@ const LINES: Partial<Record<GameIconName, ReactNode>> = {
     <path d="M20 11A8 8 0 0 0 6.3 6.3L4 8.5M4 4v4.5h4.5M4 13a8 8 0 0 0 13.7 4.7l2.3-2.2M20 20v-4.5h-4.5" />
   ),
   flag: <path d="M5 21V4c5-3 9 3 14 0v10c-5 3-9-3-14 0" />,
-  check: <path d="m5 12 5 5 9-10" />,
 };
 
 export interface GameIconProps {
