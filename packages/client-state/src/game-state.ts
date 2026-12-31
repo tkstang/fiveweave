@@ -1,4 +1,11 @@
-import type { Card, Position, Team } from '@sequence/game-logic';
+import {
+  ALL_POSITIONS,
+  type Card,
+  type Position,
+  type Team,
+} from '@sequence/game-logic';
+
+import { describePosition } from './board-face.ts';
 
 export interface SnapshotPlayer {
   seat: number;
@@ -110,7 +117,9 @@ function asCards(value: unknown): Card[] | undefined {
 }
 
 function asPosition(value: unknown): Position | undefined {
-  return typeof value === 'string' ? (value as Position) : undefined;
+  return typeof value === 'string' && ALL_POSITIONS.includes(value)
+    ? value
+    : undefined;
 }
 
 function asPositions(value: unknown): Position[] {
@@ -133,10 +142,6 @@ function asSeat(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isInteger(value)
     ? value
     : undefined;
-}
-
-function cardLabel(card: Card): string {
-  return `${card.rank}${card.suit}`;
 }
 
 function removeOneCard(hand: readonly Card[], card: Card): Card[] {
@@ -302,9 +307,7 @@ export function applyGameEvent(
             : state.localHands,
         lastMove: {
           seat,
-          label: card
-            ? `${cardLabel(card)} to ${position}`
-            : `Chip to ${position}`,
+          label: `Placed on the ${describePosition(position)}`,
         },
       };
     }
@@ -331,9 +334,7 @@ export function applyGameEvent(
             : state.localHands,
         lastMove: {
           seat,
-          label: card
-            ? `${cardLabel(card)} removed ${position}`
-            : `Removed ${position}`,
+          label: `Removed a chip from the ${describePosition(position)}`,
         },
       };
     }

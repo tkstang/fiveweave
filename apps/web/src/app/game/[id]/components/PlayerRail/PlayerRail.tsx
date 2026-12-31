@@ -1,9 +1,14 @@
 'use client';
 
-import type { SnapshotPlayer, SnapshotSequence } from '@sequence/client-state';
+import {
+  describeCard,
+  type SnapshotPlayer,
+  type SnapshotSequence,
+} from '@sequence/client-state';
 import type { Card, Team } from '@sequence/game-logic';
 import * as stylex from '@stylexjs/stylex';
 import Image from 'next/image';
+import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 
 import {
@@ -15,7 +20,9 @@ import {
   space,
 } from '@/styles/tokens.stylex.ts';
 
+import { TeamChip } from '../GameBoard/components/Chip.tsx';
 import { cardAssetPath } from '../GameBoard/GameBoard.utils.ts';
+import { GameIcon } from '../GameIcon.tsx';
 import { TEAM_META } from '../LobbyTeams/LobbyTeams.tsx';
 
 export interface PlayerRailProps {
@@ -33,13 +40,10 @@ export interface PlayerRailProps {
   /** The current player's move is on its way to the server. */
   movePending?: boolean;
   nowMs?: number;
+  /** The settings button at the end of the bar. */
+  settings?: ReactNode;
+  confirmation?: ReactNode;
 }
-
-const TEAM_COLOR: Record<Team, string> = {
-  1: color.teamBlue,
-  2: color.teamGreen,
-  3: color.teamRed,
-};
 
 function cardCode(card: Card): string {
   return `${card.rank}${card.suit}`;
@@ -60,134 +64,160 @@ function sequenceCounts(sequences: readonly SnapshotSequence[]) {
   return counts;
 }
 
+const SHORT = '@media (orientation: landscape) and (max-height: 500px)';
+const TIGHT = '@media (orientation: landscape) and (max-height: 389px)';
+
 const styles = stylex.create({
-  header: {
-    display: 'flex',
-    flexDirection: { default: 'column', '@media (min-width: 640px)': 'row' },
-    alignItems: {
-      default: 'stretch',
-      '@media (min-width: 640px)': 'center',
-    },
-    gap: space.sm,
-    borderRadius: radius.lg,
-    padding: space.sm,
-    backgroundColor: color.slate,
-    color: color.textOnDark,
-  },
-  playerGroup: {
-    display: { default: 'grid', '@media (min-width: 640px)': 'flex' },
-    flexWrap: { default: null, '@media (min-width: 640px)': 'wrap' },
-    gridTemplateColumns: {
-      default: 'repeat(2, minmax(0, 1fr))',
-      '@media (min-width: 640px)': null,
-    },
-    minWidth: 0,
-    flex: '1 1 0%',
-    gap: space.sm,
-  },
-  player: {
+  // The bar and the players are separate areas of the game screen's grid, so
+  // the header itself takes no box.
+  header: { display: 'contents' },
+  bar: {
+    gridArea: 'bar',
     display: 'flex',
     minWidth: 0,
+    minHeight: '44px',
     alignItems: 'center',
     gap: space.sm,
+    borderBlockEndWidth: '1px',
+    borderBlockEndStyle: 'solid',
+    borderBlockEndColor: color.feltLine,
+  },
+  brand: {
+    width: '7.25rem',
+    display: 'flex',
+    flexShrink: 0,
+    alignItems: 'center',
+    gap: '6px',
+    fontFamily: fontFamily.display,
+    fontSize: '1.25rem',
+    lineHeight: 1,
+    letterSpacing: '-0.04em',
+    color: color.textOnDark,
+  },
+  brandMark: { color: color.gold },
+  meta: {
+    display: 'flex',
+    minWidth: 0,
+    flex: '1 1 0%',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    columnGap: space.sm,
+    rowGap: '2px',
+    fontSize: '0.7rem',
+    fontWeight: fontWeight.bold,
+    lineHeight: 1.2,
+    letterSpacing: '0.07em',
+    textTransform: 'uppercase',
+    fontVariantNumeric: 'tabular-nums',
+    whiteSpace: 'nowrap',
+    color: color.gold,
+  },
+  timer: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '4px',
+    paddingInline: '7px',
+    paddingBlock: '2px',
+    borderRadius: radius.pill,
+    backgroundColor: color.gold,
+    color: color.feltDark,
+  },
+  timerPaused: {
+    backgroundColor: 'transparent',
+    color: color.gold,
+    boxShadow: `inset 0 0 0 1px ${color.gold}`,
+  },
+  players: {
+    '--chip-size': { default: '28px', [SHORT]: '20px' },
+    gridArea: 'players',
+    display: 'grid',
+    alignContent: 'center',
+    gridTemplateColumns: 'var(--player-columns, repeat(2, minmax(0, 1fr)))',
+    gap: { default: space.sm, [SHORT]: 'var(--short-gap, 4px)' },
+    minWidth: 0,
+  },
+  // A fixed height, so turns and last cards never move the board.
+  player: {
+    display: 'flex',
+    height: 'var(--player-height, 52px)',
+    minWidth: 0,
+    alignItems: 'center',
+    gap: { default: space.sm, [SHORT]: space.xs },
     borderRadius: radius.md,
-    paddingBlock: space.xs,
-    paddingInline: space.sm,
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    fontSize: fontSize.xs,
-    outlineStyle: 'solid',
-    outlineWidth: 0,
-    outlineOffset: '-2px',
-    transitionProperty: 'outline-width, outline-color',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: color.feltLine,
+    paddingInline: { default: space.sm, [SHORT]: space.xs },
+    color: color.textOnDark,
+    transitionProperty: 'border-color, background-color',
     transitionDuration: '140ms',
     transitionTimingFunction: 'ease',
   },
   playerActive: {
-    outlineWidth: 2,
-    outlineColor: color.gold,
+    borderColor: color.gold,
+    backgroundColor: 'rgba(9,49,39,0.53)',
+    boxShadow: `inset 0 0 0 1px ${color.gold}`,
   },
-  swatch: {
-    height: '10px',
-    width: '10px',
-    flexShrink: 0,
-    borderRadius: radius.round,
-  },
-  teamName: {
+  srOnly: {
     position: 'absolute',
     width: '1px',
     height: '1px',
     overflow: 'hidden',
     clipPath: 'inset(50%)',
   },
+  identity: {
+    display: 'flex',
+    minWidth: 0,
+    flex: '1 1 0%',
+    flexDirection: 'column',
+    lineHeight: 1.25,
+  },
   name: {
-    maxWidth: '5rem',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
+    fontSize: { default: '0.95rem', [SHORT]: '0.875rem' },
     fontWeight: fontWeight.bold,
   },
-  turn: {
-    // Keep the wrapping player bar on the same rows while a move is pending.
-    width: { default: null, '@media (min-width: 640px)': '5em' },
+  detail: {
     whiteSpace: 'nowrap',
-    flexShrink: 0,
-    fontWeight: fontWeight.bold,
+    fontSize: { default: fontSize.xs, [SHORT]: '0.6875rem' },
+    fontWeight: fontWeight.semibold,
+    color: color.feltMuted,
   },
-  cardSlot: {
-    height: '24px',
-    width: '16px',
-    flexShrink: 0,
-  },
+  detailActive: { color: color.gold },
   lastCard: {
     position: 'relative',
+    height: { default: '34px', [SHORT]: 'var(--last-height, 28px)' },
+    width: { default: '24px', [SHORT]: 'var(--last-width, 20px)' },
+    flexShrink: 0,
     overflow: 'hidden',
-    borderRadius: '2px',
-    backgroundColor: color.surface,
+    borderRadius: '3px',
+    backgroundColor: color.boardPaper,
+  },
+  compactPlayers: {
+    '--player-height': { default: null, [TIGHT]: '24px' },
+    '--last-height': { default: null, [TIGHT]: '22px' },
+    '--last-width': { default: null, [TIGHT]: '16px' },
+  },
+  compactDetail: {
+    position: { default: null, [TIGHT]: 'absolute' },
+    clipPath: { default: null, [TIGHT]: 'inset(50%)' },
+  },
+  compactActive: {
+    color: { default: null, [TIGHT]: color.gold },
   },
   lastCardImage: {
     objectFit: 'contain',
   },
+  // Holds the space before the first card, so names do not shift later.
   lastCardEmpty: {
-    display: 'grid',
-    placeItems: 'center',
-    whiteSpace: 'nowrap',
-    fontSize: '0.62rem',
-    color: 'rgba(255,255,255,0.7)',
+    backgroundColor: 'transparent',
+    borderWidth: '1px',
+    borderStyle: 'dashed',
+    borderColor: color.feltLine,
   },
-  metaGroup: {
-    display: { default: 'grid', '@media (min-width: 640px)': 'flex' },
-    gridTemplateColumns: {
-      default: 'repeat(3, minmax(0, 1fr))',
-      '@media (min-width: 640px)': null,
-    },
-    alignItems: { default: null, '@media (min-width: 640px)': 'center' },
-    gap: space.sm,
-  },
-  stat: {
-    borderRadius: radius.md,
-    paddingBlock: space.xs,
-    paddingInline: space.sm,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    textAlign: 'end',
-  },
-  statLabel: {
-    fontSize: '0.62rem',
-    fontWeight: fontWeight.bold,
-    letterSpacing: '0.04em',
-    textTransform: 'uppercase',
-    color: 'rgba(255,255,255,0.7)',
-  },
-  statValue: {
-    fontSize: fontSize.sm,
-    fontWeight: fontWeight.black,
-  },
-  statValueMono: {
-    fontFamily: fontFamily.mono,
-  },
-});
-
-const swatchStyles = stylex.create({
-  tint: (tint: string) => ({ backgroundColor: tint }),
 });
 
 function TimerDisplay({
@@ -219,20 +249,18 @@ function TimerDisplay({
         : timerSeconds * 1000;
 
   return (
-    <div {...stylex.props(styles.stat)}>
-      <div {...stylex.props(styles.statLabel)}>
+    <span {...stylex.props(styles.timer, paused && styles.timerPaused)}>
+      <span {...stylex.props(!paused && styles.srOnly)}>
         {paused ? 'Paused' : 'Timer'}
-      </div>
-      <div {...stylex.props(styles.statValue, styles.statValueMono)}>
-        {formatRemaining(remaining)}
-      </div>
-    </div>
+      </span>
+      <span>{formatRemaining(remaining)}</span>
+    </span>
   );
 }
 
 /**
- * Top player rail (p06-t05): per-player color/name/last-played card, turn
- * highlight, round, sequence counts, and server-driven timer.
+ * The top of the game table: round, lines and the server-driven timer, then a
+ * card per player with their chip, turn and last played card.
  */
 export function PlayerRail({
   players,
@@ -247,7 +275,10 @@ export function PlayerRail({
   status,
   movePending = false,
   nowMs,
+  settings,
+  confirmation,
 }: PlayerRailProps) {
+  const compact = players.length > 2;
   const counts = useMemo(() => sequenceCounts(sequences), [sequences]);
   const teams = ([1, 2, 3] as const).filter((team) =>
     players.some((player) => player.team === team),
@@ -255,7 +286,39 @@ export function PlayerRail({
 
   return (
     <header {...stylex.props(styles.header)}>
-      <div {...stylex.props(styles.playerGroup)}>
+      <div {...stylex.props(styles.bar)}>
+        {confirmation ?? (
+          <span {...stylex.props(styles.brand)}>
+            <span {...stylex.props(styles.brandMark)}>
+              <GameIcon name="spade" size="24px" />
+            </span>
+            Fiveweave
+          </span>
+        )}
+        <div {...stylex.props(styles.meta)}>
+          <span>Round {round}</span>
+          <span>
+            <span aria-hidden>
+              Lines {teams.map((team) => counts[team]).join(' – ')}
+            </span>
+            <span {...stylex.props(styles.srOnly)}>
+              {`Lines: ${teams
+                .map((team) => `${TEAM_META[team].name} ${counts[team]}`)
+                .join(', ')}`}
+            </span>
+          </span>
+          <TimerDisplay
+            timerSeconds={timerSeconds}
+            turnDeadlineAt={turnDeadlineAt}
+            turnRemainingMs={turnRemainingMs}
+            status={status}
+            nowMs={nowMs}
+          />
+        </div>
+        {settings}
+      </div>
+
+      <div {...stylex.props(styles.players, compact && styles.compactPlayers)}>
         {players.map((player) => {
           const last = lastPlayedCards[player.seat];
           const active = status === 'active' && player.seat === currentSeat;
@@ -265,65 +328,56 @@ export function PlayerRail({
               aria-current={active || undefined}
               {...stylex.props(styles.player, active && styles.playerActive)}
             >
-              <span
-                {...stylex.props(
-                  styles.swatch,
-                  swatchStyles.tint(TEAM_COLOR[player.team]),
-                )}
-                aria-hidden
-              />
-              <span {...stylex.props(styles.name)}>{player.name}</span>
-              <span {...stylex.props(styles.teamName)}>
-                {TEAM_META[player.team].name} team
-              </span>
-              {active ? (
-                <span {...stylex.props(styles.turn)}>
-                  {movePending
-                    ? 'Playing…'
-                    : player.seat === mySeat
-                      ? 'Your turn'
-                      : 'turn'}
+              <TeamChip team={player.team} size="var(--chip-size)" />
+              <span {...stylex.props(styles.identity)}>
+                <span
+                  title={player.name}
+                  {...stylex.props(
+                    styles.name,
+                    compact && active && styles.compactActive,
+                  )}
+                >
+                  {player.name}
                 </span>
-              ) : null}
+                <span {...stylex.props(styles.srOnly)}>
+                  {TEAM_META[player.team].name} team
+                </span>
+                <span
+                  {...stylex.props(
+                    styles.detail,
+                    compact && styles.compactDetail,
+                    active && styles.detailActive,
+                  )}
+                >
+                  {!active
+                    ? `Seat ${player.seat + 1}`
+                    : movePending
+                      ? 'Playing…'
+                      : player.seat === mySeat
+                        ? 'Your turn'
+                        : 'Current turn'}
+                </span>
+              </span>
               {last ? (
-                <span {...stylex.props(styles.cardSlot, styles.lastCard)}>
+                <span {...stylex.props(styles.lastCard)}>
                   <Image
                     src={cardAssetPath(cardCode(last))}
-                    alt={`${cardCode(last)} last played`}
+                    alt={`${describeCard(last)} last played`}
                     fill
-                    sizes="16px"
+                    sizes="24px"
                     unoptimized
                     {...stylex.props(styles.lastCardImage)}
                   />
                 </span>
               ) : (
-                <span {...stylex.props(styles.cardSlot, styles.lastCardEmpty)}>
-                  --
-                </span>
+                <span
+                  aria-hidden
+                  {...stylex.props(styles.lastCard, styles.lastCardEmpty)}
+                />
               )}
             </div>
           );
         })}
-      </div>
-
-      <div {...stylex.props(styles.metaGroup)}>
-        <div {...stylex.props(styles.stat)}>
-          <div {...stylex.props(styles.statLabel)}>Round</div>
-          <div {...stylex.props(styles.statValue)}>{round}</div>
-        </div>
-        <div {...stylex.props(styles.stat)}>
-          <div {...stylex.props(styles.statLabel)}>Lines</div>
-          <div {...stylex.props(styles.statValue)}>
-            {teams.map((team) => counts[team]).join('/')}
-          </div>
-        </div>
-        <TimerDisplay
-          timerSeconds={timerSeconds}
-          turnDeadlineAt={turnDeadlineAt}
-          turnRemainingMs={turnRemainingMs}
-          status={status}
-          nowMs={nowMs}
-        />
       </div>
     </header>
   );

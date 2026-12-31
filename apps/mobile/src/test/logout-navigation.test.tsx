@@ -53,6 +53,8 @@ jest.mock('../auth/client.ts', () => ({
 }));
 
 import RootLayout from '../app/_layout.tsx';
+import Credits from '../app/credits.tsx';
+import JoinCodeEntryScreen from '../app/join/index.tsx';
 import SettingsRoute from '../app/settings.tsx';
 import SigningOutRoute from '../app/signing-out.tsx';
 
@@ -76,22 +78,24 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
+const routes = {
+  _layout: RootLayout,
+  index: () => <Text>Dashboard</Text>,
+  create: stub,
+  history: stub,
+  settings: SettingsRoute,
+  'signing-out': SigningOutRoute,
+  '(auth)/login': () => <Text>Login form</Text>,
+  '(auth)/signup': stub,
+  'join/index': JoinCodeEntryScreen,
+  'join/[code]': stub,
+  'game/[id]': GameRoute,
+  credits: Credits,
+  dev: stub,
+};
+
 async function openSettingsOverGames() {
-  await renderRouter({
-    _layout: RootLayout,
-    index: () => <Text>Dashboard</Text>,
-    create: stub,
-    history: stub,
-    settings: SettingsRoute,
-    'signing-out': SigningOutRoute,
-    '(auth)/login': () => <Text>Login form</Text>,
-    '(auth)/signup': stub,
-    'join/index': stub,
-    'join/[code]': stub,
-    'game/[id]': GameRoute,
-    credits: stub,
-    dev: stub,
-  });
+  await renderRouter(routes);
   await act(async () => router.push('/game/one'));
   await act(async () => router.push('/game/two'));
   await act(async () => router.push('/game/three'));
@@ -101,6 +105,27 @@ async function openSettingsOverGames() {
 beforeEach(() => {
   mockSession.value = mockSignedIn;
   mockDeviceCleared = true;
+});
+
+it.each([
+  [mockSignedOut, 'Login form'],
+  [mockSignedIn, 'Dashboard'],
+] as const)(
+  'leaves a cold join link for the available home screen (%j)',
+  async (session, home) => {
+    mockSession.value = session;
+    await renderRouter(routes, { initialUrl: '/join' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByText(home)).toBeOnTheScreen();
+  },
+);
+
+it('returns from credits to the previous screen when one exists', async () => {
+  mockSession.value = mockSignedOut;
+  await renderRouter(routes, { initialUrl: '/join' });
+  await act(async () => router.push('/credits'));
+  await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+  expect(screen.getByText('Join game')).toBeOnTheScreen();
 });
 
 it('drops open games at once and holds login until logout settles', async () => {

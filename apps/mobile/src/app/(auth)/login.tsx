@@ -1,16 +1,15 @@
 import { router } from 'expo-router';
 import type { Href } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { AccountForm } from '../../auth/AccountForm.tsx';
 import { signIn } from '../../auth/client.ts';
 import { listGuestGames, type GuestGameEntry } from '../../auth/guest-store.ts';
 import { Button } from '../../components/Button.tsx';
 import { Card } from '../../components/Card.tsx';
-import { CardFan } from '../../components/CardFan.tsx';
 import { InfoLinks } from '../../components/InfoLinks.tsx';
-import { Screen } from '../../components/Screen.tsx';
-import { TextField } from '../../components/TextField.tsx';
+import { Text } from '../../components/Text.tsx';
 import { testId } from '../../test/test-ids.ts';
 import { useTheme } from '../../theme/use-theme.ts';
 
@@ -56,8 +55,13 @@ export default function LoginScreen() {
   async function submit() {
     const nextEmail = email.trim();
 
-    if (!isValidEmail(nextEmail) || password.length === 0) {
+    if (!isValidEmail(nextEmail)) {
       setError('Enter a valid email address.');
+      return;
+    }
+
+    if (password.length === 0) {
+      setError('Enter your password.');
       return;
     }
 
@@ -84,128 +88,62 @@ export default function LoginScreen() {
   }
 
   return (
-    <Screen
-      header={
-        <Screen.Header
-          actions={<CardFan variant="pair" />}
-          eyebrow="Account"
-          title="Log in"
-          testID="auth.login.header"
-        />
-      }
-      scroll
-      testID={testId('auth', 'login')}
+    <AccountForm
+      screen="login"
+      email={email}
+      onEmailChange={setEmail}
+      password={password}
+      onPasswordChange={setPassword}
+      error={error}
+      isSubmitting={isSubmitting}
+      onSubmit={submit}
     >
-      <Card elevation="raised" testID={testId('auth', 'login', 'card')}>
-        <View style={styles.form}>
-          <Text style={[styles.copy, { color: colors.textMuted }]}>
-            Continue to your Fiveweave games.
-          </Text>
-          <TextField
-            accessibilityLabel="Email"
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="email-address"
-            onChangeText={setEmail}
-            placeholder="Email"
-            testID={testId('auth', 'login', 'email')}
-            textContentType="emailAddress"
-            value={email}
-          />
-          <TextField
-            accessibilityLabel="Password"
-            onChangeText={setPassword}
-            placeholder="Password"
-            secureTextEntry
-            testID={testId('auth', 'login', 'password')}
-            value={password}
-          />
-          {error === null ? null : (
-            <Text
-              accessibilityRole="alert"
-              style={[styles.error, { color: colors.danger }]}
-              testID={testId('auth', 'login', 'error')}
-            >
-              {error}
-            </Text>
-          )}
-          <View style={styles.actions}>
-            <Button
-              disabled={isSubmitting}
-              onPress={submit}
-              testID={testId('auth', 'login', 'submit')}
-            >
-              Log in
-            </Button>
-            <Button
-              disabled={isSubmitting}
-              onPress={() => router.push('./signup')}
-              testID={testId('auth', 'login', 'signup')}
-              variant="secondary"
-            >
-              Create account
-            </Button>
-          </View>
-        </View>
-      </Card>
       {guestGames.length > 0 ? (
-        <Card variant="sunken" testID="auth.guest.continueList">
-          <View style={styles.guestList}>
-            <Text style={[styles.guestTitle, { color: colors.text }]}>
-              Continue as guest
-            </Text>
-            {guestGames.map((game) => (
-              <View key={game.gameId} style={styles.guestRow}>
-                <View style={styles.guestCopy}>
-                  <Text style={[styles.guestName, { color: colors.text }]}>
-                    {game.guestName}
-                  </Text>
-                  <Text style={[styles.guestMeta, { color: colors.textMuted }]}>
-                    {game.inviteCode}
-                  </Text>
+        <View style={styles.guestCard}>
+          <Card
+            variant="surface"
+            testID={testId('auth', 'guest', 'continueList')}
+          >
+            <View style={styles.guestList}>
+              <Text style={[styles.guestTitle, { color: colors.text }]}>
+                Continue as guest
+              </Text>
+              {guestGames.map((game) => (
+                <View key={game.gameId} style={styles.guestRow}>
+                  <View style={styles.guestCopy}>
+                    <Text style={[styles.guestName, { color: colors.text }]}>
+                      {game.guestName}
+                    </Text>
+                    <Text
+                      style={[styles.guestMeta, { color: colors.textMuted }]}
+                    >
+                      {game.inviteCode}
+                    </Text>
+                  </View>
+                  <Button
+                    onPress={() => {
+                      router.push(
+                        `/game/${encodeURIComponent(game.gameId)}` as Href,
+                      );
+                    }}
+                    testID={testId('auth', 'guest', 'continue', game.gameId)}
+                    variant="secondary"
+                  >
+                    Continue
+                  </Button>
                 </View>
-                <Button
-                  onPress={() => {
-                    router.push(
-                      `/game/${encodeURIComponent(game.gameId)}` as Href,
-                    );
-                  }}
-                  testID={`auth.guest.continue.${game.gameId}`}
-                  variant="secondary"
-                >
-                  Continue
-                </Button>
-              </View>
-            ))}
-          </View>
-        </Card>
+              ))}
+            </View>
+          </Card>
+        </View>
       ) : null}
       <InfoLinks screen="auth" />
-    </Screen>
+    </AccountForm>
   );
 }
 
 const styles = StyleSheet.create({
-  actions: {
-    display: 'flex',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-  },
-  copy: {
-    fontSize: 16,
-    lineHeight: 22,
-  },
-  error: {
-    fontSize: 14,
-    fontWeight: '700',
-    lineHeight: 20,
-  },
-  form: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 12,
-  },
+  guestCard: { marginTop: 16 },
   guestCopy: {
     flex: 1,
     gap: 2,

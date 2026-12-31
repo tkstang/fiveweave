@@ -1,11 +1,14 @@
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { logout } from '../../auth/logout.ts';
 import { Button } from '../../components/Button.tsx';
 import { Card } from '../../components/Card.tsx';
 import { InfoLinks } from '../../components/InfoLinks.tsx';
+import { PageHeader } from '../../components/PageHeader.tsx';
 import { Screen } from '../../components/Screen.tsx';
+import { Text } from '../../components/Text.tsx';
 import { testId } from '../../test/test-ids.ts';
+import { nativeRadius, nativeTypography } from '../../theme/native-tokens.ts';
 import { useTheme, type ThemeMode } from '../../theme/use-theme.ts';
 import { getAppVersion } from './app-version.ts';
 
@@ -15,18 +18,20 @@ const THEME_OPTIONS: Array<{ mode: ThemeMode; label: string }> = [
   { mode: 'dark', label: 'Dark' },
 ];
 
-export function SettingsScreen() {
+export function SettingsScreen({
+  name,
+  email,
+}: {
+  name?: string;
+  email?: string;
+}) {
   const theme = useTheme();
   const colors = theme.colors;
 
   return (
     <Screen
       header={
-        <Screen.Header
-          eyebrow="Account"
-          title="Settings"
-          testID={testId('settings', 'header')}
-        />
+        <PageHeader title="Settings" testID={testId('settings', 'header')} />
       }
       scroll
       testID={testId('settings', 'screen')}
@@ -43,7 +48,10 @@ export function SettingsScreen() {
           </View>
           <View
             accessibilityRole="tablist"
-            style={[styles.segmented, { borderColor: colors.borderStrong }]}
+            style={[
+              styles.segmented,
+              { backgroundColor: colors.surfaceSunken },
+            ]}
             testID={testId('settings', 'theme', 'tabs')}
           >
             {THEME_OPTIONS.map((option) => {
@@ -58,10 +66,7 @@ export function SettingsScreen() {
                   style={({ pressed }) => [
                     styles.segment,
                     {
-                      backgroundColor: selected
-                        ? colors.accent
-                        : colors.surfaceRaised,
-                      borderColor: colors.border,
+                      backgroundColor: selected ? colors.accent : 'transparent',
                     },
                     pressed ? styles.pressed : null,
                   ]}
@@ -112,13 +117,15 @@ export function SettingsScreen() {
         <View style={styles.cardStack}>
           <View style={styles.copyStack}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              Account
+              {name || 'Account'}
             </Text>
             <Text style={[styles.body, { color: colors.textMuted }]}>
-              Sign out on this device when you are finished playing.
+              {email ||
+                'Sign out on this device when you are finished playing.'}
             </Text>
           </View>
           <Button
+            block
             onPress={() => void logout()}
             testID={testId('settings', 'logout')}
             variant="destructive"
@@ -160,25 +167,21 @@ const styles = StyleSheet.create({
     opacity: 0.84,
   },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    lineHeight: 24,
+    ...nativeTypography.title,
   },
   segment: {
     alignItems: 'center',
-    borderRadius: 8,
-    borderStyle: 'solid',
-    borderWidth: 1,
-    flex: 1,
+    borderRadius: nativeRadius.md,
+    flexGrow: 1,
+    flexBasis: 80,
     minHeight: 44,
     justifyContent: 'center',
-    paddingHorizontal: 10,
+    paddingHorizontal: 4,
     paddingVertical: 10,
   },
   segmented: {
-    borderRadius: 8,
-    borderStyle: 'solid',
-    borderWidth: 1,
+    borderRadius: nativeRadius.lg,
+    flexWrap: 'wrap',
     display: 'flex',
     flexDirection: 'row',
     gap: 4,

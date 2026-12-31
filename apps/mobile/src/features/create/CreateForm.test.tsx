@@ -1,4 +1,9 @@
-import { render, userEvent, waitFor } from '@testing-library/react-native';
+import {
+  fireEvent,
+  render,
+  userEvent,
+  waitFor,
+} from '@testing-library/react-native';
 
 import { CreateForm } from './CreateForm.tsx';
 
@@ -81,6 +86,25 @@ describe('CreateForm', () => {
       });
     });
     expect(queryByText('Enter an opponent name.')).toBeNull();
+  });
+
+  it('validates and starts pass and play from the opponent keyboard', async () => {
+    const onCreate = jest.fn().mockResolvedValue(undefined);
+    const { getByLabelText, getByText } = await render(
+      <CreateForm isSubmitting={false} onCreate={onCreate} />,
+    );
+    await fireEvent.press(getByLabelText('Pass and play on this device'));
+    const field = getByLabelText('Opponent name');
+    await fireEvent(field, 'submitEditing');
+    expect(getByText('Enter an opponent name.')).toBeTruthy();
+    expect(onCreate).not.toHaveBeenCalled();
+
+    await fireEvent.changeText(field, '  Jo  ');
+    await fireEvent(field, 'submitEditing');
+    expect(onCreate).toHaveBeenCalledTimes(1);
+    expect(onCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ local: true, opponentName: 'Jo' }),
+    );
   });
 
   it('rejects local opponent names longer than forty characters', async () => {

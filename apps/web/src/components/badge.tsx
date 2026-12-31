@@ -9,7 +9,7 @@ import {
   space,
 } from '@/styles/tokens.stylex.ts';
 
-type BadgeTone = 'frozen' | 'saved' | 'neutral' | 'win' | 'loss';
+type BadgeTone = 'frozen' | 'saved' | 'neutral' | 'felt' | 'win' | 'loss';
 
 export interface BadgeProps {
   tone?: BadgeTone;
@@ -39,6 +39,11 @@ const styles = stylex.create({
   neutral: {
     backgroundColor: color.neutralBadgeBg,
     color: color.text,
+  },
+  felt: {
+    backgroundColor: color.feltDark,
+    boxShadow: `inset 0 0 0 1px ${color.feltMuted}`,
+    color: color.textOnDark,
   },
   win: {
     backgroundColor: color.accent,

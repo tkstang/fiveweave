@@ -188,6 +188,5 @@ rate limits forgeable when `TRUST_PROXY=1`. Anonymous invite preview/join
 traffic therefore shares one anonymous limiter bucket in production.
 
 Private hands are redacted by the API response mapping. The client never gets
-other remote players' hands. Local pass-and-play is the exception where one
-device owns multiple seats; the mobile handoff screen hides outgoing and
-incoming hands between turns.
+other remote players' hands. In local pass-and-play, one device owns multiple
+seats. On web and iPhone, the handoff screen hides both hands between turns.

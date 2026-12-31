@@ -1,12 +1,14 @@
 import type { SnapshotPlayer } from '@sequence/client-state';
 import type { Team } from '@sequence/game-logic';
 import { useState } from 'react';
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { Badge } from '../components/Badge.tsx';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
+import { Text } from '../components/Text.tsx';
 import { testId } from '../test/test-ids.ts';
+import { nativeRadius, nativeTypography } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';
 
 export type LobbyPlayerCount = 2 | 3 | 4 | 6;
@@ -80,7 +82,7 @@ function turnOrder(players: SnapshotPlayer[]): string {
   if (players.length === 0) return 'Turn order appears as players join.';
   return `Turn order: ${orderedPlayers(players)
     .map((player) => player.name)
-    .join(' -> ')}`;
+    .join(' → ')}`;
 }
 
 function startLabel(playerCount: LobbyPlayerCount, players: SnapshotPlayer[]) {
@@ -160,7 +162,7 @@ function TeamSlot({
         testID={testId('lobby', 'team', team, 'slot', index)}
       >
         <Text style={[styles.emptySlotText, { color: colors.textMuted }]}>
-          tap to join
+          Tap to join
         </Text>
       </Pressable>
     );
@@ -205,7 +207,7 @@ function TeamSlot({
             ]}
             testID={testId('lobby', 'kick', player.seat)}
           >
-            <Text style={[styles.kickLabel, { color: colors.danger }]}>x</Text>
+            <Text style={[styles.kickLabel, { color: colors.danger }]}>×</Text>
           </Pressable>
         ) : null}
       </View>
@@ -251,35 +253,40 @@ export function LobbyTeams({
 
   return (
     <View style={styles.root} testID={testId('lobby', 'screen')}>
-      <Card variant="accent" testID={testId('lobby', 'invite')}>
-        <View style={styles.inviteCard}>
-          <Text style={[styles.eyebrow, { color: colors.accentText }]}>
-            Invite code
+      <View
+        style={[styles.inviteCard, { backgroundColor: colors.feltDark }]}
+        testID={testId('lobby', 'invite')}
+      >
+        <Text style={[styles.eyebrow, { color: colors.feltMuted }]}>
+          Invite code
+        </Text>
+        <Text
+          selectable
+          accessibilityRole="header"
+          style={[styles.inviteCode, { color: colors.textOnDark }]}
+        >
+          {inviteCode}
+        </Text>
+        <Text style={[styles.summary, { color: colors.feltMuted }]}>
+          {playerCount} players - {teamCount} teams - {mode} mode -{' '}
+          {timerLabel(timerSeconds)}
+        </Text>
+        <Button
+          onPress={() => {
+            void handleShare();
+          }}
+          block
+          testID={testId('lobby', 'share')}
+          variant="gold"
+        >
+          Share invite
+        </Button>
+        {shareStatus ? (
+          <Text style={[styles.shareStatus, { color: colors.textOnDark }]}>
+            {shareStatus}
           </Text>
-          <Text style={[styles.inviteCode, { color: colors.accentText }]}>
-            {inviteCode}
-          </Text>
-          <Text style={[styles.summary, { color: colors.accentText }]}>
-            {playerCount} players - {teamCount} teams - {mode} mode -{' '}
-            {timerLabel(timerSeconds)}
-          </Text>
-          <Button
-            onPress={() => {
-              void handleShare();
-            }}
-            size="sm"
-            testID={testId('lobby', 'share')}
-            variant="secondary"
-          >
-            Share invite
-          </Button>
-          {shareStatus ? (
-            <Text style={[styles.shareStatus, { color: colors.accentText }]}>
-              {shareStatus}
-            </Text>
-          ) : null}
-        </View>
-      </Card>
+        ) : null}
+      </View>
 
       <View style={styles.teams}>
         {teams.map((team) => {
@@ -334,6 +341,7 @@ export function LobbyTeams({
         </Text>
         {isCreator ? (
           <Button
+            block
             disabled={isMutating || players.length < playerCount}
             onPress={onRandomize}
             testID={testId('lobby', 'randomize')}
@@ -344,6 +352,7 @@ export function LobbyTeams({
         ) : null}
         {isCreator ? (
           <Button
+            block
             disabled={!startable || isMutating}
             onPress={onStart}
             size="lg"
@@ -368,20 +377,23 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   inviteCard: {
+    padding: 16,
+    borderRadius: nativeRadius.xl,
     alignItems: 'center',
     display: 'flex',
     flexDirection: 'column',
     gap: 8,
   },
   eyebrow: {
-    fontSize: 12,
-    fontWeight: '800',
-    lineHeight: 16,
+    ...nativeTypography.eyebrow,
+    letterSpacing: 1,
     textTransform: 'uppercase',
   },
   inviteCode: {
-    fontSize: 30,
-    fontWeight: '900',
+    fontSize: 28,
+    letterSpacing: 2,
+    fontVariant: ['tabular-nums'],
+    fontWeight: '700',
     lineHeight: 36,
     textAlign: 'center',
   },
@@ -401,9 +413,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   teamBand: {
-    borderRadius: 8,
-    borderStyle: 'solid',
-    borderWidth: 2,
+    borderRadius: nativeRadius.lg,
+    borderLeftWidth: 4,
     display: 'flex',
     flexDirection: 'column',
     gap: 10,
@@ -416,10 +427,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   teamLabel: {
-    fontSize: 14,
-    fontWeight: '900',
-    lineHeight: 18,
-    textTransform: 'uppercase',
+    ...nativeTypography.title,
   },
   slotRow: {
     display: 'flex',
@@ -454,8 +462,9 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 96,
     minHeight: 52,
-    paddingHorizontal: 10,
-    paddingVertical: 10,
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
   },
   playerLine: {
     alignItems: 'center',
@@ -480,8 +489,8 @@ const styles = StyleSheet.create({
     display: 'flex',
     justifyContent: 'center',
     marginLeft: 'auto',
-    minHeight: 30,
-    minWidth: 30,
+    minHeight: 44,
+    minWidth: 44,
   },
   kickLabel: {
     fontSize: 18,

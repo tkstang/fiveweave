@@ -1,7 +1,7 @@
 import type { Card, Position } from '@sequence/game-logic';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { GestureDetector } from 'react-native-gesture-handler';
+import { GestureDetector, type PanGesture } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 
 import { CardFace } from '../cards/CardFace.tsx';
@@ -10,7 +10,7 @@ import { useDragChip } from './use-drag-chip.ts';
 
 export interface DragLayerProps {
   readonly card: Card | null;
-  readonly children?: ReactNode;
+  readonly children?: (layer: ReactNode, handGesture: PanGesture) => ReactNode;
   readonly enabled?: boolean;
   readonly layoutMap: BoardLayoutMap;
   readonly onCancel?: () => void;
@@ -40,14 +40,14 @@ export function DragLayer({
       ? undefined
       : layoutMap.getFrame(drag.hoveredPosition);
 
-  return (
+  const layer = (
     <GestureDetector gesture={drag.gesture}>
       <View
+        ref={drag.boardRef}
         pointerEvents={enabled && card !== null ? 'auto' : 'box-none'}
         style={styles.layer}
         testID="drag.layer"
       >
-        {children}
         {drag.hoveredPosition !== null && hoveredFrame !== undefined ? (
           <View
             pointerEvents="none"
@@ -77,17 +77,21 @@ export function DragLayer({
       </View>
     </GestureDetector>
   );
+  return children ? children(layer, drag.handGesture) : layer;
 }
 
 const styles = StyleSheet.create({
   ghost: {
-    left: 0,
+    left: -36,
     position: 'absolute',
-    top: 0,
+    // Keep the 72 pt card above the fingertip and leave the target visible.
+    bottom: '100%',
+    marginBottom: 22,
     zIndex: 20,
   },
   hoverConfirm: {
-    borderColor: 'rgba(250,204,21,0.96)',
+    backgroundColor: 'rgba(255,220,100,0.35)',
+    borderColor: '#ffdc64',
     borderRadius: 4,
     borderWidth: 3,
     position: 'absolute',

@@ -1,10 +1,22 @@
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Keyboard,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 
 import { Button } from '../../components/Button.tsx';
 import { Card } from '../../components/Card.tsx';
+import { Text } from '../../components/Text.tsx';
 import { TextField } from '../../components/TextField.tsx';
 import { testId } from '../../test/test-ids.ts';
+import {
+  nativeChromeSize,
+  nativeRadius,
+  nativeTypography,
+} from '../../theme/native-tokens.ts';
 import { useTheme } from '../../theme/use-theme.ts';
 
 export type PlayerCount = 2 | 3 | 4 | 6;
@@ -64,12 +76,23 @@ export function CreateForm({
   submitError,
 }: CreateFormProps) {
   const { colors } = useTheme();
+  const scroll = useRef<ScrollView>(null);
   const [playerCount, setPlayerCount] = useState<PlayerCount>(2);
   const [mode, setMode] = useState<PlayMode>('tap');
   const [timerSeconds, setTimerSeconds] = useState<number | null>(null);
   const [local, setLocal] = useState(false);
   const [opponentName, setOpponentName] = useState('');
   const [error, setError] = useState<string | null>(null);
+
+  function revealActions() {
+    scroll.current?.scrollToEnd({ animated: true });
+  }
+
+  useEffect(() => {
+    if (!local) return;
+    const shown = Keyboard.addListener('keyboardDidShow', revealActions);
+    return () => shown.remove();
+  }, [local]);
 
   function choosePlayerCount(next: PlayerCount) {
     setPlayerCount(next);
@@ -86,6 +109,7 @@ export function CreateForm({
   }
 
   async function submit() {
+    if (isSubmitting) return;
     setError(null);
     const trimmedOpponentName = opponentName.trim();
     if (local && trimmedOpponentName.length === 0) {
@@ -97,6 +121,7 @@ export function CreateForm({
       return;
     }
 
+    Keyboard.dismiss();
     try {
       await onCreate({
         playerCount,
@@ -114,7 +139,9 @@ export function CreateForm({
 
   return (
     <ScrollView
+      ref={scroll}
       automaticallyAdjustKeyboardInsets
+      keyboardDismissMode="interactive"
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={styles.scrollContent}
       testID={testId('create', 'scroll')}
@@ -149,11 +176,12 @@ export function CreateForm({
             />
           ))}
         </View>
-        <Card testID={testId('create', 'mode', 'explanation')} variant="sunken">
-          <Text style={[styles.explanation, { color: colors.textMuted }]}>
-            {MODE_EXPLANATION[mode]}
-          </Text>
-        </Card>
+        <Text
+          testID={testId('create', 'mode', 'explanation')}
+          style={[styles.explanation, { color: colors.textMuted }]}
+        >
+          {MODE_EXPLANATION[mode]}
+        </Text>
       </View>
 
       <View style={styles.section}>
@@ -163,6 +191,7 @@ export function CreateForm({
             <OptionButton
               accessibilityLabel={`Set turn timer to ${option.label}`}
               key={optionId(option.seconds)}
+              timer
               label={option.label}
               onPress={() => setTimerSeconds(option.seconds)}
               selected={timerSeconds === option.seconds}
@@ -183,6 +212,7 @@ export function CreateForm({
             </Text>
           </View>
           <Pressable
+            hitSlop={8}
             accessibilityLabel="Pass and play on this device"
             accessibilityRole="switch"
             accessibilityState={{ checked: local }}
@@ -208,12 +238,11 @@ export function CreateForm({
           </Pressable>
         </View>
         {local ? (
-          <View style={styles.localName}>
-            <Text style={[styles.label, { color: colors.text }]}>
-              Opponent name
-            </Text>
+          <View onLayout={revealActions} style={styles.localName}>
             <TextField
-              accessibilityLabel="Opponent name"
+              label="Opponent name"
+              returnKeyType="go"
+              onSubmitEditing={() => void submit()}
               onChangeText={setOpponentName}
               placeholder="e.g. Sarah"
               testID={testId('create', 'local', 'opponentName')}
@@ -226,6 +255,7 @@ export function CreateForm({
       {message ? (
         <Text
           accessibilityRole="alert"
+          onLayout={revealActions}
           style={[styles.error, { color: colors.danger }]}
           testID={testId('create', 'error')}
         >
@@ -234,6 +264,7 @@ export function CreateForm({
       ) : null}
 
       <Button
+        block
         disabled={isSubmitting}
         onPress={() => {
           void submit();
@@ -255,6 +286,7 @@ interface OptionButtonProps {
   accessibilityLabel: string;
   label: string;
   onPress: () => void;
+  timer?: boolean;
   selected: boolean;
   testID: string;
 }
@@ -264,6 +296,7 @@ function OptionButton({
   label,
   onPress,
   selected,
+  timer,
   testID,
 }: OptionButtonProps) {
   const { colors } = useTheme();
@@ -276,6 +309,7 @@ function OptionButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.option,
+        timer ? styles.timer : styles.segment,
         {
           backgroundColor: selected ? colors.accent : colors.surfaceRaised,
           borderColor: selected ? colors.accent : colors.borderStrong,
@@ -310,11 +344,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
   },
-  label: {
-    fontSize: 14,
-    fontWeight: '700',
-    lineHeight: 20,
-  },
+  label: nativeTypography.title,
   localHeader: {
     alignItems: 'center',
     display: 'flex',
@@ -336,17 +366,19 @@ const styles = StyleSheet.create({
   },
   option: {
     alignItems: 'center',
-    borderRadius: 8,
+    borderRadius: nativeRadius.md,
     borderStyle: 'solid',
     borderWidth: 1,
     display: 'flex',
     justifyContent: 'center',
-    minHeight: 42,
-    minWidth: 68,
-    paddingHorizontal: 14,
+    minHeight: nativeChromeSize.control.md,
+    paddingHorizontal: 8,
     paddingVertical: 8,
   },
+  segment: { flexGrow: 1, minWidth: 60 },
+  timer: { minWidth: '23%' },
   optionLabel: {
+    fontVariant: ['tabular-nums'],
     fontSize: 15,
     fontWeight: '700',
     lineHeight: 20,
@@ -364,7 +396,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     display: 'flex',
     flexDirection: 'column',
-    gap: 18,
+    gap: 20,
     paddingBottom: 24,
   },
   section: {
@@ -390,6 +422,7 @@ const styles = StyleSheet.create({
     display: 'flex',
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    rowGap: 8,
+    columnGap: '2.5%',
   },
 });

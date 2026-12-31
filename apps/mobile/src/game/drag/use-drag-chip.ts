@@ -7,12 +7,14 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import type { View } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
 import {
+  getRelativeCoords,
   runOnJS,
+  useAnimatedRef,
   useAnimatedStyle,
   useSharedValue,
-  withTiming,
 } from 'react-native-reanimated';
 
 import type { BoardLayoutMap, BoardPoint } from '../GameBoard/layout-map.ts';
@@ -119,6 +121,7 @@ export function useDragChip({
   onDrop,
   onHoverChange,
 }: UseDragChipOptions) {
+  const boardRef = useAnimatedRef<View>();
   const active = useSharedValue(false);
   const hoverConfirm = useSharedValue(false);
   const hoveredPositionValue = useSharedValue<Position | null>(null);
@@ -144,6 +147,23 @@ export function useDragChip({
     [onHoverChange],
   );
 
+  // A turn change can detach the recognizer without delivering onFinalize.
+  useEffect(() => {
+    if (enabled && card !== null) return;
+    active.value = false;
+    hoverConfirm.value = false;
+    hoveredPositionValue.value = null;
+    if (hoveredPosition !== null) publishHover(null);
+  }, [
+    active,
+    card,
+    enabled,
+    hoverConfirm,
+    hoveredPosition,
+    hoveredPositionValue,
+    publishHover,
+  ]);
+
   const publishCancel = useCallback(() => {
     onCancel?.();
   }, [onCancel]);
@@ -155,26 +175,23 @@ export function useDragChip({
     [onDrop],
   );
 
-  const gesture = useMemo(
-    () =>
+  const { gesture, handGesture } = useMemo(() => {
+    // Each detector needs its own gesture. A rotated hand card and the board
+    // have different origins, so resolve both against the unrotated overlay.
+    const createPan = () =>
       Gesture.Pan()
         .enabled(enabled && card !== null)
-        .onBegin(() => {
-          active.value = true;
-          hoverConfirm.value = false;
-          hoveredPositionValue.value = null;
-          translateX.value = 0;
-          translateY.value = 0;
-          runOnJS(publishHover)(null);
-        })
         .onUpdate((event) => {
-          translateX.value = event.translationX;
-          translateY.value = event.translationY;
-
-          const hoverState = dragHoverStateForPoint(layoutFrames.value, {
-            x: event.x,
-            y: event.y,
-          });
+          const point = getRelativeCoords(
+            boardRef,
+            event.absoluteX,
+            event.absoluteY,
+          );
+          if (!point) return;
+          active.value = true;
+          translateX.value = point.x;
+          translateY.value = point.y;
+          const hoverState = dragHoverStateForPoint(layoutFrames.value, point);
           hoverConfirm.value = hoverState.hoverConfirm;
 
           if (hoveredPositionValue.value !== hoverState.hoveredPosition) {
@@ -182,42 +199,42 @@ export function useDragChip({
             runOnJS(publishHover)(hoverState.hoveredPosition);
           }
         })
-        .onFinalize((event) => {
-          const release = dragReleaseForPoint(layoutFrames.value, {
-            x: event.x,
-            y: event.y,
-          });
-
+        .onFinalize((event, success) => {
+          // Failed recognizers (including simple taps) also finalize.
+          const point = success
+            ? getRelativeCoords(boardRef, event.absoluteX, event.absoluteY)
+            : null;
+          const release =
+            point && dragReleaseForPoint(layoutFrames.value, point);
           active.value = false;
           hoverConfirm.value = false;
           hoveredPositionValue.value = null;
-          translateX.value = withTiming(0, { duration: 140 });
-          translateY.value = withTiming(0, { duration: 140 });
           runOnJS(publishHover)(null);
 
-          if (release.type === 'drop') {
+          if (release?.type === 'drop') {
             runOnJS(publishDrop)(release.position);
           } else {
             runOnJS(publishCancel)();
           }
-        }),
-    [
-      active,
-      card,
-      enabled,
-      hoverConfirm,
-      hoveredPositionValue,
-      layoutFrames,
-      publishCancel,
-      publishDrop,
-      publishHover,
-      translateX,
-      translateY,
-    ],
-  );
+        });
+    return { gesture: createPan(), handGesture: createPan() };
+  }, [
+    active,
+    boardRef,
+    card,
+    enabled,
+    hoverConfirm,
+    hoveredPositionValue,
+    layoutFrames,
+    publishCancel,
+    publishDrop,
+    publishHover,
+    translateX,
+    translateY,
+  ]);
 
   const ghostStyle = useAnimatedStyle(() => ({
-    opacity: card === null ? 0 : active.value ? 0.92 : 0.01,
+    opacity: enabled && card !== null && active.value ? 0.92 : 0,
     transform: [
       { translateX: translateX.value },
       { translateY: translateY.value },
@@ -226,10 +243,12 @@ export function useDragChip({
   }));
 
   return {
+    boardRef,
     gesture,
+    handGesture,
     ghostStyle,
     hoverConfirm,
-    hoveredPosition,
+    hoveredPosition: enabled && card !== null ? hoveredPosition : null,
     translateX,
     translateY,
   };

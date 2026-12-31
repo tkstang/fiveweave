@@ -1,6 +1,6 @@
 import { palette } from '@sequence/design-tokens';
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import {
   nativeChromeSize,
@@ -9,6 +9,7 @@ import {
   nativeTypography,
 } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';
+import { Text } from './Text.tsx';
 
 export type BadgeVariant =
   | 'neutral'

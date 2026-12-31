@@ -1,5 +1,7 @@
+import { useSession } from '../auth/client.ts';
 import { SettingsScreen } from '../features/settings/SettingsScreen.tsx';
 
 export default function SettingsRoute() {
-  return <SettingsScreen />;
+  const user = useSession().data?.user;
+  return <SettingsScreen name={user?.name} email={user?.email} />;
 }

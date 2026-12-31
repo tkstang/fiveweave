@@ -4,6 +4,12 @@ import { cleanup, render, userEvent } from '@testing-library/react-native';
 
 import { GameOver } from './GameOver.tsx';
 
+jest.mock('react-native-reanimated', () => ({
+  __esModule: true,
+  default: { View: require('react-native').View },
+  FadeIn: { duration: () => ({ delay: () => undefined }) },
+}));
+
 function fixtureView(overrides: Partial<GameViewState> = {}): GameViewState {
   const fixture = getGameFixture('game-over');
   if (!fixture) {
@@ -23,7 +29,7 @@ afterEach(() => {
 describe('GameOver', () => {
   it('renders a two-team win with winner names and represented sequences', async () => {
     const onRematch = jest.fn();
-    const onDashboard = jest.fn();
+    const onExit = jest.fn();
     const view = fixtureView();
 
     const { getByTestId, getByText } = await render(
@@ -32,7 +38,7 @@ describe('GameOver', () => {
         endReason={view.endReason}
         mySeat={view.mySeat}
         myTeam={1}
-        onDashboard={onDashboard}
+        onExit={onExit}
         onRematch={onRematch}
         players={view.players}
         sequences={view.sequences}
@@ -44,16 +50,20 @@ describe('GameOver', () => {
     expect(getByText('Blue wins')).toBeTruthy();
     expect(getByText('Your team won.')).toBeTruthy();
     expect(getByText('You, Marcus')).toBeTruthy();
-    expect(getByTestId('game.over.sequence.1')).toBeTruthy();
-    expect(getByText('14S, 1QH, 15S, 1KH, 16S')).toBeTruthy();
-    expect(getByText('27D, 22C, 28D, 23C, 29D')).toBeTruthy();
+    expect(getByTestId('game.over.sequence.1')).toHaveAccessibleName(
+      'Line 1, 4 of spades, queen of hearts, 5 of spades, king of hearts, 6 of spades',
+    );
+    expect(getByTestId('game.over.sequence.2')).toHaveAccessibleName(
+      'Line 2, 7 of diamonds, 2 of clubs, 8 of diamonds, 3 of clubs, 9 of diamonds',
+    );
+    expect(getByText('Q♥︎', { includeHiddenElements: true })).toBeOnTheScreen();
 
     const user = userEvent.setup();
     await user.press(getByTestId('game.over.rematch'));
     await user.press(getByTestId('game.over.dashboard'));
 
     expect(onRematch).toHaveBeenCalledTimes(1);
-    expect(onDashboard).toHaveBeenCalledTimes(1);
+    expect(onExit).toHaveBeenCalledTimes(1);
   });
 
   it('renders a two-team loss from the local team perspective', async () => {
@@ -65,7 +75,7 @@ describe('GameOver', () => {
         endReason="win"
         mySeat={view.mySeat}
         myTeam={2}
-        onDashboard={jest.fn()}
+        onExit={jest.fn()}
         onRematch={jest.fn()}
         players={view.players}
         sequences={view.sequences}
@@ -90,7 +100,7 @@ describe('GameOver', () => {
         endReason={view.endReason}
         mySeat={view.mySeat}
         myTeam={1}
-        onDashboard={jest.fn()}
+        onExit={jest.fn()}
         onRematch={jest.fn()}
         players={view.players}
         sequences={view.sequences}
@@ -144,7 +154,7 @@ describe('GameOver', () => {
         endReason={view.endReason}
         mySeat={view.mySeat}
         myTeam={3}
-        onDashboard={jest.fn()}
+        onExit={jest.fn()}
         onRematch={jest.fn()}
         players={view.players}
         sequences={view.sequences}
@@ -167,7 +177,7 @@ describe('GameOver', () => {
         endReason={view.endReason}
         mySeat={view.mySeat}
         myTeam={1}
-        onDashboard={jest.fn()}
+        onExit={jest.fn()}
         onRematch={jest.fn()}
         players={view.players}
         sequences={view.sequences}
@@ -182,7 +192,7 @@ describe('GameOver', () => {
 
   it('disables rematch and surfaces rematch errors while preserving dashboard', async () => {
     const onRematch = jest.fn();
-    const onDashboard = jest.fn();
+    const onExit = jest.fn();
     const view = fixtureView();
 
     const { getByTestId, getByText } = await render(
@@ -193,7 +203,7 @@ describe('GameOver', () => {
         isRematching
         mySeat={view.mySeat}
         myTeam={1}
-        onDashboard={onDashboard}
+        onExit={onExit}
         onRematch={onRematch}
         players={view.players}
         sequences={view.sequences}
@@ -213,6 +223,6 @@ describe('GameOver', () => {
     await user.press(getByTestId('game.over.dashboard'));
 
     expect(onRematch).not.toHaveBeenCalled();
-    expect(onDashboard).toHaveBeenCalledTimes(1);
+    expect(onExit).toHaveBeenCalledTimes(1);
   });
 });

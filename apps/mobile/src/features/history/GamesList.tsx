@@ -1,10 +1,13 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Badge } from '../../components/Badge.tsx';
 import { Button } from '../../components/Button.tsx';
 import { Card } from '../../components/Card.tsx';
+import { Text } from '../../components/Text.tsx';
 import { testId } from '../../test/test-ids.ts';
+import { nativeTypography } from '../../theme/native-tokens.ts';
 import { useTheme } from '../../theme/use-theme.ts';
+import { describeGame, finishedDate, gameResult } from '../game-summary.ts';
 import type { HistoryGameRow } from './types.ts';
 
 export interface GamesListProps {
@@ -13,33 +16,6 @@ export interface GamesListProps {
   isLoading?: boolean;
   isLoadingMore?: boolean;
   onLoadMore?: () => void;
-}
-
-function resultLabel(result: HistoryGameRow['result']): string {
-  if (result === 'win') return 'W';
-  if (result === 'loss') return 'L';
-  return 'No result';
-}
-
-function resultVariant(result: HistoryGameRow['result']) {
-  if (result === 'win') return 'teamGreen';
-  if (result === 'loss') return 'teamRed';
-  return 'neutral';
-}
-
-function formatDate(iso: string | null): string {
-  if (!iso) return 'Finished';
-  return new Date(iso).toLocaleDateString(undefined, {
-    day: 'numeric',
-    month: 'short',
-  });
-}
-
-function describeGame(game: HistoryGameRow): string {
-  const kind = game.local ? 'Local game' : `${game.playerCount}-player`;
-  const notes = [`${kind}`, `${game.mode} mode`, `Team ${game.myTeam}`];
-  if (game.endReason === 'concede') notes.push('concede');
-  return notes.join(' · ');
 }
 
 export function GamesList({
@@ -53,7 +29,10 @@ export function GamesList({
 
   return (
     <View style={styles.section} testID={testId('history', 'games')}>
-      <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
+      <Text
+        accessibilityRole="header"
+        style={[styles.sectionTitle, { color: colors.textMuted }]}
+      >
         Completed games
       </Text>
       {isLoading ? (
@@ -72,45 +51,61 @@ export function GamesList({
         </Text>
       ) : (
         <View style={styles.stack}>
-          {games.map((game) => (
-            <Card
-              key={game.gameId}
-              testID={testId('history', 'game', game.gameId)}
-            >
-              <View style={styles.gameContent}>
-                <View style={styles.gameHeader}>
-                  <View style={styles.badges}>
-                    <Badge
-                      size="sm"
-                      testID={testId('history', 'game', game.gameId, 'result')}
-                      variant={resultVariant(game.result)}
-                    >
-                      {resultLabel(game.result)}
-                    </Badge>
-                    {game.local ? (
+          {games.map((game) => {
+            const result = gameResult(game);
+            return (
+              <Card
+                key={game.gameId}
+                testID={testId('history', 'game', game.gameId)}
+              >
+                <View style={styles.gameContent}>
+                  <View style={styles.gameHeader}>
+                    <View style={styles.badges}>
                       <Badge
                         size="sm"
-                        testID={testId('history', 'game', game.gameId, 'local')}
-                        variant="accent"
+                        testID={testId(
+                          'history',
+                          'game',
+                          game.gameId,
+                          'result',
+                        )}
+                        variant={result.variant}
                       >
-                        LOCAL
+                        {result.label}
                       </Badge>
-                    ) : null}
+                      {game.local ? (
+                        <Badge
+                          size="sm"
+                          testID={testId(
+                            'history',
+                            'game',
+                            game.gameId,
+                            'local',
+                          )}
+                          variant="accent"
+                        >
+                          LOCAL
+                        </Badge>
+                      ) : null}
+                    </View>
+                    <Text style={[styles.date, { color: colors.textMuted }]}>
+                      {finishedDate(game.finishedAt) ?? 'Finished'}
+                    </Text>
                   </View>
-                  <Text style={[styles.date, { color: colors.textMuted }]}>
-                    {formatDate(game.finishedAt)}
+                  <Text
+                    style={[styles.gameDescription, { color: colors.text }]}
+                  >
+                    {describeGame(game)}
                   </Text>
                 </View>
-                <Text style={[styles.gameDescription, { color: colors.text }]}>
-                  {describeGame(game)}
-                </Text>
-              </View>
-            </Card>
-          ))}
+              </Card>
+            );
+          })}
         </View>
       )}
       {hasMore ? (
         <Button
+          block
           disabled={isLoadingMore}
           onPress={onLoadMore}
           testID={testId('history', 'loadMore')}
@@ -128,7 +123,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     display: 'flex',
     flexDirection: 'row',
-    flexShrink: 0,
+    maxWidth: '100%',
     flexWrap: 'wrap',
     gap: 6,
   },
@@ -154,6 +149,7 @@ const styles = StyleSheet.create({
     display: 'flex',
     flexDirection: 'row',
     gap: 10,
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
   },
   section: {
@@ -162,9 +158,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   sectionTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    lineHeight: 16,
+    ...nativeTypography.eyebrow,
+    letterSpacing: 1,
     textTransform: 'uppercase',
   },
   stack: {

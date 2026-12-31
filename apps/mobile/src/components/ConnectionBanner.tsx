@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { GameStreamConnectionState } from '../realtime/use-game-stream.ts';
 import { testId } from '../test/test-ids.ts';
@@ -8,6 +8,7 @@ import {
   nativeTypography,
 } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';
+import { Text } from './Text.tsx';
 
 export interface ConnectionBannerProps {
   connectionState: GameStreamConnectionState;

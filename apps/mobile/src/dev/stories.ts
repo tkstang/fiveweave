@@ -3,6 +3,7 @@ import {
   type GameSnapshotView,
   type SnapshotPlayer,
 } from '@sequence/client-state';
+import { palette } from '@sequence/design-tokens';
 import type { Card, Team } from '@sequence/game-logic';
 import { createElement, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -14,6 +15,7 @@ import type { ScreenProps } from '../components/Screen.tsx';
 import type { TextFieldProps } from '../components/TextField.tsx';
 import { CardHand } from '../game/CardHand/CardHand.tsx';
 import { GameBoard } from '../game/GameBoard/GameBoard.tsx';
+import { GameHeader } from '../game/GameHeader.tsx';
 import { PlayerRail } from '../game/PlayerRail/PlayerRail.tsx';
 
 export type KitStoryId =
@@ -66,17 +68,22 @@ export interface KitStory {
 
 const styles = StyleSheet.create({
   boardPreview: {
+    backgroundColor: palette.light.feltDark,
+    padding: 8,
     alignItems: 'center',
     display: 'flex',
     maxWidth: 360,
   },
   handPreview: {
+    backgroundColor: palette.light.feltDark,
     height: 164,
     maxWidth: 360,
     overflow: 'hidden',
     position: 'relative',
   },
   railPreview: {
+    backgroundColor: palette.light.feltDark,
+    paddingBottom: 8,
     maxWidth: 360,
   },
 });
@@ -552,14 +559,18 @@ function railPreview(
   return createElement(
     View,
     { style: styles.railPreview, testID: options.testID },
-    createElement(PlayerRail, {
-      currentSeat: snapshot.currentSeat,
+    createElement(GameHeader, {
       players: snapshot.players,
       round: snapshot.round,
       sequences: snapshot.sequences,
       status: snapshot.status,
       timerSeconds: snapshot.timerSeconds,
       turnRemainingMs: snapshot.turnRemainingMs,
+    }),
+    createElement(PlayerRail, {
+      currentSeat: snapshot.currentSeat,
+      players: snapshot.players,
+      status: snapshot.status,
     }),
   );
 }

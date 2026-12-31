@@ -34,6 +34,7 @@ jest.mock('../../api/client.ts', () => ({
 }));
 
 jest.mock('expo-router', () => ({
+  useFocusEffect: jest.fn(),
   router: {
     push: (...args: unknown[]) => mockRouterPush(...args),
     replace: (...args: unknown[]) => mockRouterReplace(...args),
@@ -95,6 +96,7 @@ beforeEach(() => {
         game({
           endReason: 'win',
           gameId: 'finished-1',
+          playerCount: 2,
           opponents: ['Nia'],
           result: 'win',
           status: 'finished',
@@ -121,14 +123,14 @@ describe('DashboardScreen', () => {
     expect(getByTestId('dashboard.resumable.lobby-1')).toBeTruthy();
     expect(getByTestId('dashboard.resumable.lobby-1.status')).toBeTruthy();
     expect(getByText('LOBBY')).toBeTruthy();
-    expect(getByText('vs Maya, Ben')).toBeTruthy();
+    expect(getByText('With Maya, Ben')).toBeTruthy();
     expect(getByTestId('dashboard.resumable.saved-1')).toBeTruthy();
     expect(getByTestId('dashboard.resumable.saved-1.local')).toBeTruthy();
     expect(getByText('LOCAL')).toBeTruthy();
     expect(getByText('SAVED')).toBeTruthy();
     expect(getByTestId('dashboard.recent.finished-1')).toBeTruthy();
     expect(getByTestId('dashboard.recent.finished-1.result')).toBeTruthy();
-    expect(getByText('W')).toBeTruthy();
+    expect(getByText('Win')).toBeTruthy();
     expect(getByText('vs Nia')).toBeTruthy();
   });
 

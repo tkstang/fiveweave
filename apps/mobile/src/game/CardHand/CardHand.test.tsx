@@ -7,8 +7,9 @@ import {
   userEvent,
   waitFor,
 } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
-import type { ViewStyle } from 'react-native';
+import { StyleSheet, TurboModuleRegistry } from 'react-native';
+import type { TurboModule, ViewStyle } from 'react-native';
+import { Gesture } from 'react-native-gesture-handler';
 
 import { CardHand } from './CardHand.tsx';
 
@@ -162,6 +163,41 @@ describe('CardHand', () => {
     });
     expect(onSelectionChange).toHaveBeenLastCalledWith(null, null);
   });
+
+  it.each([1, null])(
+    'disables the previous card pan when selection changes from 0 to %s',
+    async (next) => {
+      // Exercise GestureDetector's real in-place updates. Only the native bridge
+      // is mocked by the shared Jest setup.
+      const { updateGestureHandler } = TurboModuleRegistry.getEnforcing<
+        TurboModule & {
+          updateGestureHandler: jest.Mock<void, [number, { enabled: boolean }]>;
+        }
+      >('RNGestureHandlerModule');
+      const surface = (
+        index: number | null,
+        pan = Gesture.Pan().enabled(true),
+      ) => (
+        <CardHand
+          board={{}}
+          hand={hand}
+          mode="drag"
+          dragGesture={pan}
+          selectedIndex={index}
+        />
+      );
+      const { rerender } = await render(surface(null));
+      const first = Gesture.Pan().enabled(true);
+      await rerender(surface(0, first));
+      const firstEnabled = () =>
+        updateGestureHandler.mock.calls
+          .filter(([tag]) => tag === first.handlerTag)
+          .at(-1)?.[1].enabled;
+      await waitFor(() => expect(firstEnabled()).toBe(true));
+      await rerender(surface(next));
+      await waitFor(() => expect(firstEnabled()).toBe(false));
+    },
+  );
 
   it('renders externally controlled selected visual state', async () => {
     const { getByTestId } = await render(

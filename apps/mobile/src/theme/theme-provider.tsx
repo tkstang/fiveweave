@@ -2,9 +2,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { palette } from '@sequence/design-tokens';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Appearance } from 'react-native';
+import { Appearance, useWindowDimensions } from 'react-native';
 import type { ColorSchemeName } from 'react-native';
 
+import { FontScaleContext } from '../components/Text.tsx';
 import {
   BOARD_FACE_KEY,
   THEME_STORAGE_KEY,
@@ -35,6 +36,7 @@ function applyNativeOverride(mode: ThemeMode) {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
+  const { fontScale } = useWindowDimensions();
   const [largeBoardFaces, setLarge] = useState(false);
   const faceChosen = useRef(false);
   const setLargeBoardFaces = useCallback((large: boolean) => {
@@ -96,6 +98,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+    <ThemeContext.Provider value={value}>
+      <FontScaleContext value={fontScale}>{children}</FontScaleContext>
+    </ThemeContext.Provider>
   );
 }

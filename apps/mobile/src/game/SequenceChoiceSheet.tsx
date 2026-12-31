@@ -1,10 +1,16 @@
-import type { PendingChoiceView } from '@sequence/client-state';
-import type { Position } from '@sequence/game-logic';
+import { describePosition } from '@sequence/client-state';
+import type { GameViewState, PendingChoiceView } from '@sequence/client-state';
+import { isCorner, type Position } from '@sequence/game-logic';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Button } from '../components/Button.tsx';
+import { Text } from '../components/Text.tsx';
 import { testId } from '../test/test-ids.ts';
+import { nativeRadius, nativeTypography } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';
+import { GameIcon } from './GameIcon.tsx';
+import { LineCards } from './LineCards.tsx';
 
 export interface SequenceChoiceSubmit {
   cells: Position[];
@@ -12,6 +18,9 @@ export interface SequenceChoiceSubmit {
 }
 
 export interface SequenceChoiceSheetProps {
+  board: GameViewState['board'];
+  chooserName?: string;
+  disabled?: boolean;
   errorMessage?: string | null;
   isSubmitting?: boolean;
   mySeat: number;
@@ -29,19 +38,25 @@ interface SequenceWindow {
 
 export function sequenceChoiceWindows(
   pendingChoice: PendingChoiceView,
+  board: GameViewState['board'],
 ): SequenceWindow[] {
   const placed = pendingChoice.placed;
   const windows: SequenceWindow[] = [];
 
   for (let start = 0; start <= pendingChoice.cells.length - 5; start += 1) {
     const cells = pendingChoice.cells.slice(start, start + 5);
-    if (cells.length !== 5) continue;
     if (placed && !cells.includes(placed)) continue;
+    // Every chip in this run is ours. Shared wild corners are never chips,
+    // even if a SequenceCompleted event marked their position as locked.
+    const locked = cells.filter(
+      (cell) => !isCorner(cell) && board[cell]?.lockedBy !== undefined,
+    );
+    if (locked.length > 1) continue;
 
     windows.push({
       cells,
       id: `${start}:${cells.join('|')}`,
-      label: cells.join(' - '),
+      label: cells.map(describePosition).join(', '),
     });
   }
 
@@ -49,6 +64,9 @@ export function sequenceChoiceWindows(
 }
 
 export function SequenceChoiceSheet({
+  board,
+  chooserName,
+  disabled = false,
   errorMessage = null,
   isSubmitting = false,
   mySeat,
@@ -59,18 +77,16 @@ export function SequenceChoiceSheet({
 }: SequenceChoiceSheetProps) {
   const { colors } = useTheme();
   const windows = useMemo(
-    () => (pendingChoice ? sequenceChoiceWindows(pendingChoice) : []),
-    [pendingChoice],
+    () => (pendingChoice ? sequenceChoiceWindows(pendingChoice, board) : []),
+    [pendingChoice, board],
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const ownsChoice = pendingChoice?.seat === mySeat;
+  // A fresh snapshot of the same run must preserve the player's pick.
+  // A new run has different cell IDs, so it starts on the first legal line.
   const selectedWindow =
     windows.find((window) => window.id === selectedId) ?? windows[0] ?? null;
   const hasAdditionalRuns = (pendingChoice?.additionalRuns?.length ?? 0) > 0;
-
-  useEffect(() => {
-    setSelectedId(windows[0]?.id ?? null);
-  }, [pendingChoice, windows]);
 
   useEffect(() => {
     onHighlightedCellsChange?.(
@@ -93,13 +109,15 @@ export function SequenceChoiceSheet({
         testID={testId('sequenceChoice', 'frozen')}
       >
         <Text style={[styles.frozenText, { color: colors.text }]}>
-          Waiting for seat {pendingChoice.seat + 1} to choose a line.
+          Waiting for {chooserName ?? `seat ${pendingChoice.seat + 1}`} to
+          choose a line.
         </Text>
       </View>
     );
   }
 
-  const submitDisabled = isSubmitting || selectedWindow === null;
+  const choicesDisabled = disabled || isSubmitting;
+  const submitDisabled = choicesDisabled || selectedWindow === null;
 
   return (
     <View
@@ -111,12 +129,17 @@ export function SequenceChoiceSheet({
       testID={testId('sequenceChoice', 'sheet')}
     >
       <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.text }]}>
+        <Text
+          accessibilityRole="header"
+          style={[styles.title, { color: colors.text }]}
+        >
           Choose a line of five
         </Text>
-        <Text style={[styles.body, { color: colors.textMuted }]}>
-          Placed chip: {pendingChoice.placed ?? 'unknown'}
-        </Text>
+        {pendingChoice.placed ? (
+          <Text style={[styles.body, { color: colors.textMuted }]}>
+            {`Your chip is on the ${describePosition(pendingChoice.placed)}.`}
+          </Text>
+        ) : null}
       </View>
 
       <View style={styles.windowList}>
@@ -125,24 +148,29 @@ export function SequenceChoiceSheet({
 
           return (
             <Pressable
+              accessibilityLabel={`Line ${index + 1}, ${window.label}`}
               accessibilityRole="button"
-              accessibilityState={{ selected }}
+              accessibilityState={{ selected, disabled: choicesDisabled }}
+              disabled={choicesDisabled}
               key={window.id}
               onPress={() => setSelectedId(window.id)}
               style={[
                 styles.windowButton,
                 {
                   backgroundColor: selected
-                    ? colors.surfaceSunken
-                    : colors.surface,
-                  borderColor: selected ? colors.highlight : colors.border,
+                    ? colors.feltDark
+                    : colors.surfaceSunken,
+                  borderColor: selected ? colors.gold : colors.border,
                 },
               ]}
               testID={testId('sequenceChoice', 'window', index)}
             >
-              <Text style={[styles.windowLabel, { color: colors.text }]}>
-                {window.label}
-              </Text>
+              <LineCards cells={window.cells} />
+              <View style={styles.check}>
+                {selected ? (
+                  <GameIcon name="check" color={colors.gold} />
+                ) : null}
+              </View>
             </Pressable>
           );
         })}
@@ -159,7 +187,7 @@ export function SequenceChoiceSheet({
 
       {hasAdditionalRuns ? (
         <Text style={[styles.body, { color: colors.textMuted }]}>
-          After you lock this line, you may need to choose again.
+          Another line may follow.
         </Text>
       ) : null}
 
@@ -173,33 +201,17 @@ export function SequenceChoiceSheet({
         </Text>
       ) : null}
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ disabled: submitDisabled }}
+      <Button
+        block
         disabled={submitDisabled}
         onPress={() => {
           if (!selectedWindow) return;
           onChoose({ cells: selectedWindow.cells, version });
         }}
-        style={[
-          styles.submitButton,
-          {
-            backgroundColor: submitDisabled ? colors.surface : colors.accent,
-          },
-        ]}
         testID={testId('sequenceChoice', 'submit')}
       >
-        <Text
-          style={[
-            styles.submitText,
-            {
-              color: submitDisabled ? colors.textMuted : colors.accentText,
-            },
-          ]}
-        >
-          {isSubmitting ? 'Submitting...' : 'Lock line'}
-        </Text>
-      </Pressable>
+        {isSubmitting ? 'Locking…' : 'Lock line'}
+      </Button>
     </View>
   );
 }
@@ -231,51 +243,24 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   sheet: {
-    borderRadius: 8,
+    alignSelf: 'stretch',
+    borderRadius: nativeRadius.lg,
     borderWidth: 1,
-    bottom: 0,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 10,
-    left: 0,
-    padding: 12,
-    position: 'absolute',
-    right: 0,
-  },
-  submitButton: {
-    alignItems: 'center',
-    borderRadius: 6,
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  submitText: {
-    fontSize: 15,
-    fontWeight: '900',
-    lineHeight: 20,
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: '900',
-    lineHeight: 21,
-  },
-  windowButton: {
-    borderRadius: 6,
-    borderWidth: 1,
-    minHeight: 42,
-    justifyContent: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  windowLabel: {
-    fontSize: 13,
-    fontWeight: '800',
-    lineHeight: 18,
-  },
-  windowList: {
-    display: 'flex',
-    flexDirection: 'column',
     gap: 8,
+    padding: 10,
   },
+  title: nativeTypography.title,
+  windowButton: {
+    alignItems: 'center',
+    borderRadius: nativeRadius.md,
+    borderWidth: 2,
+    flexDirection: 'row',
+    gap: 4,
+    justifyContent: 'space-between',
+    minHeight: 44,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  check: { flexShrink: 0, width: 20, height: 20 },
+  windowList: { gap: 6 },
 });

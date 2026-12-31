@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { LayoutChangeEvent, StyleProp, ViewStyle } from 'react-native';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -9,9 +9,13 @@ import {
   nativeTypography,
 } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';
+import { Felt } from './Felt.tsx';
+import { Text } from './Text.tsx';
 
 export interface ScreenProps {
   children: ReactNode;
+  /** The green table, edge to edge behind the status bar and home indicator. */
+  felt?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
   header?: ReactNode;
   onScrollLayout?: (event: LayoutChangeEvent) => void;
@@ -22,7 +26,6 @@ export interface ScreenProps {
 export interface ScreenHeaderProps {
   title: ReactNode;
   actions?: ReactNode;
-  compact?: boolean;
   eyebrow?: ReactNode;
   testID?: string;
 }
@@ -37,6 +40,7 @@ function renderContent(children: ReactNode, color: string): ReactNode {
 function ScreenRoot({
   children,
   contentStyle,
+  felt = false,
   header,
   onScrollLayout,
   scroll = false,
@@ -49,9 +53,18 @@ function ScreenRoot({
 
   return (
     <SafeAreaView
-      style={[styles.safeArea, { backgroundColor: colors.bg }]}
+      style={[
+        styles.safeArea,
+        { backgroundColor: felt ? colors.feltDark : colors.bg },
+      ]}
       testID={testID}
     >
+      {felt ? (
+        <>
+          <StatusBar barStyle="light-content" />
+          <Felt />
+        </>
+      ) : null}
       <View style={styles.root}>
         {header}
         {scroll ? (
@@ -79,25 +92,18 @@ function ScreenRoot({
   );
 }
 
-function ScreenHeader({
-  actions,
-  compact,
-  eyebrow,
-  testID,
-  title,
-}: ScreenHeaderProps) {
+function ScreenHeader({ actions, eyebrow, testID, title }: ScreenHeaderProps) {
   const { colors } = useTheme();
 
   return (
     <View
       style={[
         styles.header,
-        compact && styles.compactHeader,
         { backgroundColor: colors.surface, borderBottomColor: colors.border },
       ]}
       testID={testID}
     >
-      <View style={[styles.headerText, compact && styles.compactText]}>
+      <View style={styles.headerText}>
         {eyebrow === undefined ? null : (
           <Text style={[styles.eyebrow, { color: colors.textMuted }]}>
             {eyebrow}
@@ -106,9 +112,7 @@ function ScreenHeader({
         <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
       </View>
       {actions === undefined ? null : (
-        <View style={[styles.headerActions, compact && styles.compactActions]}>
-          {actions}
-        </View>
+        <View style={styles.headerActions}>{actions}</View>
       )}
     </View>
   );
@@ -142,7 +146,6 @@ const styles = StyleSheet.create({
   },
   staticContent: {
     flex: 1,
-    minHeight: '100%',
   },
   header: {
     alignItems: 'center',
@@ -155,14 +158,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: nativeSpace.lg,
     paddingVertical: 10,
-  },
-  compactHeader: {
-    height: 'auto',
-    minHeight: 44,
-    paddingVertical: 0,
-  },
-  compactText: {
-    gap: 0,
   },
   headerText: {
     display: 'flex',
@@ -178,9 +173,6 @@ const styles = StyleSheet.create({
   },
   bodyText: {
     ...nativeTypography.body,
-  },
-  compactActions: {
-    flexShrink: 1,
   },
   headerActions: {
     alignItems: 'center',

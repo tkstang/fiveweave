@@ -57,7 +57,7 @@ headings. Light mode is ivory paper with green actions. Dark mode is deep felt
 with gold actions.
 
 - **Felt panels** carry the main invitation on the landing page and dashboard,
-  and the background of the sign-in pages. They use `felt` and `feltDark`, which
+  the background of the sign-in pages, and the whole table during a game. They use `felt` and `feltDark`, which
   are the same in both themes. Put `textOnDark`, `feltMuted` or `gold` text on
   them, and `feltLine` for hairlines.
 - **Actions on felt** use the `gold` and `felt` button variants. Use `primary`
@@ -67,14 +67,39 @@ with gold actions.
   felt panels.
 - **`slate` and `slateSoft`** are the header and game-panel greens. The names
   predate this palette.
-- **Game panels and boards** keep `teamBlue`, `teamGreen` and `teamRed` for chips
-  and team markers. Use `accent` with `accentText` for game actions, and
-  `danger` with `dangerText` for errors. A `gold` outline marks the active
-  player.
+- **Game panels** such as the lobby and results use `teamBlue`, `teamGreen` and
+  `teamRed` for team markers, `accent` with `accentText` for actions, and
+  `danger` with `dangerText` for errors.
 - **Board tokens** (`boardFelt`, `boardPaper`, `boardInk`, `boardRed` and
   `boardGold`) are the same in both themes, because the cards stay light.
 - **`CardFan`** is decorative and hidden from assistive technology. Never use it
   to show game state.
+
+### The game table
+
+Web and iPhone draw the same table while a game is active or paused. Web keeps
+it for the result too. It looks the same in both themes, because it is always
+felt.
+
+- **On the board and hand, a bright gold fill or ring means act here.** It marks
+  playable spaces and the selected card. The guidance line and the player whose
+  turn it is are gold too. The board frame, header and chip rims use thin or
+  quieter gold, so they do not look like a move.
+- **Team chips** differ by color and by the mark inside them: a circle for blue,
+  a triangle for green and a diamond for red. A solid gold rim marks a chip in a
+  completed line. Use `TeamChip` wherever a team appears beside the board. Its
+  colors are the `chipBlue`, `chipGreen` and `chipRed` tokens. They are brighter
+  than `teamBlue`, `teamGreen` and `teamRed` so they stand out on felt and over a
+  card, and they are the same in both themes.
+- **The board stays readable while a card is selected.** Full cards that cannot be
+  played fade slightly. Chips and large ranks do not fade.
+- **A turn never resizes the board.** Player cards, the guidance line and the
+  actions keep their size when the turn, selection or message changes.
+- **Controls on the table** need colors made for felt in light mode too. On web,
+  use the `felt` badge and the `feltDanger` button there.
+- **Other table-only colors**, such as the board frame and playable spaces, sit
+  beside the component that uses them. Move one to `@sequence/design-tokens` when
+  other surfaces need it.
 
 The palette test in `@sequence/design-tokens` holds text pairs at 4.5:1 or
 better in both themes. Add a pair there when you put text on a new surface.

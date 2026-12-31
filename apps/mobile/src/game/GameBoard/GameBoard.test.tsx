@@ -142,13 +142,13 @@ describe('GameBoard', () => {
     const { getByTestId } = await render(<GameBoard board={board} />);
 
     expect(styleFor(getByTestId('board.cell.1AC.chip')).backgroundColor).toBe(
-      palette.light.teamBlue,
+      palette.light.chipBlue,
     );
     expect(styleFor(getByTestId('board.cell.1KC.chip')).backgroundColor).toBe(
-      palette.light.teamGreen,
+      palette.light.chipGreen,
     );
     expect(styleFor(getByTestId('board.cell.1QC.chip')).backgroundColor).toBe(
-      palette.light.teamRed,
+      palette.light.chipRed,
     );
   });
 
@@ -158,7 +158,9 @@ describe('GameBoard', () => {
     );
 
     expect(getByTestId('board.cell.1AC.lock')).toBeTruthy();
-    expect(styleFor(getByTestId('board.cell.1AC.chip')).borderWidth).toBe(2);
+    expect(getByTestId('board.cell.1AC.chip')).toHaveAccessibleName(
+      'team 1 chip locked',
+    );
   });
 
   it('renders sequence ownership when supplied with completed sequences', async () => {
@@ -167,7 +169,7 @@ describe('GameBoard', () => {
     );
 
     expect(styleFor(getByTestId('board.cell.1AC.chip')).backgroundColor).toBe(
-      palette.light.teamGreen,
+      palette.light.chipGreen,
     );
     expect(getByTestId('board.cell.1AC.lock')).toBeTruthy();
   });

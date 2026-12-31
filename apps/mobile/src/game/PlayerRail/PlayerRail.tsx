@@ -1,311 +1,186 @@
-import type {
-  GameViewStatus,
-  SnapshotPlayer,
-  SnapshotSequence,
+import {
+  describeCard,
+  type GameViewStatus,
+  type SnapshotPlayer,
 } from '@sequence/client-state';
-import type { Team } from '@sequence/game-logic';
-import { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import type { Card } from '@sequence/game-logic';
+import { StyleSheet, View } from 'react-native';
 
+import { Text } from '../../components/Text.tsx';
 import { testId } from '../../test/test-ids.ts';
 import { useTheme } from '../../theme/use-theme.ts';
-import { TimerBadge } from './TimerBadge.tsx';
+import { CardFace } from '../cards/CardFace.tsx';
+import { TeamChip } from '../GameBoard/TeamChip.tsx';
 
 export interface PlayerRailProps {
   currentSeat: number;
-  mySeat?: number;
+  lastPlayedCards?: Readonly<Record<number, Card>>;
   local?: boolean;
-  nowMs?: number;
+  mySeat?: number;
   players: readonly SnapshotPlayer[];
-  round: number;
-  sequences?: readonly SnapshotSequence[];
   status: GameViewStatus;
-  timerSeconds: number | null;
-  turnDeadlineAt?: string | null;
-  turnRemainingMs?: number | null;
 }
 
-type TeamColorMap = Record<Team, string>;
-type SequenceCounts = Record<Team, number>;
-
+/** A card per player: chip, name, turn or seat, and the last card played. */
 export function PlayerRail({
   currentSeat,
-  mySeat,
+  lastPlayedCards = {},
   local = false,
-  nowMs,
+  mySeat,
   players,
-  round,
-  sequences = [],
   status,
-  timerSeconds,
-  turnDeadlineAt,
-  turnRemainingMs,
 }: PlayerRailProps) {
   const { colors } = useTheme();
-  const teamColors = {
-    1: colors.teamBlue,
-    2: colors.teamGreen,
-    3: colors.teamRed,
-  } as const satisfies TeamColorMap;
-  const counts = useMemo(() => sequenceCounts(sequences), [sequences]);
-  const teams = ([1, 2, 3] as const).filter((team) =>
-    players.some((player) => player.team === team),
-  );
 
   return (
     <View
       accessibilityLabel="Players"
-      style={[
-        styles.root,
-        status === 'active' && styles.compact,
-        {
-          backgroundColor: colors.slate,
-        },
-      ]}
+      style={styles.root}
       testID={testId('game', 'rail')}
     >
-      <View style={styles.players} testID={testId('game', 'players')}>
-        {players.map((player) => {
-          const active = player.seat === currentSeat;
-          const connected = player.connected;
-          // Pass-and-play seats share this device, so neither is "yours".
-          const mine = !local && player.seat === mySeat;
-          const playerTestId = testId('game', 'player', player.seat);
+      {players.map((player) => {
+        const active = status !== 'finished' && player.seat === currentSeat;
+        // Pass-and-play seats share this device, so neither is "yours".
+        const mine = !local && player.seat === mySeat;
+        const last = lastPlayedCards[player.seat];
+        const playerTestId = testId('game', 'player', player.seat);
+        const turn = mine ? 'Your turn' : 'Current turn';
 
-          return (
-            <View
-              accessibilityLabel={`${player.name}, seat ${player.seat + 1}, team ${
-                player.team
-              }, ${connected ? 'connected' : 'offline'}${
-                active ? (mine ? ', your turn' : ', current turn') : ''
-              }`}
-              accessibilityState={{
-                disabled: !connected,
-                selected: active,
-              }}
-              key={player.seat}
-              style={[
-                styles.player,
-                {
-                  backgroundColor: colors.slateSoft,
-                  borderColor: active ? colors.gold : 'transparent',
-                },
-                active ? styles.activePlayer : null,
-              ]}
-              testID={playerTestId}
-            >
-              <View
-                accessibilityLabel={`team ${player.team}`}
-                style={[
-                  styles.teamSwatch,
-                  { backgroundColor: teamColors[player.team] },
-                ]}
-                testID={`${playerTestId}.team`}
-              />
-              <View style={styles.playerText}>
-                <View style={styles.playerHeader}>
+        return (
+          <View
+            accessibilityLabel={[
+              player.name,
+              `seat ${player.seat + 1}`,
+              `team ${player.team}`,
+              player.connected ? 'connected' : 'offline',
+              active ? turn.toLowerCase() : null,
+              last ? `last played ${describeCard(last)}` : null,
+            ]
+              .filter(Boolean)
+              .join(', ')}
+            accessibilityState={{
+              disabled: !player.connected,
+              selected: active,
+            }}
+            accessible
+            key={player.seat}
+            style={[
+              styles.player,
+              { borderColor: colors.feltLine },
+              active ? [styles.active, { borderColor: colors.gold }] : null,
+            ]}
+            testID={playerTestId}
+          >
+            <TeamChip
+              size={28}
+              team={player.team}
+              testID={`${playerTestId}.team`}
+            />
+            <View style={styles.identity}>
+              <Text
+                maxFontSizeMultiplier={1.6}
+                numberOfLines={1}
+                style={[styles.name, { color: colors.textOnDark }]}
+              >
+                {player.name}
+              </Text>
+              <View style={styles.details}>
+                {active ? (
                   <Text
-                    numberOfLines={1}
-                    style={[styles.playerName, { color: colors.textOnDark }]}
+                    maxFontSizeMultiplier={1.6}
+                    style={[styles.detail, { color: colors.gold }]}
+                    testID={`${playerTestId}.turn`}
                   >
-                    {player.name}
+                    {turn}
                   </Text>
-                  {active ? (
-                    <Text
-                      style={[
-                        styles.turnBadge,
-                        {
-                          backgroundColor: colors.frozenBg,
-                          color: colors.frozenFg,
-                        },
-                      ]}
-                      testID={`${playerTestId}.turn`}
-                    >
-                      {mine ? 'Your turn' : 'Turn'}
-                    </Text>
-                  ) : null}
-                </View>
-                <View style={styles.playerMetaRow}>
+                ) : (
                   <Text
-                    style={[styles.playerMeta, { color: colors.textOnDark }]}
+                    maxFontSizeMultiplier={1.6}
+                    style={[styles.detail, { color: colors.feltMuted }]}
                   >
                     Seat {player.seat + 1}
                   </Text>
-                  {connected ? (
-                    <Text
-                      style={[
-                        styles.connectionText,
-                        {
-                          color: colors.textOnDark,
-                        },
-                      ]}
-                    >
-                      Connected
-                    </Text>
-                  ) : (
-                    <Text
-                      style={[
-                        styles.connectionBadge,
-                        {
-                          backgroundColor: colors.danger,
-                          color: colors.dangerText,
-                        },
-                      ]}
-                      testID={`${playerTestId}.offline`}
-                    >
-                      Offline
-                    </Text>
-                  )}
-                </View>
+                )}
+                {player.connected ? null : (
+                  <Text
+                    maxFontSizeMultiplier={1.6}
+                    style={[
+                      styles.offline,
+                      {
+                        backgroundColor: colors.danger,
+                        color: colors.dangerText,
+                      },
+                    ]}
+                    testID={`${playerTestId}.offline`}
+                  >
+                    Offline
+                  </Text>
+                )}
               </View>
             </View>
-          );
-        })}
-      </View>
-
-      <View style={styles.metaRow}>
-        <View style={styles.stat} testID={testId('game', 'round')}>
-          <Text style={[styles.statValue, { color: colors.textOnDark }]}>
-            Round {round}
-          </Text>
-        </View>
-        <View style={styles.stat} testID={testId('game', 'sequences')}>
-          <Text style={[styles.statValue, { color: colors.textOnDark }]}>
-            Lines {teams.map((team) => counts[team]).join('/')}
-          </Text>
-        </View>
-        <TimerBadge
-          nowMs={nowMs}
-          status={status}
-          timerSeconds={timerSeconds}
-          turnDeadlineAt={turnDeadlineAt}
-          turnRemainingMs={turnRemainingMs}
-        />
-      </View>
+            {last ? (
+              <CardFace
+                card={last}
+                size={25}
+                style={styles.lastCard}
+                testID={`${playerTestId}.lastCard`}
+              />
+            ) : (
+              // Holds the space before the first card, so names do not shift.
+              <View style={[styles.noCard, { borderColor: colors.feltLine }]} />
+            )}
+          </View>
+        );
+      })}
     </View>
   );
 }
 
-function sequenceCounts(
-  sequences: readonly SnapshotSequence[],
-): SequenceCounts {
-  const counts: SequenceCounts = { 1: 0, 2: 0, 3: 0 };
-  for (const sequence of sequences) {
-    counts[sequence.team] += 1;
-  }
-  return counts;
-}
-
 const styles = StyleSheet.create({
   root: {
-    borderRadius: 8,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 10,
-    padding: 10,
-  },
-  compact: {
-    gap: 6,
-    paddingVertical: 4,
-  },
-  players: {
-    display: 'flex',
+    columnGap: 8,
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    justifyContent: 'space-between',
+    rowGap: 6,
   },
+  // The border keeps its width when the turn moves, so the board stays put.
   player: {
     alignItems: 'center',
     borderRadius: 8,
-    borderWidth: 0,
-    display: 'flex',
-    flexBasis: '47%',
+    borderWidth: 1.5,
+    flexBasis: '48%',
     flexDirection: 'row',
     gap: 8,
     minHeight: 52,
     minWidth: 0,
-    paddingHorizontal: 8,
-    paddingVertical: 7,
+    paddingHorizontal: 7,
+    paddingVertical: 4,
   },
-  activePlayer: {
-    borderWidth: 2,
-  },
-  teamSwatch: {
-    borderRadius: 999,
-    height: 12,
-    width: 12,
-  },
-  playerText: {
-    display: 'flex',
-    flex: 1,
-    flexDirection: 'column',
-    gap: 3,
-    minWidth: 0,
-  },
-  playerHeader: {
+  active: { backgroundColor: 'rgba(9,49,39,0.53)' },
+  identity: { flex: 1, minWidth: 0 },
+  name: { fontSize: 15, fontWeight: '700', lineHeight: 19 },
+  details: {
     alignItems: 'center',
-    display: 'flex',
-    flexDirection: 'row',
-    gap: 6,
-    minWidth: 0,
-  },
-  playerName: {
-    flexShrink: 1,
-    fontSize: 13,
-    fontWeight: '800',
-    lineHeight: 17,
-  },
-  playerMetaRow: {
-    alignItems: 'center',
-    display: 'flex',
+    columnGap: 6,
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 6,
   },
-  playerMeta: {
-    fontSize: 11,
-    fontWeight: '700',
+  detail: { fontSize: 12, fontWeight: '600', lineHeight: 16 },
+  offline: {
+    borderRadius: 4,
+    fontSize: 10,
+    fontWeight: '800',
     lineHeight: 14,
-    opacity: 0.8,
+    overflow: 'hidden',
+    paddingHorizontal: 4,
   },
-  turnBadge: {
-    borderRadius: 999,
-    fontSize: 10,
-    fontWeight: '900',
-    lineHeight: 12,
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-  },
-  connectionBadge: {
-    borderRadius: 999,
-    fontSize: 10,
-    fontWeight: '900',
-    lineHeight: 12,
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-  },
-  connectionText: {
-    fontSize: 10,
-    fontWeight: '800',
-    lineHeight: 12,
-    opacity: 0.8,
-  },
-  metaRow: {
-    alignItems: 'center',
-    display: 'flex',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  stat: {
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  statValue: {
-    fontSize: 13,
-    fontWeight: '900',
-    lineHeight: 16,
+  lastCard: { borderRadius: 3 },
+  noCard: {
+    borderRadius: 3,
+    borderStyle: 'dashed',
+    borderWidth: 1,
+    height: 35,
+    width: 25,
   },
 });

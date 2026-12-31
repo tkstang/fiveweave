@@ -46,7 +46,7 @@ describe('<LobbyTeams>', () => {
     expect(screen.getByText(/4 players · 2 teams/i)).toBeInTheDocument();
     expect(screen.getByText('Blue')).toBeInTheDocument();
     expect(screen.getByText('Green')).toBeInTheDocument();
-    expect(screen.getByText(/Turn order: Host -> Guest/i)).toBeInTheDocument();
+    expect(screen.getByText(/Turn order: Host → Guest/i)).toBeInTheDocument();
   });
 
   it('uses empty slots as tap-to-join controls', async () => {

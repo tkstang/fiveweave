@@ -11,7 +11,7 @@ const baseGame: DashboardGame = {
   mode: 'tap',
   local: false,
   round: 6,
-  expiresAt: '2026-07-06T12:00:00.000Z',
+  expiresAt: new Date(2026, 6, 6, 15, 42).toISOString(),
   finishedAt: null,
   winnerTeam: null,
   endReason: null,
@@ -34,8 +34,10 @@ describe('GameCard', () => {
 
     expect(getByTestId('dashboard.resumable.saved-1')).toBeTruthy();
     expect(getByText('SAVED')).toBeTruthy();
-    expect(getByText('vs Maya, Ben')).toBeTruthy();
-    expect(getByText(/Round 6/)).toBeTruthy();
+    expect(getByText('With Maya, Ben')).toBeTruthy();
+    expect(
+      getByText(/Round 6.*Your team: Blue.*Expires .*6.*:42/),
+    ).toBeTruthy();
   });
 
   it('renders a frozen resumable with the all-return note', async () => {
@@ -85,31 +87,60 @@ describe('GameCard', () => {
       </View>,
     );
 
-    expect(getByText('W')).toBeTruthy();
-    expect(getAllByText('vs Maya, Ben')).toHaveLength(3);
-    expect(getByText('L')).toBeTruthy();
+    expect(getByText('Win')).toBeTruthy();
+    expect(getAllByText('With Maya, Ben')).toHaveLength(3);
+    expect(getByText('Loss')).toBeTruthy();
     expect(getByText('No result')).toBeTruthy();
-    expect(getByText(/concede/i)).toBeTruthy();
+    expect(getByText(/concession/i)).toBeTruthy();
+  });
+
+  it('names the local winner instead of reporting the account holder’s loss', async () => {
+    const { getByTestId, getByText, queryByText } = await render(
+      <GameCard
+        game={game({
+          local: true,
+          playerCount: 2,
+          gameId: 'local-result',
+          status: 'finished',
+          opponents: ['Sam'],
+          winnerTeam: 2,
+          result: 'loss',
+        })}
+        kind="recent"
+        onPress={jest.fn()}
+      />,
+    );
+
+    expect(getByText('Green won')).toBeTruthy();
+    expect(queryByText(/loss|your team/i)).toBeNull();
+    expect(getByTestId('dashboard.recent.local-result')).toHaveAccessibleName(
+      /Local game.*Sam.*Green won/,
+    );
   });
 
   it('flags local resumables and invokes navigation on press', async () => {
     const user = userEvent.setup();
     const onPress = jest.fn();
-    const { getByTestId, getByText } = await render(
-      <GameCard
-        game={game({ gameId: 'local-1', local: true, opponents: ['Sam'] })}
-        kind="resumable"
-        onPress={onPress}
-      />,
+    const frozen = game({
+      gameId: 'local-1',
+      playerCount: 2,
+      local: true,
+      status: 'frozen',
+      opponents: ['Sam'],
+    });
+    const { getByTestId, getByText, queryByText } = await render(
+      <GameCard game={frozen} kind="resumable" onPress={onPress} />,
     );
 
     expect(getByTestId('dashboard.resumable.local-1.local')).toBeTruthy();
     expect(getByText('LOCAL')).toBeTruthy();
-    expect(getByText('local vs Sam')).toBeTruthy();
+    expect(getByText('With Sam')).toBeTruthy();
+    expect(queryByText(/everyone must return/i)).toBeNull();
+    expect(getByTestId('dashboard.resumable.local-1')).toHaveAccessibleName(
+      /frozen.*Resume on this device.*Expires/i,
+    );
     await user.press(getByTestId('dashboard.resumable.local-1'));
 
-    expect(onPress).toHaveBeenCalledWith(
-      game({ gameId: 'local-1', local: true, opponents: ['Sam'] }),
-    );
+    expect(onPress).toHaveBeenCalledWith(frozen);
   });
 });

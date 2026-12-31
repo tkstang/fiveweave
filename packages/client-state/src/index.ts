@@ -1,4 +1,4 @@
-export { boardFace } from './board-face.ts';
+export { boardFace, describeCard, describePosition } from './board-face.ts';
 
 export {
   applyGameEvent,

@@ -10,6 +10,8 @@ jest.mock('react-native-reanimated', () => {
   return {
     __esModule: true,
     default: {
+      // Gesture Handler wraps its native views when CardHand is imported.
+      createAnimatedComponent: (component: unknown) => component,
       View,
     },
     useAnimatedStyle: (factory: () => unknown) => factory(),

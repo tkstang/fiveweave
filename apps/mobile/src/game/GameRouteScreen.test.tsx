@@ -1,4 +1,5 @@
 import {
+  applyGameEvent,
   getGameFixture,
   stateFromSnapshot,
   type GameViewState,
@@ -17,9 +18,10 @@ import {
 import * as Haptics from 'expo-haptics';
 import { AccessibilityInfo, Dimensions } from 'react-native';
 
+import { HomeRoute } from '../auth/home-route.ts';
 import type { GameStreamConnectionState } from '../realtime/use-game-stream.ts';
 import { useGameStream } from '../realtime/use-game-stream.ts';
-import type { DragLayerProps } from './drag/DragLayer.tsx';
+import type { UseDragChipOptions } from './drag/use-drag-chip.ts';
 import type { UseMoveSubmitResult } from './use-move-submit.ts';
 import { useMoveSubmit } from './use-move-submit.ts';
 
@@ -125,23 +127,25 @@ jest.mock('./use-move-submit.ts', () => ({
   })),
 }));
 
-jest.mock('./drag/DragLayer.tsx', () => {
-  const { Pressable, View } =
-    require('react-native') as typeof import('react-native');
+jest.mock('./drag/use-drag-chip.ts', () => ({
+  useDragChip: ({ onDrop }: UseDragChipOptions) => ({
+    gesture: { onDrop },
+    handGesture: { onDrop },
+    hoveredPosition: null,
+  }),
+}));
 
+jest.mock('react-native-gesture-handler', () => {
+  const { View } = require('react-native') as typeof import('react-native');
   return {
-    DragLayer: ({ card, children, onDrop }: DragLayerProps) => (
-      <View testID="drag.layer.mock">
-        {children}
-        {card ? <View testID="drag.ghost.mock" /> : null}
-        <Pressable
-          onPress={() => {
-            onDrop?.('15C');
-          }}
-          testID="drag.drop.15C"
-        />
-      </View>
-    ),
+    Gesture: { Pan: () => ({ enabled: () => ({}) }) },
+    GestureDetector: ({
+      children,
+      gesture,
+    }: {
+      children: import('react').ReactNode;
+      gesture: Pick<UseDragChipOptions, 'onDrop'>;
+    }) => <View {...gesture}>{children}</View>,
   };
 });
 
@@ -153,6 +157,7 @@ jest.mock('react-native-reanimated', () => {
     default: {
       View,
     },
+    FadeIn: { duration: () => ({ delay: () => undefined }) },
     useAnimatedStyle: (factory: () => unknown) => factory(),
     useSharedValue: (value: unknown) => ({ value }),
     withTiming: (value: unknown) => value,
@@ -226,6 +231,7 @@ function localTurnView(
       },
     ],
     playerCount: 2,
+    round: 1,
     teams: [1, 2],
     ...overrides,
   });
@@ -276,7 +282,7 @@ describe('GameRouteScreen active turn flow', () => {
 
     const { getByTestId, getByText } = await render(<GameRouteScreen />);
 
-    expect(getByText('Submitting move...')).toBeTruthy();
+    expect(getByText('Playing your move')).toBeTruthy();
     expect(getByTestId('hand.card.5C').props.accessibilityState).toMatchObject({
       disabled: true,
     });
@@ -307,11 +313,17 @@ describe('GameRouteScreen active turn flow', () => {
     expect(getByTestId('game.controls')).toBeTruthy();
     expect(getByTestId('game.controls.message')).toBeTruthy();
 
+    expect(getByTestId('game.controls.message')).toHaveTextContent(
+      'Choose a card',
+    );
     await user.press(getByTestId('hand.card.5C'));
 
     expect(
       getByTestId(`board.cell.${firstFiveClubsTarget}.spotlight.target`),
     ).toBeTruthy();
+    expect(getByTestId('game.controls.message')).toHaveTextContent(
+      'Choose a gold space',
+    );
 
     await user.press(getByTestId(`board.cell.${firstFiveClubsTarget}`));
 
@@ -423,20 +435,20 @@ describe('GameRouteScreen active turn flow', () => {
   it('fits a measured viewport once and keeps the board size when controls expand', async () => {
     mockStreamView = fixtureView('active-your-turn');
     const { getByTestId } = await render(<GameRouteScreen />);
-    expect(getByTestId('game.header')).toHaveStyle({ minHeight: 44 });
+    expect(getByTestId('game.header')).toHaveStyle({ height: 45 });
     expect(getByTestId('board.grid')).not.toBeVisible();
     await fireEvent(getByTestId('game.screen.scroll'), 'layout', {
-      nativeEvent: { layout: { height: 719 } },
+      nativeEvent: { layout: { height: 718 } },
     });
     const layoutSurface = (y: number) =>
       fireEvent(getByTestId('game.play.surface'), 'layout', {
         nativeEvent: { layout: { y } },
       });
-    await layoutSurface(149);
+    await layoutSurface(60);
     expect(getByTestId('board.grid')).toBeVisible();
-    expect(getByTestId('board.grid')).toHaveStyle({ height: 406, width: 296 });
-    await layoutSurface(207);
-    expect(getByTestId('board.grid')).toHaveStyle({ height: 406, width: 296 });
+    expect(getByTestId('board.grid')).toHaveStyle({ height: 416, width: 306 });
+    await layoutSurface(118);
+    expect(getByTestId('board.grid')).toHaveStyle({ height: 416, width: 306 });
   });
 
   it('announces my turn without duplicating the visible player badge', async () => {
@@ -596,14 +608,14 @@ describe('GameRouteScreen active turn flow', () => {
 
     mockStreamView = localTurnView(1, {
       lastMove: {
-        label: '5C to 15C',
+        label: 'Placed on the 5 of clubs',
         seat: 0,
       },
     });
     await rerender(<GameRouteScreen />);
 
     expect(getByText('Pass to Riya')).toBeTruthy();
-    expect(getByText('5C to 15C')).toBeTruthy();
+    expect(getByText('Placed on the 5 of clubs')).toBeTruthy();
     expect(getByTestId('handoff.confirm')).toBeTruthy();
     expect(queryByTestId('hand.dock')).toBeNull();
     expect(queryByTestId('hand.card.5C')).toBeNull();
@@ -619,7 +631,7 @@ describe('GameRouteScreen active turn flow', () => {
     expect(AccessibilityInfo.announceForAccessibility).toHaveBeenLastCalledWith(
       'Your turn',
     );
-    expect(getByTestId('game.player.1.turn')).toHaveTextContent('Turn');
+    expect(getByTestId('game.player.1.turn')).toHaveTextContent('Current turn');
     expect(getByTestId('hand.card.AH')).toBeTruthy();
     expect(queryByTestId('hand.card.5C')).toBeNull();
   });
@@ -632,7 +644,7 @@ describe('GameRouteScreen active turn flow', () => {
     expect(getByText('Pass to Riya')).toBeTruthy();
 
     const previousConfirm = getByTestId('handoff.confirm');
-    mockStreamView = localTurnView(0, { timerSeconds: 30 });
+    mockStreamView = localTurnView(0, { round: 2, timerSeconds: 30 });
     await rerender(<GameRouteScreen />);
     expect(getByText('Pass to You')).toBeTruthy();
     // A press begun by the previous recipient must not carry over.
@@ -644,6 +656,25 @@ describe('GameRouteScreen active turn flow', () => {
     await userEvent.setup().press(getByTestId('handoff.confirm'));
     expect(getByTestId('hand.card.5C')).toBeTruthy();
     expect(queryByTestId('hand.card.AH')).toBeNull();
+  });
+
+  it('covers a shared rematch when the guest starts in seat zero', async () => {
+    const game = localTurnView(0);
+    mockStreamView = {
+      ...game,
+      mySeat: 0,
+      players: [
+        { ...game.players[0]!, name: 'Riya', isCreator: false, isGuest: true },
+        { ...game.players[1]!, name: 'You', isCreator: true, isGuest: false },
+      ],
+    };
+    const { getByTestId, getByText, queryByTestId } = await render(
+      <GameRouteScreen />,
+    );
+    expect(getByText('Pass to Riya')).toBeTruthy();
+    expect(queryByTestId('hand.dock')).toBeNull();
+    await userEvent.setup().press(getByTestId('handoff.confirm'));
+    expect(getByTestId('hand.card.5C')).toBeTruthy();
   });
 
   it('resumes a local game behind the handoff veil when another seat is active', async () => {
@@ -666,6 +697,52 @@ describe('GameRouteScreen active turn flow', () => {
     expect(queryByTestId('hand.card.5C')).toBeNull();
   });
 
+  it.each([
+    { name: 'Riya', seat: 1, round: 1, card: 'AH', other: '5C' },
+    { name: 'You', seat: 0, round: 2, card: '5C', other: 'AH' },
+  ])(
+    'keeps the hand of $name covered through a pause until it is confirmed',
+    async ({ name, seat, round, card, other }) => {
+      const user = userEvent.setup();
+      const active = localTurnView(seat, { round });
+      const frozen = { ...active, status: 'frozen' as const };
+      // Returning to a paused game starts with the pause.
+      mockStreamView = frozen;
+      const { getByTestId, getByText, queryByTestId, rerender } = await render(
+        <GameRouteScreen />,
+      );
+      const expectCovered = () => {
+        expect(getByText(`Pass to ${name}`)).toBeTruthy();
+        expect(queryByTestId('hand.dock')).toBeNull();
+        expect(queryByTestId(`hand.card.${card}`)).toBeNull();
+        expect(queryByTestId(`hand.card.${other}`)).toBeNull();
+      };
+      expectCovered();
+      mockStreamView = active;
+      await rerender(<GameRouteScreen />);
+      expectCovered();
+      mockStreamView = frozen;
+      await rerender(<GameRouteScreen />);
+      expectCovered();
+      mockStreamView = active;
+      await rerender(<GameRouteScreen />);
+      expectCovered();
+
+      await user.press(getByTestId('handoff.confirm'));
+      expect(getByTestId(`hand.card.${card}`)).toBeEnabled();
+
+      // Later pauses in this turn keep the same hand, and play resumes with it.
+      mockStreamView = frozen;
+      await rerender(<GameRouteScreen />);
+      expect(getByTestId(`hand.card.${card}`)).toBeDisabled();
+      expect(queryByTestId(`hand.card.${other}`)).toBeNull();
+      mockStreamView = active;
+      await rerender(<GameRouteScreen />);
+      expect(getByTestId(`hand.card.${card}`)).toBeEnabled();
+      expect(queryByTestId(`hand.card.${other}`)).toBeNull();
+    },
+  );
+
   it('selects drag mode and submits a cardless move when a dragged chip drops on a cell', async () => {
     const user = userEvent.setup();
     mockStreamView = fixtureView('active-your-turn', { mode: 'drag' });
@@ -673,15 +750,22 @@ describe('GameRouteScreen active turn flow', () => {
 
     const { getByTestId, queryByTestId } = await render(<GameRouteScreen />);
 
-    expect(getByTestId('drag.layer.mock')).toBeTruthy();
-    expect(queryByTestId('drag.ghost.mock')).toBeNull();
+    expect(getByTestId('drag.layer')).toBeTruthy();
+    expect(
+      queryByTestId('drag.ghost', { includeHiddenElements: true }),
+    ).toBeNull();
 
     await user.press(getByTestId('hand.card.5C'));
 
-    expect(getByTestId('drag.ghost.mock')).toBeTruthy();
+    expect(
+      getByTestId('drag.ghost', { includeHiddenElements: true }),
+    ).toBeTruthy();
+    expect(getByTestId('game.controls.message')).toHaveAccessibleName(
+      'Drag the 5 of clubs onto the board',
+    );
     expect(queryByTestId('board.cell.15C.spotlight.target')).toBeNull();
 
-    await user.press(getByTestId('drag.drop.15C'));
+    await fireEvent(getByTestId('hand.card.5C'), 'drop', '15C');
 
     expect(mockSubmitMove).toHaveBeenCalledWith({
       position: '15C',
@@ -728,13 +812,15 @@ describe('GameRouteScreen active turn flow', () => {
     );
 
     await user.press(getByTestId('hand.card.5C'));
-    await user.press(getByTestId('drag.drop.15C'));
+    await fireEvent(getByTestId('drag.layer'), 'drop', '15C');
 
     expect(mockSubmitMove).toHaveBeenCalledWith({
       position: '15C',
       type: 'place',
     });
-    expect(getByTestId('drag.ghost.mock')).toBeTruthy();
+    expect(
+      getByTestId('drag.ghost', { includeHiddenElements: true }),
+    ).toBeTruthy();
     expect(getByTestId('hand.card.5C').props.accessibilityState).toMatchObject({
       selected: true,
     });
@@ -763,6 +849,97 @@ describe('GameRouteScreen active turn flow', () => {
     });
   });
 
+  it('announces each new line and keeps a paused choice visible but disabled', async () => {
+    const announce = jest.mocked(AccessibilityInfo.announceForAccessibility);
+    announce.mockClear();
+    const first = fixtureView('sequence-choice');
+    mockStreamView = { ...first, status: 'frozen' };
+    const { getByTestId, getByRole, rerender } = await render(
+      <GameRouteScreen />,
+    );
+    expect(getByTestId('sequenceChoice.window.0')).toBeDisabled();
+    await fireEvent.press(getByTestId('sequenceChoice.submit'));
+    expect(mockMutate).not.toHaveBeenCalled();
+    expect(announce).not.toHaveBeenCalledWith('Choose a line of five');
+
+    mockStreamView = first;
+    await rerender(<GameRouteScreen />);
+    expect(
+      getByRole('header', { name: 'Choose a line of five' }),
+    ).toBeOnTheScreen();
+    expect(getByTestId('sequenceChoice.submit')).toBeEnabled();
+    expect(announce).toHaveBeenLastCalledWith('Choose a line of five');
+    announce.mockClear();
+    mockStreamView = { ...first, pendingChoice: { ...first.pendingChoice! } };
+    await rerender(<GameRouteScreen />);
+    expect(announce).not.toHaveBeenCalled();
+
+    // The lock can arrive before the next turn or the next crossing run.
+    const locked = applyGameEvent(first, {
+      seq: 5,
+      type: 'SequenceCompleted',
+      version: 13,
+      payload: {
+        team: 1,
+        sequenceId: 1,
+        cells: first.pendingChoice!.cells.slice(0, 5),
+      },
+    });
+    mockStreamView = locked;
+    await rerender(<GameRouteScreen />);
+    expect(getByTestId('game.controls.message')).toHaveTextContent(
+      'Line locked',
+    );
+    expect(getByTestId('hand.card.5C')).toBeDisabled();
+    expect(announce).not.toHaveBeenCalled();
+
+    mockStreamView = applyGameEvent(locked, {
+      seq: 6,
+      type: 'PendingChoice',
+      version: 13,
+      payload: {
+        seat: 0,
+        placed: '14C',
+        cells: ['14C', '1AD', '19C', '16D', '12C', '2QH'],
+      },
+    });
+    await rerender(<GameRouteScreen />);
+    expect(getByTestId('sequenceChoice.submit')).toBeEnabled();
+    expect(announce).toHaveBeenLastCalledWith('Choose a line of five');
+  });
+
+  it('preselects the only line reusing at most one locked chip', async () => {
+    const cells = [
+      '14S',
+      '1QH',
+      '15S',
+      '1KH',
+      '16S',
+      '17D',
+      '12C',
+      '18D',
+      '13C',
+    ];
+    mockStreamView = fixtureView('sequence-choice', {
+      board: Object.fromEntries(
+        cells.map((cell, index) => [
+          cell,
+          { chip: 1, lockedBy: index < 5 ? 1 : undefined },
+        ]),
+      ),
+      sequences: [{ id: 1, team: 1, cells: cells.slice(0, 5) }],
+      pendingChoice: { seat: 0, placed: '17D', cells },
+    });
+    const { getByTestId, queryByTestId } = await render(<GameRouteScreen />);
+    expect(queryByTestId('sequenceChoice.window.1')).toBeNull();
+    await fireEvent.press(getByTestId('sequenceChoice.submit'));
+    expect(mockMutate).toHaveBeenCalledWith({
+      cells: cells.slice(4),
+      gameId: mockGameId,
+      version: 12,
+    });
+  });
+
   it('shows a frozen sequence-choice banner without the sheet for another seat', async () => {
     mockStreamView = fixtureView('sequence-choice', {
       pendingChoice: {
@@ -775,7 +952,9 @@ describe('GameRouteScreen active turn flow', () => {
     const { getByTestId, queryByTestId } = await render(<GameRouteScreen />);
 
     expect(queryByTestId('sequenceChoice.sheet')).toBeNull();
-    expect(getByTestId('sequenceChoice.frozen')).toBeTruthy();
+    expect(getByTestId('sequenceChoice.frozen')).toHaveTextContent(
+      'Waiting for Riya to choose a line.',
+    );
   });
 
   it('keeps the lobby branch intact', async () => {
@@ -874,6 +1053,54 @@ describe('GameRouteScreen active turn flow', () => {
     await user.press(getByTestId('game.over.dashboard'));
 
     expect(mockRouterReplace).toHaveBeenCalledWith('/');
+  });
+
+  it('names the winner on a shared phone without addressing the account owner', async () => {
+    const announce = jest.mocked(AccessibilityInfo.announceForAccessibility);
+    mockStreamView = localTurnView(1);
+    const { getByText, queryByText, queryByTestId, rerender } = await render(
+      <GameRouteScreen />,
+    );
+    announce.mockClear();
+    mockStreamView = {
+      ...mockStreamView,
+      status: 'finished',
+      winnerTeam: 2,
+      endReason: 'win',
+      lastSeq: 6,
+      version: 13,
+      recentEvents: [
+        {
+          type: 'SequenceCompleted',
+          seq: 5,
+          version: 13,
+          payload: { team: 2 },
+        },
+        { type: 'GameWon', seq: 6, version: 13, payload: { team: 2 } },
+      ],
+    };
+    await rerender(<GameRouteScreen />);
+
+    expect(getByText('Green wins')).toBeVisible();
+    expect(getByText('Riya')).toBeVisible();
+    expect(queryByText(/Your team/)).toBeNull();
+    expect(queryByText(/^Seat 1:/)).toBeNull();
+    expect(queryByTestId('game.notification')).toBeNull();
+    expect(announce).toHaveBeenCalledWith('Green wins. Riya');
+    mockStreamView = { ...mockStreamView };
+    await rerender(<GameRouteScreen />);
+    expect(announce).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers guests a route back to login after a game', async () => {
+    mockStreamView = fixtureView('game-over');
+    const { getByRole } = await render(
+      <HomeRoute value="/login">
+        <GameRouteScreen />
+      </HomeRoute>,
+    );
+    await fireEvent.press(getByRole('button', { name: 'Back to login' }));
+    expect(mockRouterReplace).toHaveBeenCalledWith('/login');
   });
 
   it('starts a rematch from a finished game and navigates to the returned route', async () => {

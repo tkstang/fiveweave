@@ -12,6 +12,18 @@ Use this file as the package quick reference. Repo-wide workflow details live in
 TestFlight work in
 [`../../docs/mobile-operator-runbook.md`](../../docs/mobile-operator-runbook.md).
 
+On the login and signup screens, tap **Next** to move between fields and
+**Go** on the password keyboard to submit. Saved guest games appear below
+the login form. The dashboard shows your initial beside **Settings**, where
+you can check the signed-in name and email. **Full history & head-to-head**
+appears below recent results. Your record and head-to-head totals cover online
+games. Pass & play results name the winning team. In local setup, tap **Go**
+on the opponent name keyboard to start.
+
+If you open an invite directly, **Back** takes you to the dashboard or, as
+a guest, to Log in. From an in-app link, **Back** returns to the previous
+screen.
+
 Credits is available from Log in and Settings. It says where the card artwork
 comes from and links to the SVG files. The cards in `src/assets/cards/` are
 generated; see [Card artwork](../../docs/styling.md#card-artwork).
@@ -21,14 +33,32 @@ The home screen icon in `src/assets/icon.png` is a 1024 × 1024 RGB export of
 Changing the icon requires a native rebuild.
 
 In Settings, turn on **Large ranks and suits** to simplify the board.
-During a game, tap **A♠** beside the rotation arrow to switch views, including
-as a guest. The choice stays on this device. Both views show your hand as
+During a game, tap the gear to switch views, including as a guest. The choice stays on this device. Both views show your hand as
 full cards.
 
-During play the player bar shows whose turn it is and one line total per team
-in the game, in blue, green, red order. The active board sizes
-itself to leave room for the hand below it. When more than two players, a
-smaller phone or larger text needs more space, scroll down to see the hand.
+During play the header shows the round and one line total per team in the game,
+in blue, green, red order. The player cards show whose turn it is, and the line
+under the board says what to do next. The active board sizes itself to leave
+room for that line, the hand and the actions below it. When more than two players, a
+smaller phone or larger text needs more space, scroll down to see the rest.
+You can change the iPhone text size during a turn without losing your selected
+card. The board keeps its card and chip positions.
+
+In drag mode, select a card, then drag from the raised card or the board to
+a space. Let go outside the grid to cancel. The server chooses the matching
+card before a wild jack, as on the web.
+
+When a move gives you a choice of lines, tap a row of five cards to highlight
+those spaces on the board, then tap **Lock line**. A star marks a wild corner.
+The result screen uses the same symbols for the winning lines.
+
+On a shared device, only the host’s opening hand starts visible. If the other
+player starts a rematch, they tap **Show hand** first. A covered hand stays
+hidden through a pause or reload. After a win, both players see the winning
+team and player name. If someone concedes, the result names the winner and
+the team that conceded. Only online games show a personal win or loss.
+VoiceOver announces the result in place of the final move notice. The five
+winning chips fade in one after another unless Reduce Motion is on.
 
 ## Commands
 

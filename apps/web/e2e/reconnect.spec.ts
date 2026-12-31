@@ -32,6 +32,11 @@ test.describe('reconnect recovery', () => {
 
     await page.reload();
     await expect(board).toBeVisible();
+    // The next player has not taken the device yet, so their hand stays covered.
+    const showHand = page.getByRole('button', { name: /show hand/i });
+    await expect(showHand).toBeVisible();
+    await expect(page.getByLabel('Your hand')).toHaveCount(0);
+    await showHand.click();
     await expect(page.getByLabel('Your hand')).toBeVisible();
 
     await context.close();

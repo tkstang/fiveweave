@@ -1,16 +1,23 @@
-import type { SnapshotBoardCell } from '@sequence/client-state';
+import { describeCard, type SnapshotBoardCell } from '@sequence/client-state';
+import { palette } from '@sequence/design-tokens';
 import type { Board, Card, GameMode, Position } from '@sequence/game-logic';
 import { findDeadCards } from '@sequence/game-logic';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import {
+  Gesture,
+  GestureDetector,
+  type PanGesture,
+} from 'react-native-gesture-handler';
 
+import { Text } from '../../components/Text.tsx';
 import { testId } from '../../test/test-ids.ts';
 import { useTheme } from '../../theme/use-theme.ts';
 import { CardFace } from '../cards/CardFace.tsx';
 
 // Reserve the full fan, including the selected lift above it and the
 // rotated corners extending below the untransformed buttons.
-export const HAND_HEIGHT = 156;
+export const HAND_HEIGHT = 150;
 const CARD_WIDTH = 72;
 const BUTTON_WIDTH = CARD_WIDTH + 6; // Both edges have 2 pt padding and a 1 pt border.
 
@@ -18,6 +25,7 @@ export interface CardHandProps {
   board: Readonly<Record<Position, SnapshotBoardCell | undefined>>;
   defaultSelectedIndex?: number | null;
   disabled?: boolean;
+  dragGesture?: PanGesture;
   hand: readonly Card[];
   mode: GameMode;
   onSelectionChange?: (card: Card | null, index: number | null) => void;
@@ -29,6 +37,7 @@ export function CardHand({
   board,
   defaultSelectedIndex = null,
   disabled = false,
+  dragGesture,
   hand,
   mode,
   onSelectionChange,
@@ -52,6 +61,20 @@ export function CardHand({
   const activeSelectedIndex = controlled
     ? selectedIndex
     : internalSelectedIndex;
+  // Keep the native button mounted across selection changes for VoiceOver.
+  // Gesture Handler mutates the attached pan in place. Rebuild the inactive
+  // pans when selection changes so a deselected card cannot keep its callbacks.
+  const gestures = useMemo(
+    () =>
+      dragGesture
+        ? hand.map((_, index) =>
+            index === activeSelectedIndex && !disabled
+              ? dragGesture
+              : Gesture.Pan().enabled(false),
+          )
+        : [],
+    [activeSelectedIndex, disabled, dragGesture, hand],
+  );
   const deadCardCodes = useMemo(() => {
     const rulesBoard = snapshotBoardToRulesBoard(board);
     return new Set(
@@ -78,7 +101,11 @@ export function CardHand({
     >
       <View
         onLayout={(event) => setFanWidth(event.nativeEvent.layout.width)}
-        style={[styles.fan, fanWidth === 0 && styles.measuring]}
+        style={[
+          styles.fan,
+          disabled && styles.waiting,
+          fanWidth === 0 && styles.measuring,
+        ]}
         testID={testId('hand', 'fan')}
       >
         {hand.map((card, index) => {
@@ -89,9 +116,9 @@ export function CardHand({
           const showTurnIn =
             mode === 'drag' && dead && onTurnInDeadCard !== undefined;
 
-          return (
+          const button = (
             <Pressable
-              accessibilityLabel={`${code}${dead ? ' dead card' : ''}`}
+              accessibilityLabel={`${describeCard(card)}${dead ? ' dead card' : ''}`}
               accessibilityRole="button"
               accessibilityState={{ disabled, selected }}
               disabled={disabled}
@@ -100,13 +127,12 @@ export function CardHand({
               style={[
                 styles.cardButton,
                 {
-                  backgroundColor: colors.surfaceRaised,
-                  borderColor: selected ? colors.accent : colors.border,
+                  backgroundColor: palette.light.boardPaper,
+                  borderColor: selected ? colors.gold : 'rgba(48,34,25,0.19)',
                   marginLeft: index === 0 ? 0 : -overlap,
                   transform: transformFor(index, hand.length, selected),
                 },
                 selected ? styles.cardSelected : null,
-                disabled ? styles.cardDisabled : null,
               ]}
               testID={cardTestId}
             >
@@ -129,7 +155,7 @@ export function CardHand({
               {showTurnIn ? (
                 <Pressable
                   hitSlop={{ left: 3, right: 3 }}
-                  accessibilityLabel={`Turn in ${code}`}
+                  accessibilityLabel={`Turn in ${describeCard(card)}`}
                   accessibilityRole="button"
                   accessibilityState={{ disabled }}
                   disabled={disabled}
@@ -154,6 +180,14 @@ export function CardHand({
                 </Pressable>
               ) : null}
             </Pressable>
+          );
+          const gesture = gestures[index];
+          return gesture ? (
+            <GestureDetector key={`${code}-${index}`} gesture={gesture}>
+              {button}
+            </GestureDetector>
+          ) : (
+            button
           );
         })}
       </View>
@@ -207,6 +241,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minHeight: 128,
   },
+  // Fade the fan as one, so cards never show through each other.
+  waiting: {
+    opacity: 0.74,
+  },
   measuring: {
     opacity: 0,
   },
@@ -217,19 +255,16 @@ const styles = StyleSheet.create({
     elevation: 3,
     justifyContent: 'center',
     padding: 2,
-    shadowColor: '#0f172a',
-    shadowOffset: { height: 6, width: 0 },
-    shadowOpacity: 0.18,
-    shadowRadius: 14,
+    shadowColor: '#000000',
+    shadowOffset: { height: 1, width: 0 },
+    shadowOpacity: 0.3,
+    shadowRadius: 5,
   },
   cardFace: {
     borderRadius: 7,
   },
   cardSelected: {
     borderWidth: 2,
-  },
-  cardDisabled: {
-    opacity: 0.52,
   },
   // Leave the rank clear and keep both labels left of the next rotated card.
   deadBadge: {

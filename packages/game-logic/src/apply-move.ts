@@ -29,6 +29,7 @@ import type {
   GameState,
   Move,
   MoveResult,
+  PendingChoice,
   PlaceMove,
   Position,
   RemoveChipMove,
@@ -138,6 +139,18 @@ function applyRemove(
   return { ok: true, nextState: next, events };
 }
 
+// Both the opening and chained choices must tell live clients what a
+// reconnecting client gets in its snapshot. Only send public board positions.
+function requestChoice(
+  state: GameState,
+  events: GameEvent[],
+  pendingChoice: PendingChoice,
+): MoveResult {
+  const { seat, cells, placed, additionalRuns = [] } = pendingChoice;
+  events.push({ type: 'PendingChoice', seat, cells, placed, additionalRuns });
+  return { ok: true, nextState: { ...state, pendingChoice }, events };
+}
+
 /**
  * Resolve a pending >5-run choice: the placer selects exactly five straight
  * cells (including the cell they just covered) to lock. Validates the selection,
@@ -189,22 +202,13 @@ export function resolveSequenceChoice(
   );
   if (remaining.length > 0) {
     const [activeRun, ...rest] = remaining;
-    next = {
-      ...next,
-      pendingChoice: {
-        seat: pending.seat,
-        team: pending.team,
-        placed: pending.placed,
-        cells: activeRun!,
-        additionalRuns: rest,
-      },
-    };
-    events.push({
-      type: 'PendingChoice',
+    return requestChoice(next, events, {
       seat: pending.seat,
+      team: pending.team,
+      placed: pending.placed,
       cells: activeRun!,
+      additionalRuns: rest,
     });
-    return { ok: true, nextState: next, events };
   }
 
   next = drawForSeat(next, pending.seat, random, events);
@@ -425,18 +429,13 @@ function applyPlace(state: GameState, move: PlaceMove, rng: Rng): MoveResult {
     // Turn freezes: the placer must choose which 5 cells lock. No draw / no
     // advance until resolved (handled by resolveSequenceChoice). Any further >5
     // runs from this placement are queued to resolve after this one.
-    next = {
-      ...next,
-      pendingChoice: {
-        seat,
-        team,
-        placed: move.position,
-        cells: detection.cells,
-        additionalRuns: detection.additionalChoices.map((c) => c.cells),
-      },
-    };
-    events.push({ type: 'PendingChoice', seat, cells: detection.cells });
-    return { ok: true, nextState: next, events };
+    return requestChoice(next, events, {
+      seat,
+      team,
+      placed: move.position,
+      cells: detection.cells,
+      additionalRuns: detection.additionalChoices.map((c) => c.cells),
+    });
   }
 
   if (detection.kind === 'autoLock') {

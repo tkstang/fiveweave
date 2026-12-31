@@ -3,8 +3,9 @@ import * as stylex from '@stylexjs/stylex';
 import Image from 'next/image';
 import type { DragEvent } from 'react';
 
-import { color, fontWeight, shadow } from '@/styles/tokens.stylex.ts';
+import { color, fontWeight } from '@/styles/tokens.stylex.ts';
 
+import { GameIcon } from '../../GameIcon.tsx';
 import type { BoardCellView, CellHighlight } from '../GameBoard.utils.ts';
 import { Chip } from './Chip.tsx';
 
@@ -19,7 +20,7 @@ export interface BoardCellProps {
   lockedBy?: number;
   highlight?: CellHighlight;
   winning?: boolean;
-  /** Dimmed by the target-preview spotlight (every non-target cell). */
+  /** Quieted a little while a card's playable spaces are shown. */
   dimmed?: boolean;
   draggable?: boolean;
   onSelect?: (position: Position) => void;
@@ -35,12 +36,11 @@ const styles = stylex.create({
     position: 'relative',
     overflow: 'hidden',
     borderRadius: '3px',
-    borderWidth: '1px',
+    borderWidth: 0,
     borderStyle: 'solid',
-    borderColor: color.border,
-    backgroundColor: color.surface,
+    backgroundColor: color.boardPaper,
     boxShadow: {
-      default: shadow.sm,
+      default: 'none',
       ':focus-visible': `0 0 0 5px ${color.boardInk}`,
     },
     padding: 0,
@@ -54,13 +54,20 @@ const styles = stylex.create({
     zIndex: { default: 'auto', ':focus-visible': 2 },
     outlineOffset: '1px',
   },
+  // Corners are cream, so gold always means a space you can play.
   corner: {
-    backgroundColor: color.boardGold,
+    containerType: 'size',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#efe8d5',
+    color: '#204a3f',
   },
   symbolic: {
     containerType: 'size',
-    backgroundColor: color.boardPaper,
+    backgroundColor: '#efe8d5',
   },
+  taken: { backgroundColor: '#bdc7b3' },
   face: {
     position: 'absolute',
     inset: 0,
@@ -77,19 +84,23 @@ const styles = stylex.create({
   red: {
     color: color.boardRed,
   },
+  // A playable space: solid gold with a dark edge, so it reads by brightness
+  // and outline as well as color.
   highlightValid: {
-    // Spotlight: valid cells stay bright and lift above the dimmed board. The
-    // dimming of the other cells (see `dimmed` + GameBoard) is the primary cue.
     zIndex: { default: 1, ':focus-visible': 2 },
+    backgroundColor: '#ffdb6c',
     boxShadow: {
-      default: shadow.lg,
+      default:
+        'inset 0 0 0 1px #77530a, 0 0 0 1.5px #ffdc64, 0 0 0 3px #372408, 0 0 11px 3px #ffcc25',
       ':focus-visible': `0 0 0 5px ${color.boardInk}`,
     },
   },
+  redOnGold: { color: '#781d19' },
+  // Full cards are bright and detailed, so quiet them slightly. Every rank and
+  // chip must stay readable.
   dimmed: {
-    // Applied to every non-target cell while a card's targets are previewed.
     filter: {
-      default: 'brightness(0.32) saturate(0.75)',
+      default: 'brightness(0.82) sepia(0.14)',
       ':focus-visible': 'none',
     },
   },
@@ -120,16 +131,9 @@ const styles = stylex.create({
   image: {
     objectFit: 'contain',
   },
-  wild: {
-    position: 'absolute',
-    inset: 0,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    fontSize: 'clamp(0.45rem, 1.6vw, 0.8rem)',
-    fontWeight: fontWeight.black,
-    color: color.boardInk,
-  },
+  // Let the gold show through the paper of a full card.
+  imageOnGold: { mixBlendMode: 'multiply' },
+  imageTaken: { opacity: 0.45 },
 });
 
 export function BoardCell({
@@ -157,6 +161,7 @@ export function BoardCell({
   const stacked = chip ? quarterTurn : !quarterTurn;
   const selected =
     highlight === 'choice-selected' || highlight === 'hover-confirm';
+  const playable = highlight === 'valid-target';
   const label = isCorner ? 'wild corner' : (cardCode ?? position);
   const handleDragStart = (event: DragEvent<HTMLButtonElement>) => {
     if (!draggable) {
@@ -179,7 +184,11 @@ export function BoardCell({
     onDrop(position);
   };
 
-  const imageProps = stylex.props(styles.image);
+  const imageProps = stylex.props(
+    styles.image,
+    playable && styles.imageOnGold,
+    chip && styles.imageTaken,
+  );
 
   return (
     <button
@@ -203,8 +212,9 @@ export function BoardCell({
         styles.cell,
         isCorner && styles.corner,
         face && styles.symbolic,
+        chip && styles.taken,
         dimmed && styles.dimmed,
-        highlight === 'valid-target' && styles.highlightValid,
+        playable && styles.highlightValid,
         winning && styles.winning,
       )}
     >
@@ -215,6 +225,7 @@ export function BoardCell({
             styles.face,
             chip && styles.index,
             face.red && styles.red,
+            face.red && playable && styles.redOnGold,
           )}
         >
           <span
@@ -235,9 +246,7 @@ export function BoardCell({
           style={imageProps.style}
         />
       ) : (
-        <span aria-hidden {...stylex.props(styles.wild)}>
-          W
-        </span>
+        <GameIcon name="star" size="min(52cqw, 20px)" />
       )}
       {selected || highlight === 'pending-choice' ? (
         <span
@@ -250,7 +259,12 @@ export function BoardCell({
         />
       ) : null}
       {chip ? (
-        <Chip team={chip} locked={lockedBy !== undefined} winning={winning} />
+        <Chip
+          team={chip}
+          locked={lockedBy !== undefined}
+          winning={winning}
+          belowIndex={Boolean(face)}
+        />
       ) : null}
     </button>
   );

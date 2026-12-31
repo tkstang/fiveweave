@@ -3,12 +3,14 @@
 Shared game-view state helpers for the web and mobile clients.
 
 This package is framework-free TypeScript. It depends only on
-`@sequence/game-logic` types and data shapes, so it can run in Next.js, Expo
+`@sequence/game-logic` types and board helpers, so it can run in Next.js, Expo
 React Native, tests, and dev playground fixtures without pulling in API or UI
 runtime code.
 
 `boardFace(card)` formats the rank and suit for the optional large board
 symbols on both clients. The underlying game card stays unchanged.
+`describeCard` and `describePosition` give spoken names for hands, lines and
+handoffs. A handoff describes the public board destination even for a jack.
 
 ## Responsibilities
 

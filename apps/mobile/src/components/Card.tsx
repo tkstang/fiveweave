@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import {
   nativeRadius,
@@ -8,6 +8,7 @@ import {
   nativeTypography,
 } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';
+import { Text } from './Text.tsx';
 
 export type CardVariant = 'surface' | 'raised' | 'sunken' | 'accent';
 export type CardElevation = 'none' | 'raised';

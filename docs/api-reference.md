@@ -299,10 +299,12 @@ Resolve a pending >5-run lock (only the placer may resolve).
 { version: number; events: MoveEvent[] }
 ```
 
-The five cells must form a straight window including the just-placed chip; an
-invalid set → `invalid-sequence-choice` (`BAD_REQUEST`). Resolving one run may
-emit a fresh `PendingChoice` for the next (the turn stays frozen until all are
-resolved). Source: `choose-sequence-cells.ts:20-41`.
+Choose five consecutive spaces that include the chip just placed and reuse
+at most one locked chip. An invalid choice returns `invalid-sequence-choice`
+(`BAD_REQUEST`). Each `PendingChoice` event identifies the player (`seat`),
+the current run (`cells`), the new chip (`placed`) and any queued runs
+(`additionalRuns`). Resolving one run may produce another choice before the
+turn advances. See `choose-sequence-cells.ts` and `apply-move.ts`.
 
 #### `game.turnInDeadCard`
 

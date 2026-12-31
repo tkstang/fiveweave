@@ -1,7 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Card } from '../../components/Card.tsx';
+import { Text } from '../../components/Text.tsx';
 import { testId } from '../../test/test-ids.ts';
+import { nativeTypography, nativeRadius } from '../../theme/native-tokens.ts';
 import { useTheme } from '../../theme/use-theme.ts';
 import type { RecordSummary } from './types.ts';
 
@@ -17,26 +18,30 @@ export function RecordCard({ isLoading = false, record }: RecordCardProps) {
   const total = record?.total ?? 0;
 
   return (
-    <View style={styles.section}>
-      <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
-        Your record
+    <View
+      style={[styles.section, { backgroundColor: colors.feltDark }]}
+      testID={testId('history', 'record')}
+    >
+      <Text
+        accessibilityRole="header"
+        style={[styles.sectionTitle, { color: colors.feltMuted }]}
+      >
+        Your online record
       </Text>
-      <Card testID={testId('history', 'record')}>
-        {isLoading ? (
-          <Text
-            style={[styles.empty, { color: colors.textMuted }]}
-            testID={testId('history', 'record', 'loading')}
-          >
-            Loading...
-          </Text>
-        ) : (
-          <View style={styles.recordRow}>
-            <Stat label="Wins" value={wins} />
-            <Stat label="Losses" value={losses} />
-            <Stat label="Games" value={total} />
-          </View>
-        )}
-      </Card>
+      {isLoading ? (
+        <Text
+          style={[styles.empty, { color: colors.feltMuted }]}
+          testID={testId('history', 'record', 'loading')}
+        >
+          Loading...
+        </Text>
+      ) : (
+        <View style={styles.recordRow}>
+          <Stat label="Wins" value={wins} />
+          <Stat label="Losses" value={losses} />
+          <Stat label="Games" value={total} />
+        </View>
+      )}
     </View>
   );
 }
@@ -45,9 +50,15 @@ function Stat({ label, value }: { label: string; value: number }) {
   const { colors } = useTheme();
 
   return (
-    <View style={styles.stat}>
-      <Text style={[styles.statValue, { color: colors.text }]}>{value}</Text>
-      <Text style={[styles.statLabel, { color: colors.textMuted }]}>
+    <View
+      accessible
+      accessibilityLabel={`${label}: ${value}`}
+      style={styles.stat}
+    >
+      <Text style={[styles.statValue, { color: colors.textOnDark }]}>
+        {value}
+      </Text>
+      <Text style={[styles.statLabel, { color: colors.feltMuted }]}>
         {label}
       </Text>
     </View>
@@ -64,32 +75,37 @@ const styles = StyleSheet.create({
     display: 'flex',
     flexDirection: 'row',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    rowGap: 12,
   },
   section: {
+    borderRadius: nativeRadius.xl,
+    padding: 16,
     display: 'flex',
     flexDirection: 'column',
     gap: 10,
   },
   sectionTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    lineHeight: 16,
+    ...nativeTypography.eyebrow,
+    letterSpacing: 1,
+    textAlign: 'center',
     textTransform: 'uppercase',
   },
   stat: {
     alignItems: 'center',
     display: 'flex',
-    flex: 1,
+    flexGrow: 1,
+    minWidth: 84,
+    maxWidth: '100%',
     flexDirection: 'column',
     gap: 4,
   },
   statLabel: {
-    fontSize: 12,
-    lineHeight: 16,
+    ...nativeTypography.badgeLarge,
   },
   statValue: {
-    fontSize: 24,
-    fontWeight: '800',
-    lineHeight: 30,
+    ...nativeTypography.title,
+    fontSize: 34,
+    lineHeight: 40,
   },
 });

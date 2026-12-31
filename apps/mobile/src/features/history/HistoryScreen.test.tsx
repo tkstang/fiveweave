@@ -110,6 +110,7 @@ beforeEach(() => {
             game({
               gameId: 'local-1',
               local: true,
+              playerCount: 2,
               mode: 'drag',
               result: 'loss',
               winnerTeam: 2,
@@ -132,7 +133,8 @@ describe('HistoryScreen', () => {
     const { getByTestId, getByText } = await render(<HistoryScreen />);
 
     expect(getByTestId('history.screen')).toBeTruthy();
-    expect(getByTestId('history.record')).toBeTruthy();
+    expect(getByTestId('history.record')).toHaveTextContent(/online record/i);
+    expect(getByText(/online head to head/i)).toBeTruthy();
     expect(getByText('7')).toBeTruthy();
     expect(getByText('3')).toBeTruthy();
     expect(getByText('10')).toBeTruthy();
@@ -141,8 +143,14 @@ describe('HistoryScreen', () => {
     expect(getByTestId('history.game.local-1')).toBeTruthy();
     expect(getByTestId('history.game.local-1.local')).toBeTruthy();
     expect(getByText('LOCAL')).toBeTruthy();
-    expect(getByText('W')).toBeTruthy();
-    expect(getByText('L')).toBeTruthy();
+    expect(getByText('Win')).toBeTruthy();
+    expect(getByText(/Your team: Blue/)).toBeTruthy();
+    expect(getByTestId('history.game.local-1.result')).toHaveTextContent(
+      'Green won',
+    );
+    expect(getByTestId('history.game.local-1')).not.toHaveTextContent(
+      /Loss|Your team/i,
+    );
 
     expect(getByTestId('history.headToHead')).toBeTruthy();
     expect(getByText('Maya')).toBeTruthy();

@@ -1,7 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Card } from '../../components/Card.tsx';
+import { Text } from '../../components/Text.tsx';
 import { testId } from '../../test/test-ids.ts';
+import { nativeTypography } from '../../theme/native-tokens.ts';
 import { useTheme } from '../../theme/use-theme.ts';
 import type { HeadToHeadRow } from './types.ts';
 
@@ -22,8 +24,11 @@ export function HeadToHeadTable({
 
   return (
     <View style={styles.section} testID={testId('history', 'headToHead')}>
-      <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
-        Head to head
+      <Text
+        accessibilityRole="header"
+        style={[styles.sectionTitle, { color: colors.textMuted }]}
+      >
+        Online head to head
       </Text>
       {isLoading ? (
         <Text
@@ -89,13 +94,12 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   record: {
-    fontSize: 16,
-    fontWeight: '800',
-    lineHeight: 22,
+    ...nativeTypography.title,
+    fontVariant: ['tabular-nums'],
   },
   row: {
     alignItems: 'center',
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     display: 'flex',
     flexDirection: 'row',
     gap: 12,
@@ -108,9 +112,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   sectionTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    lineHeight: 16,
+    ...nativeTypography.eyebrow,
+    letterSpacing: 1,
     textTransform: 'uppercase',
   },
   table: {

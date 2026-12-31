@@ -1,14 +1,22 @@
-import type { SnapshotPlayer, SnapshotSequence } from '@sequence/client-state';
+import type { SnapshotPlayer } from '@sequence/client-state';
 import { palette } from '@sequence/design-tokens';
 import { cleanup, render } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import type { ViewStyle } from 'react-native';
 
+import { CHIP_COLOR } from '../GameBoard/TeamChip.tsx';
 import { PlayerRail } from './PlayerRail.tsx';
+
+jest.mock('../cards/CardFace.tsx', () => {
+  const { Text } = require('react-native') as typeof import('react-native');
+
+  return {
+    CardFace: ({ testID }: { testID?: string }) => <Text testID={testID} />,
+  };
+});
 
 afterEach(() => {
   cleanup();
-  jest.useRealTimers();
 });
 
 const players = [
@@ -16,11 +24,6 @@ const players = [
   player(1, 2, 'Guest', true),
   player(2, 3, 'Rival', false),
 ] as const satisfies readonly SnapshotPlayer[];
-
-const sequences = [
-  { id: 1, team: 1, cells: ['14S', '1QH', '15S', '1KH', '16S'] },
-  { id: 2, team: 2, cells: ['22D', '29C', '23D', '2TC', '24D'] },
-] as const satisfies readonly SnapshotSequence[];
 
 function player(
   seat: number,
@@ -43,80 +46,63 @@ function styleFor(testNode: { props: { style?: unknown } }): ViewStyle {
 }
 
 describe('PlayerRail', () => {
-  it('renders seats, team colors, connection state, and current-turn highlight', async () => {
-    const { getAllByText, getByTestId, getByText } = await render(
+  it('names the turn, seats, connection and last card for each player', async () => {
+    const { getByTestId, getByText, queryByText } = await render(
       <PlayerRail
         currentSeat={1}
+        lastPlayedCards={{ 0: { rank: 'A', suit: 'C' } }}
+        mySeat={1}
         players={players}
-        round={4}
-        sequences={sequences}
         status="active"
-        timerSeconds={90}
-        turnDeadlineAt="2026-07-03T12:01:00.000Z"
       />,
     );
 
     expect(getByText('Host')).toBeTruthy();
-    expect(getByText('Guest')).toBeTruthy();
-    expect(getByText('Rival')).toBeTruthy();
     expect(getByText('Seat 1')).toBeTruthy();
-    expect(getByText('Seat 2')).toBeTruthy();
     expect(getByText('Seat 3')).toBeTruthy();
-    expect(getAllByText('Connected')).toHaveLength(2);
-    expect(getByText('Offline')).toBeTruthy();
-    expect(styleFor(getAllByText('Connected')[0]!)).not.toMatchObject({
-      position: 'absolute',
-    });
-    expect(styleFor(getByText('Offline'))).not.toMatchObject({
-      position: 'absolute',
-    });
-    expect(getByText('Round 4')).toBeTruthy();
-    expect(getByText('Lines 1/1/0')).toBeTruthy();
+    expect(getByTestId('game.player.0.lastCard')).toBeTruthy();
+    expect(getByTestId('game.player.0')).toHaveAccessibleName(
+      'Host, seat 1, team 1, connected, last played ace of clubs',
+    );
 
-    expect(styleFor(getByTestId('game.player.0.team')).backgroundColor).toBe(
-      palette.light.teamBlue,
-    );
-    expect(styleFor(getByTestId('game.player.1.team')).backgroundColor).toBe(
-      palette.light.teamGreen,
-    );
-    expect(styleFor(getByTestId('game.player.2.team')).backgroundColor).toBe(
-      palette.light.teamRed,
-    );
+    expect(getByTestId('game.player.1.turn')).toHaveTextContent('Your turn');
     expect(getByTestId('game.player.1').props.accessibilityState).toMatchObject(
       { selected: true },
     );
-    expect(styleFor(getByTestId('game.player.1'))).toMatchObject({
-      borderColor: palette.light.gold,
-      borderWidth: 2,
-    });
-    expect(getByTestId('game.player.1.turn')).toBeTruthy();
+    expect(styleFor(getByTestId('game.player.1')).borderColor).toBe(
+      palette.light.gold,
+    );
+    // The turn must not change the size of a player card and move the board.
+    expect(styleFor(getByTestId('game.player.1')).borderWidth).toBe(
+      styleFor(getByTestId('game.player.0')).borderWidth,
+    );
+
     expect(getByTestId('game.player.2.offline')).toBeTruthy();
+    expect(queryByText('Connected')).toBeNull();
   });
 
-  it.each([
-    { label: 'two teams across four seats', teams: [1, 2, 1, 2], lines: '1/0' },
-    {
-      label: 'three teams seated out of order',
-      teams: [3, 1, 2],
-      lines: '1/0/0',
-    },
-  ] as const)(
-    'shows one line total per team: $label',
-    async ({ teams, lines }) => {
-      const { getByText } = await render(
-        <PlayerRail
-          currentSeat={0}
-          players={teams.map((team, seat) =>
-            player(seat, team, `Player ${seat + 1}`, true),
-          )}
-          round={4}
-          sequences={sequences.slice(0, 1)}
-          status="active"
-          timerSeconds={null}
-        />,
-      );
+  it('does not call a turn on a shared device yours', async () => {
+    const { getByTestId } = await render(
+      <PlayerRail
+        currentSeat={0}
+        local
+        mySeat={0}
+        players={players}
+        status="active"
+      />,
+    );
+    expect(getByTestId('game.player.0.turn')).toHaveTextContent('Current turn');
+  });
 
-      expect(getByText(`Lines ${lines}`)).toBeTruthy();
-    },
-  );
+  it('gives each team its own chip color', async () => {
+    const { getByTestId } = await render(
+      <PlayerRail currentSeat={0} players={players} status="active" />,
+    );
+    const chips = [0, 1, 2].map(
+      (seat) =>
+        styleFor(getByTestId(`game.player.${seat}.team`)).backgroundColor,
+    );
+    expect(chips).toEqual([CHIP_COLOR[1], CHIP_COLOR[2], CHIP_COLOR[3]]);
+    expect(new Set(chips).size).toBe(3);
+  });
 });

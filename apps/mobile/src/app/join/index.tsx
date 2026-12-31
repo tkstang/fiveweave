@@ -1,10 +1,13 @@
 import { router } from 'expo-router';
 import type { Href } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '../../components/Button.tsx';
+import { Card } from '../../components/Card.tsx';
+import { PageHeader } from '../../components/PageHeader.tsx';
 import { Screen } from '../../components/Screen.tsx';
+import { Text } from '../../components/Text.tsx';
 import { TextField } from '../../components/TextField.tsx';
 import { normalizeInviteCode } from '../../features/join/PreviewCard.tsx';
 import { testId } from '../../test/test-ids.ts';
@@ -28,41 +31,52 @@ export default function JoinCodeEntryScreen() {
   return (
     <Screen
       header={
-        <Screen.Header
-          eyebrow="Invite"
+        <PageHeader
           title="Join game"
           testID={testId('join', 'entry', 'header')}
         />
       }
       testID={testId('join', 'entry', 'screen')}
     >
-      <View style={styles.form}>
-        <Text style={[styles.label, { color: colors.text }]}>Invite code</Text>
-        <TextField
-          accessibilityLabel="Invite code"
-          onChangeText={setCode}
-          placeholder="ABCD2345EF"
-          size="lg"
-          testID={testId('join', 'entry', 'code')}
-          value={code}
-        />
-        {error ? (
-          <Text
-            accessibilityRole="alert"
-            style={[styles.error, { color: colors.danger }]}
-            testID={testId('join', 'entry', 'error')}
-          >
-            {error}
-          </Text>
-        ) : null}
-        <Button
-          onPress={submit}
-          size="lg"
-          testID={testId('join', 'entry', 'submit')}
-        >
-          Preview game
-        </Button>
-      </View>
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="interactive"
+        keyboardShouldPersistTaps="handled"
+      >
+        <Card>
+          <View style={styles.form}>
+            <TextField
+              label="Invite code"
+              autoCapitalize="characters"
+              autoCorrect={false}
+              returnKeyType="go"
+              onSubmitEditing={submit}
+              onChangeText={setCode}
+              placeholder="ABCD2345EF"
+              size="lg"
+              testID={testId('join', 'entry', 'code')}
+              value={code}
+            />
+            {error ? (
+              <Text
+                accessibilityRole="alert"
+                style={[styles.error, { color: colors.danger }]}
+                testID={testId('join', 'entry', 'error')}
+              >
+                {error}
+              </Text>
+            ) : null}
+            <Button
+              block
+              onPress={submit}
+              size="lg"
+              testID={testId('join', 'entry', 'submit')}
+            >
+              Preview game
+            </Button>
+          </View>
+        </Card>
+      </ScrollView>
     </Screen>
   );
 }
@@ -71,12 +85,7 @@ const styles = StyleSheet.create({
   form: {
     display: 'flex',
     flexDirection: 'column',
-    gap: 12,
-  },
-  label: {
-    fontSize: 15,
-    fontWeight: '700',
-    lineHeight: 21,
+    gap: 16,
   },
   error: {
     fontSize: 14,

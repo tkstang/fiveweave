@@ -11,7 +11,6 @@ import {
   radius,
   shadow,
   space,
-  zIndex,
 } from '@/styles/tokens.stylex.ts';
 
 export type ToastTone = 'success' | 'error' | 'info';
@@ -44,6 +43,7 @@ export function useToastQueue() {
         : `${Date.now()}-${Math.random()}`);
     const message = { ...toast, id };
     setToasts((current) => [
+      message,
       ...current.filter(
         (item) =>
           !(item.tone === 'success' && toast.tone === 'success') &&
@@ -54,7 +54,6 @@ export function useToastQueue() {
             item.detail === toast.detail
           ),
       ),
-      message,
     ]);
     return id;
   }, []);
@@ -64,7 +63,7 @@ export function useToastQueue() {
     return () => window.clearTimeout(timer);
   }, [success, dismissToast]);
 
-  return { toasts, pushToast, dismissToast };
+  return { toasts, success, pushToast, dismissToast };
 }
 
 export interface ToastViewportProps {
@@ -81,51 +80,59 @@ const styles = stylex.create({
     clipPath: 'inset(50%)',
   },
   viewport: {
-    pointerEvents: 'none',
-    position: 'fixed',
-    insetBlockStart: space.lg,
-    insetInlineEnd: space.lg,
-    zIndex: zIndex.toast,
+    marginInline: 'auto',
     display: 'flex',
-    width: 'min(92vw, 22rem)',
-    maxHeight: `calc(100dvh - 2 * ${space.lg})`,
+    width: '100%',
+    maxWidth: '32rem',
+    maxHeight: '44px',
+    overflowAnchor: 'none',
     overflowY: 'auto',
     flexDirection: 'column',
-    gap: space.sm,
+    gap: space.xxs,
   },
   toast: {
-    pointerEvents: 'auto',
     flexShrink: 0,
-    borderRadius: radius.lg,
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    paddingInline: space.lg,
-    paddingBlock: space.md,
-    boxShadow: shadow.lg,
+    borderRadius: radius.md,
+    paddingInlineStart: space.sm,
     color: color.textOnDark,
   },
-  toastSuccess: {
-    borderColor: color.accent,
-    backgroundColor: color.accent,
-    color: color.accentText,
+  connection: {
+    width: '7.25rem',
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.bold,
+    color: color.gold,
+  },
+  confirmation: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.xs,
+    width: '7.25rem',
+    minHeight: '44px',
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.bold,
+    color: color.gold,
+    cursor: 'pointer',
+    outlineColor: color.gold,
+    outlineOffset: '-2px',
   },
   toastError: {
-    borderColor: color.danger,
     backgroundColor: color.danger,
     color: color.dangerText,
   },
   toastInfo: {
-    borderColor: color.slate,
     backgroundColor: color.slate,
   },
   toastRow: {
     display: 'flex',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    gap: space.md,
+    gap: space.xs,
+    overflowWrap: 'anywhere',
+    lineHeight: 1.2,
   },
   toastTitle: {
-    fontSize: fontSize.sm,
+    fontSize: fontSize.xs,
     fontWeight: fontWeight.black,
   },
   toastDetail: {
@@ -135,7 +142,8 @@ const styles = stylex.create({
   dismiss: {
     backgroundColor: 'transparent',
     borderWidth: 0,
-    padding: 0,
+    minWidth: '44px',
+    minHeight: '44px',
     color: 'inherit',
     fontSize: fontSize.sm,
     fontWeight: fontWeight.black,
@@ -143,16 +151,10 @@ const styles = stylex.create({
     outlineStyle: { default: 'none', ':focus-visible': 'solid' },
     outlineWidth: { default: '0', ':focus-visible': '2px' },
     outlineColor: 'currentColor',
-    outlineOffset: '2px',
+    outlineOffset: '-3px',
   },
   banner: {
-    pointerEvents: 'none',
-    position: 'fixed',
-    insetBlockStart: space.md,
-    insetInlineStart: '50%',
-    zIndex: zIndex.toast,
-    width: 'min(92vw, 28rem)',
-    borderRadius: radius.lg,
+    width: '100%',
     paddingInline: space.lg,
     paddingBlock: space.md,
     textAlign: 'center',
@@ -171,11 +173,32 @@ const styles = stylex.create({
   },
 });
 
-const TONE_STYLE: Record<ToastTone, ReturnType<typeof stylex.props>> = {
-  success: stylex.props(styles.toast, styles.toastSuccess),
+const TONE_STYLE = {
   error: stylex.props(styles.toast, styles.toastError),
   info: stylex.props(styles.toast, styles.toastInfo),
 };
+
+// The short confirmation takes the wordmark's place, leaving the turn,
+// timer and last cards visible. The persistent live region announces it.
+export function ToastConfirmation({
+  toast,
+  onDismiss,
+}: {
+  toast: ToastMessage;
+  onDismiss: (id: string) => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={`Dismiss notification: ${toast.title}`}
+      onClick={() => onDismiss(toast.id)}
+      {...stylex.props(styles.confirmation)}
+    >
+      <span aria-hidden>{toast.title}</span>
+      <span aria-hidden>×</span>
+    </button>
+  );
+}
 
 export function ToastViewport({ toasts, onDismiss }: ToastViewportProps) {
   return (
@@ -191,14 +214,11 @@ export function ToastViewport({ toasts, onDismiss }: ToastViewportProps) {
           </div>
         ))}
       </div>
-      <AnimatePresence initial={false}>
-        {toasts.map((toast) => (
-          <motion.div
+
+      {toasts.map((toast) =>
+        toast.tone === 'success' ? null : (
+          <div
             key={toast.id}
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.16 }}
             className={TONE_STYLE[toast.tone].className}
             style={TONE_STYLE[toast.tone].style}
           >
@@ -215,27 +235,39 @@ export function ToastViewport({ toasts, onDismiss }: ToastViewportProps) {
                 onClick={() => onDismiss(toast.id)}
                 {...stylex.props(styles.dismiss)}
               >
-                x
+                ×
               </button>
             </div>
-          </motion.div>
-        ))}
-      </AnimatePresence>
+          </div>
+        ),
+      )}
     </div>
   );
 }
 
-export function ConnectionBanner({ state }: { state: ConnectionBannerState }) {
+export function ConnectionBanner({
+  state,
+  compact = false,
+}: {
+  state: ConnectionBannerState;
+  compact?: boolean;
+}) {
   if (state === 'live') return null;
   const title =
     state === 'error' ? 'Connection interrupted' : 'Reconnecting...';
+  if (compact)
+    return (
+      <span role="alert" {...stylex.props(styles.connection)}>
+        {title}
+      </span>
+    );
   const banner = stylex.props(styles.banner);
   return (
     <AnimatePresence>
       <motion.div
-        initial={{ opacity: 0, y: -10, x: '-50%' }}
-        animate={{ opacity: 1, y: 0, x: '-50%' }}
-        exit={{ opacity: 0, y: -10, x: '-50%' }}
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -10 }}
         transition={{ duration: 0.16 }}
         className={banner.className}
         style={banner.style}

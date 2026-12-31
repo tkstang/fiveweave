@@ -10,7 +10,12 @@ import {
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { ConnectionBanner, ToastViewport, useToastQueue } from './toasts.tsx';
+import {
+  ConnectionBanner,
+  ToastConfirmation,
+  ToastViewport,
+  useToastQueue,
+} from './toasts.tsx';
 
 function Notifications() {
   const queue = useToastQueue();
@@ -42,6 +47,12 @@ function Notifications() {
       >
         Play
       </button>
+      {queue.success ? (
+        <ToastConfirmation
+          toast={queue.success}
+          onDismiss={queue.dismissToast}
+        />
+      ) : null}
       <ToastViewport {...queue} onDismiss={queue.dismissToast} />
     </>
   );
@@ -75,11 +86,16 @@ describe('game toasts', () => {
     await user.click(
       screen.getByRole('button', { name: 'Dismiss notification: Move played' }),
     );
+    expect(screen.queryByText('Move played')).toBeNull();
+    expect(
+      screen.getAllByRole('button', {
+        name: /Dismiss notification: Save failed/,
+      })[0],
+    ).toHaveAccessibleName('Dismiss notification: Save failed. Offline');
     await waitFor(() =>
-      expect(screen.queryByText('Move played', { selector: 'p' })).toBeNull(),
-    );
-    expect(screen.getAllByText('Save failed', { selector: 'p' })).toHaveLength(
-      2,
+      expect(
+        screen.getAllByText('Save failed', { selector: 'p' }),
+      ).toHaveLength(2),
     );
     await user.click(
       screen.getByRole('button', { name: 'Dismiss notification: Save failed' }),

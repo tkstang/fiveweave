@@ -2,6 +2,7 @@ import type { Card } from '@sequence/game-logic';
 import { StyleSheet, View } from 'react-native';
 
 import { CardFace } from '../game/cards/CardFace.tsx';
+import { TeamChip } from '../game/GameBoard/TeamChip.tsx';
 import { nativeShadow } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';
 
@@ -12,31 +13,20 @@ const CARDS: Card[] = [
   { rank: 'K', suit: 'D' },
   { rank: '5', suit: 'S' },
 ];
-const PAIR: Card[] = [
-  { rank: 'A', suit: 'S' },
-  { rank: 'Q', suit: 'H' },
-];
+const width = 74;
+const middle = (CARDS.length - 1) / 2;
 
-/** Decorative cards. `pair` fits a screen header; `hand` leads a felt panel. */
-export function CardFan({ variant = 'hand' }: { variant?: 'hand' | 'pair' }) {
+export function CardFan() {
   const { colors } = useTheme();
-  const hand = variant === 'hand';
-  const cards = hand ? CARDS : PAIR;
-  const width = hand ? 74 : 32;
-  const middle = (cards.length - 1) / 2;
 
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       pointerEvents="none"
-      style={
-        hand
-          ? [styles.hand, { borderBottomColor: colors.feltLine }]
-          : styles.pair
-      }
+      style={[styles.hand, { borderBottomColor: colors.feltLine }]}
     >
-      {cards.map((card, index) => {
+      {CARDS.map((card, index) => {
         const offset = index - middle;
         return (
           <View
@@ -46,8 +36,8 @@ export function CardFan({ variant = 'hand' }: { variant?: 'hand' | 'pair' }) {
               {
                 marginHorizontal: -width * 0.21,
                 transform: [
-                  { translateY: hand ? offset * offset * width * 0.06 : 0 },
-                  { rotate: `${offset * (hand ? 13 : 20)}deg` },
+                  { translateY: offset * offset * width * 0.06 },
+                  { rotate: `${offset * 13}deg` },
                 ],
               },
             ]}
@@ -56,20 +46,8 @@ export function CardFan({ variant = 'hand' }: { variant?: 'hand' | 'pair' }) {
           </View>
         );
       })}
-      {hand ? (
-        <>
-          <Chip color={colors.teamGreen} left="25%" />
-          <Chip color={colors.teamBlue} left="64%" />
-        </>
-      ) : null}
-    </View>
-  );
-}
-
-function Chip({ color, left }: { color: string; left: `${number}%` }) {
-  return (
-    <View style={[styles.chip, { backgroundColor: color, left }]}>
-      <View style={styles.chipRing} />
+      <TeamChip team={2} size={30} style={[styles.chip, { left: '25%' }]} />
+      <TeamChip team={1} size={30} style={[styles.chip, { left: '64%' }]} />
     </View>
   );
 }
@@ -84,30 +62,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     paddingTop: 8,
   },
-  pair: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-  },
   face: {
     borderRadius: 4,
   },
   chip: {
-    alignItems: 'center',
-    borderRadius: 15,
-    height: 30,
-    justifyContent: 'center',
     position: 'absolute',
     top: 64,
-    width: 30,
-  },
-  chipRing: {
-    borderColor: 'rgba(255,246,226,0.75)',
-    borderRadius: 10,
-    borderStyle: 'dashed',
-    borderWidth: 1,
-    height: 20,
-    width: 20,
   },
 });

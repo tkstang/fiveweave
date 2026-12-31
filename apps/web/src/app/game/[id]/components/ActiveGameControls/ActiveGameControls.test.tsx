@@ -11,6 +11,7 @@ describe('<ActiveGameControls>', () => {
       <ActiveGameControls
         isSaving={false}
         isConceding={false}
+        onRotate={vi.fn()}
         onSaveAndExit={onSaveAndExit}
         onConcede={vi.fn()}
       />,
@@ -33,6 +34,7 @@ describe('<ActiveGameControls>', () => {
       <ActiveGameControls
         isSaving={false}
         isConceding={false}
+        onRotate={vi.fn()}
         onSaveAndExit={vi.fn()}
         onConcede={onConcede}
       />,
@@ -52,6 +54,7 @@ describe('<ActiveGameControls>', () => {
       <ActiveGameControls
         isSaving
         isConceding={false}
+        onRotate={vi.fn()}
         onSaveAndExit={vi.fn()}
         onConcede={vi.fn()}
       />,
@@ -59,5 +62,40 @@ describe('<ActiveGameControls>', () => {
 
     expect(screen.getByRole('button', { name: /saving game/i })).toBeDisabled();
     expect(screen.getByRole('button', { name: /concede/i })).toBeEnabled();
+  });
+
+  it('keeps keyboard focus on the controls when a choice is cancelled', async () => {
+    const user = userEvent.setup();
+    render(<ActiveGameControls onRotate={vi.fn()} />);
+    expect(document.body).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Concede' }));
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'Concede' })).toHaveFocus();
+  });
+
+  it('drops an open confirmation when the turn changes', async () => {
+    const { rerender } = render(
+      <ActiveGameControls turnSeat={0} onRotate={vi.fn()} />,
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: /save and exit/i }),
+    );
+    rerender(<ActiveGameControls turnSeat={1} onRotate={vi.fn()} />);
+
+    expect(screen.queryByRole('button', { name: /confirm save/i })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: /save and exit/i }),
+    ).toHaveFocus();
+  });
+
+  it('offers only the board view between shared turns', async () => {
+    const onRotate = vi.fn();
+    render(<ActiveGameControls viewOnly onRotate={onRotate} />);
+
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Rotate board' }));
+    expect(onRotate).toHaveBeenCalledTimes(1);
   });
 });

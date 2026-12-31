@@ -7,6 +7,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { testId } from '../../test/test-ids.ts';
 import { CardFace } from '../cards/CardFace.tsx';
+import { GameIcon } from '../GameIcon.tsx';
+import { TeamChip } from './TeamChip.tsx';
 
 export type BoardCellSpotlight = 'dimmed' | 'none' | 'target';
 
@@ -22,7 +24,6 @@ export interface BoardCellProps {
   onRender?: (position: Position) => void;
   position: Position;
   spotlight?: BoardCellSpotlight;
-  teamColor?: string;
 }
 
 function BoardCellImpl({
@@ -37,7 +38,6 @@ function BoardCellImpl({
   onRender,
   position,
   spotlight = 'none',
-  teamColor,
 }: BoardCellProps) {
   onRender?.(position);
 
@@ -52,6 +52,8 @@ function BoardCellImpl({
   );
   const cellTestId = testId('board', 'cell', position);
   const interactive = onPress !== undefined;
+  const target = spotlight === 'target';
+  const chipSize = Math.floor(cellWidth * 0.82);
 
   return (
     <Pressable
@@ -68,15 +70,20 @@ function BoardCellImpl({
           height: cellHeight,
           width: cellWidth,
         },
-        corner ? styles.corner : null,
-        face ? styles.paper : null,
+        corner || face ? styles.tile : null,
+        chip ? styles.taken : null,
+        target ? styles.target : null,
       ]}
       testID={cellTestId}
     >
       {corner ? (
-        <Text style={styles.wildMark} testID={`${cellTestId}.wild`}>
-          W
-        </Text>
+        <View testID={`${cellTestId}.wild`}>
+          <GameIcon
+            color="#204a3f"
+            name="star"
+            size={Math.round(cellWidth * 0.5)}
+          />
+        </View>
       ) : face ? (
         <View
           pointerEvents="none"
@@ -96,7 +103,9 @@ function BoardCellImpl({
                 fontSize: faceSize,
                 lineHeight: faceSize + 1,
                 color: face.red
-                  ? palette.light.boardRed
+                  ? target
+                    ? '#781d19'
+                    : palette.light.boardRed
                   : palette.light.boardInk,
               },
             ]}
@@ -106,44 +115,46 @@ function BoardCellImpl({
       ) : (
         <CardFace
           card={cardForPosition(position)}
-          size={Math.max(18, cellWidth - 6)}
+          size={cellWidth - 2}
+          style={chip ? styles.takenCard : undefined}
           testID={`${cellTestId}.card`}
         />
       )}
 
-      {spotlight === 'target' ? (
+      {target ? (
         <View
           pointerEvents="none"
           style={[
-            styles.spotlightTarget,
-            face || corner ? styles.inkTarget : null,
-            face && chip ? { top: faceSize + 2 } : null,
+            styles.targetEdge,
+            // Gold over a full card, leaving its rank and suit readable.
+            face || corner || chip ? null : styles.targetWash,
           ]}
           testID={`${cellTestId}.spotlight.target`}
         />
       ) : null}
 
-      {chip && teamColor ? (
-        <View
-          accessibilityLabel={`team ${chip} chip`}
+      {chip ? (
+        <TeamChip
+          accessibilityLabel={`team ${chip} chip${
+            lockedBy === undefined ? '' : ' locked'
+          }`}
+          locked={lockedBy !== undefined}
+          lockTestID={`${cellTestId}.lock`}
+          size={chipSize}
           style={[
             styles.chip,
-            face ? styles.centeredChip : null,
             {
-              backgroundColor: teamColor,
-              borderColor: lockedBy === undefined ? '#ffffff' : '#111827',
+              left: (cellWidth - 2 - chipSize) / 2,
+              // Sit below the small rank and suit in the large view.
+              top: (cellHeight - 2) * (face ? 0.62 : 0.5) - chipSize / 2,
             },
-            lockedBy === undefined ? null : styles.lockedChip,
           ]}
+          team={chip}
           testID={`${cellTestId}.chip`}
-        >
-          {lockedBy === undefined ? null : (
-            <View style={styles.lockDot} testID={`${cellTestId}.lock`} />
-          )}
-        </View>
+        />
       ) : null}
 
-      {spotlight === 'dimmed' ? (
+      {spotlight === 'dimmed' && !largeFace && !chip ? (
         <View
           pointerEvents="none"
           style={styles.spotlightDim}
@@ -175,17 +186,18 @@ export const BoardCell = memo(
     previous.onPress === next.onPress &&
     previous.onRender === next.onRender &&
     previous.position === next.position &&
-    previous.spotlight === next.spotlight &&
-    previous.teamColor === next.teamColor,
+    previous.spotlight === next.spotlight,
 );
 BoardCell.displayName = 'BoardCell';
 
 const styles = StyleSheet.create({
   root: {
     alignItems: 'center',
-    borderColor: 'rgba(255,255,255,0.32)',
-    borderRadius: 3,
-    borderWidth: StyleSheet.hairlineWidth,
+    backgroundColor: palette.light.boardPaper,
+    // The well shows between cells.
+    borderColor: '#092d26',
+    borderRadius: 4,
+    borderWidth: 1,
     justifyContent: 'center',
     overflow: 'hidden',
   },
@@ -196,61 +208,26 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  inkTarget: { borderWidth: 3, borderColor: palette.light.boardInk },
-  paper: {
-    backgroundColor: palette.light.boardPaper,
-    borderWidth: 1,
-    borderColor: palette.light.boardFelt,
-  },
-  corner: {
-    backgroundColor: palette.light.boardGold,
-  },
-  wildMark: {
-    color: palette.light.boardInk,
-    fontSize: 12,
-    fontWeight: '900',
-    lineHeight: 14,
-  },
-  chip: {
-    alignItems: 'center',
-    borderRadius: 999,
-    borderWidth: 1,
-    bottom: 3,
-    height: 16,
-    justifyContent: 'center',
-    position: 'absolute',
-    right: 3,
-    width: 16,
-  },
-  centeredChip: {
-    position: 'relative',
-    bottom: 0,
-    right: 0,
-    width: '56%',
-    height: 'auto',
-    aspectRatio: 1,
-  },
-  lockedChip: {
-    borderWidth: 2,
-  },
-  lockDot: {
-    backgroundColor: '#ffffff',
-    borderRadius: 999,
-    height: 5,
-    width: 5,
-  },
-  spotlightDim: {
-    backgroundColor: 'rgba(15,23,42,0.54)',
+  // Corners are cream too, so gold always means a space you can play.
+  tile: { backgroundColor: '#efe8d5' },
+  taken: { backgroundColor: '#bdc7b3' },
+  takenCard: { opacity: 0.45 },
+  target: { backgroundColor: '#ffdb6c', borderColor: '#ffdc64' },
+  targetEdge: {
+    borderColor: '#372408',
+    borderRadius: 3,
+    borderWidth: 1.5,
     bottom: 0,
     left: 0,
     position: 'absolute',
     right: 0,
     top: 0,
   },
-  spotlightTarget: {
-    borderColor: 'rgba(250,204,21,0.92)',
-    borderRadius: 3,
-    borderWidth: 2,
+  targetWash: { backgroundColor: 'rgba(255,204,37,0.46)' },
+  chip: { position: 'absolute' },
+  // Quiet the busy full cards a little. Every rank and chip stays readable.
+  spotlightDim: {
+    backgroundColor: 'rgba(38,30,12,0.17)',
     bottom: 0,
     left: 0,
     position: 'absolute',

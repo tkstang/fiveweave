@@ -1,4 +1,3 @@
-import { palette } from '@sequence/design-tokens';
 import type { Card, Position, Team } from '@sequence/game-logic';
 import { boardCellsFor } from '@sequence/game-logic';
 import { cleanup, render } from '@testing-library/react-native';
@@ -26,6 +25,7 @@ import {
   isSpotlightDimmed,
   isSpotlightTarget,
 } from './spotlight.ts';
+import { CHIP_COLOR } from './TeamChip.tsx';
 
 jest.mock('../cards/CardFace.tsx', () => {
   const { Text } = require('react-native') as typeof import('react-native');
@@ -85,10 +85,6 @@ describe('GameBoard spotlight targeting', () => {
 
     expect(queryByTestId(`board.cell.${target!}.spotlight.dim`)).toBeNull();
     expect(getByTestId('board.cell.1KC.spotlight.dim')).toBeTruthy();
-    expect(
-      styleFor(getByTestId('board.cell.1KC.spotlight.dim')).backgroundColor,
-    ).toBe('rgba(15,23,42,0.54)');
-
     await rerender(createElement(GameBoard, { board: {}, currentTeam: 1 }));
 
     expect(queryByTestId('board.cell.1KC.spotlight.dim')).toBeNull();
@@ -140,10 +136,13 @@ describe('GameBoard spotlight targeting', () => {
 
     expect(getByTestId('board.cell.1AC.spotlight.target')).toBeTruthy();
     expect(queryByTestId('board.cell.1AC.spotlight.dim')).toBeNull();
-    expect(getByTestId('board.cell.1KC.spotlight.dim')).toBeTruthy();
-    expect(getByTestId('board.cell.1QC.spotlight.dim')).toBeTruthy();
+    // Chips that cannot be removed stay clear; only open spaces step back.
+    expect(queryByTestId('board.cell.1KC.spotlight.target')).toBeNull();
+    expect(queryByTestId('board.cell.1QC.spotlight.target')).toBeNull();
+    expect(queryByTestId('board.cell.1KC.spotlight.dim')).toBeNull();
+    expect(queryByTestId('board.cell.1QC.spotlight.dim')).toBeNull();
     expect(styleFor(getByTestId('board.cell.1AC.chip')).backgroundColor).toBe(
-      palette.light.teamGreen,
+      CHIP_COLOR[2],
     );
   });
 });
