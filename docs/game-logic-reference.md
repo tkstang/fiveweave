@@ -84,7 +84,8 @@ type GameEvent =
   | { type: 'CardDrawn';        seat: Seat; card: Card }
   | { type: 'DeadCardSwapped';  seat: Seat; discarded: Card; drawn: Card }
   | { type: 'SequenceCompleted'; team: Team; sequenceId: number; cells: readonly Position[] }
-  | { type: 'PendingChoice';    seat: Seat; cells: readonly Position[] }
+  | { type: 'PendingChoice';    seat: Seat; cells: readonly Position[];
+      placed: Position; additionalRuns: readonly (readonly Position[])[] }
   | { type: 'TurnAdvanced';     seat: Seat; round: number }
   | { type: 'GameWon';          team: Team };
 ```

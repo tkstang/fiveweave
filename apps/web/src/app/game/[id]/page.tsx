@@ -513,9 +513,15 @@ function GameRoutePlaceholder({
   );
   const chooseSequenceCells = useMutation(
     trpc.game.chooseSequenceCells.mutationOptions({
-      onSuccess: () => {
+      onSuccess: (_, { cells }) => {
         pushToast({ tone: 'success', title: 'Line locked' });
-        setChoiceCells([]);
+        // The stream may have already pinned the chip for a crossing line.
+        setChoiceCells((current) =>
+          current.length === cells.length &&
+          current.every((cell, index) => cell === cells[index])
+            ? []
+            : current,
+        );
       },
       onError: notifyGameError,
     }),

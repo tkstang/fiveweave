@@ -227,6 +227,17 @@ function ActiveGameView({
   const myTurn = view.currentSeat === view.mySeat;
   const dragMode = view.mode === 'drag';
   const pendingChoice = view.pendingChoice;
+  // The lock can arrive before the draw, next turn or crossing choice.
+  // Keep the hand disabled until the stream advances past this run.
+  const placed = pendingChoice?.placed;
+  const choiceLocked =
+    pendingChoice &&
+    placed &&
+    view.sequences.some(
+      (line) =>
+        line.cells.includes(placed) &&
+        line.cells.every((cell) => pendingChoice.cells.includes(cell)),
+    );
   const lifecyclePending = saveAndExit.isPending || concede.isPending;
   const selectionDisabled =
     interactionDisabled ||
@@ -345,7 +356,10 @@ function ActiveGameView({
   const feedback = busy
     ? null
     : (deadCardControls.feedback ?? moveSubmit.feedback);
-  const message = lifecycleError ?? feedback?.message ?? null;
+  const message =
+    lifecycleError ??
+    feedback?.message ??
+    (choiceLocked ? 'Line locked' : null);
   const failed = lifecycleError !== null || feedback?.tone === 'error';
 
   return (
@@ -390,7 +404,7 @@ function ActiveGameView({
                   BELOW_BOARD
             }
             currentTeam={selectionDisabled ? null : currentTeam}
-            highlightedCells={choiceHighlightedCells}
+            highlightedCells={choiceLocked ? undefined : choiceHighlightedCells}
             rotation={rotation}
             layoutMap={boardLayoutMap}
             onCellPress={handleCellPress}
@@ -434,7 +448,7 @@ function ActiveGameView({
             </Text>
           </View>
         ) : null}
-        {pendingChoice ? (
+        {pendingChoice && !choiceLocked ? (
           <SequenceChoiceSheet
             board={view.board}
             chooserName={

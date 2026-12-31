@@ -1,4 +1,5 @@
 import {
+  applyGameEvent,
   getGameFixture,
   stateFromSnapshot,
   type GameViewState,
@@ -861,15 +862,37 @@ describe('GameRouteScreen active turn flow', () => {
     await rerender(<GameRouteScreen />);
     expect(announce).not.toHaveBeenCalled();
 
-    mockStreamView = {
-      ...first,
-      pendingChoice: {
+    // The lock can arrive before the next turn or the next crossing run.
+    const locked = applyGameEvent(first, {
+      seq: 5,
+      type: 'SequenceCompleted',
+      version: 13,
+      payload: {
+        team: 1,
+        sequenceId: 1,
+        cells: first.pendingChoice!.cells.slice(0, 5),
+      },
+    });
+    mockStreamView = locked;
+    await rerender(<GameRouteScreen />);
+    expect(getByTestId('game.controls.message')).toHaveTextContent(
+      'Line locked',
+    );
+    expect(getByTestId('hand.card.5C')).toBeDisabled();
+    expect(announce).not.toHaveBeenCalled();
+
+    mockStreamView = applyGameEvent(locked, {
+      seq: 6,
+      type: 'PendingChoice',
+      version: 13,
+      payload: {
         seat: 0,
         placed: '14C',
         cells: ['14C', '1AD', '19C', '16D', '12C', '2QH'],
       },
-    };
+    });
     await rerender(<GameRouteScreen />);
+    expect(getByTestId('sequenceChoice.submit')).toBeEnabled();
     expect(announce).toHaveBeenLastCalledWith('Choose a line of five');
   });
 

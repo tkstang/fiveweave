@@ -18,6 +18,7 @@ import GamePage from './page.tsx';
 const GAME_ID = '932230d4-186c-48cb-aca3-b011593601d1';
 
 const mocks = vi.hoisted(() => ({
+  finishChoice: vi.fn<() => void>(),
   rejectMove: vi.fn<(error: unknown) => void>(),
   onData: vi.fn<(item: GameStreamItem) => void>(),
   subscription: {
@@ -77,7 +78,15 @@ vi.mock('@/lib/trpc/client.ts', () => ({
         }),
       },
       turnInDeadCard: { mutationOptions: vi.fn(() => ({})) },
-      chooseSequenceCells: { mutationOptions: vi.fn(() => ({})) },
+      chooseSequenceCells: {
+        mutationOptions: (options: object) => ({
+          ...options,
+          mutationFn: () =>
+            new Promise<void>((resolve) => {
+              mocks.finishChoice.mockImplementation(resolve);
+            }),
+        }),
+      },
       rematch: { mutationOptions: vi.fn(() => ({})) },
       saveAndExit: { mutationOptions: vi.fn(() => ({})) },
       concede: { mutationOptions: vi.fn(() => ({})) },
@@ -203,6 +212,40 @@ describe('<GamePage>', () => {
       'Play resumes when everyone reconnects.',
     );
     expect(screen.getByRole('status')).not.toHaveTextContent(/Marcus|Lena/);
+  });
+
+  it('keeps the next line pinned when the previous confirmation arrives late', async () => {
+    const game = fixture('sequence-choice');
+    openGame(game);
+    for (const position of ['17S', '12H', '18S', '1TD']) {
+      fireEvent.click(screen.getByRole('button', { name: position }));
+    }
+    const confirm = screen.getByRole('button', { name: 'Confirm' });
+    expect(confirm).toBeEnabled();
+    fireEvent.click(confirm);
+    await waitFor(() => expect(confirm).toBeDisabled());
+    act(() =>
+      mocks.onData({
+        kind: 'event',
+        event: {
+          seq: 1,
+          type: 'PendingChoice',
+          payload: {
+            seat: 0,
+            cells: ['14C', '1AD', '19C', '16D', '12C', '2QH'],
+            placed: '14C',
+            additionalRuns: [],
+          },
+        },
+      }),
+    );
+    expect(screen.getByRole('button', { name: '1AD' })).toBeVisible();
+    await act(async () => mocks.finishChoice());
+    await screen.findAllByText('Line locked');
+    expect(screen.getByRole('button', { name: '14C' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 
   it('covers a shared rematch when the other player goes first', () => {
