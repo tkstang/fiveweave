@@ -67,10 +67,14 @@ describe('game toasts', () => {
     }
     await user.click(screen.getByText('Offline failure'));
     await user.click(screen.getByText('Play'));
-    const dismiss = screen.getAllByRole('button', {
-      name: /dismiss notification/i,
-    });
-    await user.click(dismiss.at(-1)!);
+    expect(
+      screen.getByRole('button', {
+        name: 'Dismiss notification: Save failed. Offline',
+      }),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: 'Dismiss notification: Move played' }),
+    );
     await waitFor(() =>
       expect(screen.queryByText('Move played', { selector: 'p' })).toBeNull(),
     );
@@ -78,7 +82,7 @@ describe('game toasts', () => {
       2,
     );
     await user.click(
-      screen.getAllByRole('button', { name: /dismiss notification/i })[0]!,
+      screen.getByRole('button', { name: 'Dismiss notification: Save failed' }),
     );
     await waitFor(() =>
       expect(
@@ -106,11 +110,18 @@ describe('game toasts', () => {
     try {
       const { container } = render(<Notifications />);
       fireEvent.click(screen.getByText('Fail'));
-      for (let i = 0; i < 3; i++) fireEvent.click(screen.getByText('Play'));
+      fireEvent.click(screen.getByText('Play'));
+      act(() => {
+        vi.advanceTimersByTime(3000);
+      });
+      fireEvent.click(screen.getByText('Play'));
       const live = container.querySelector('[aria-live="polite"]')!;
+      act(() => {
+        vi.advanceTimersByTime(2000);
+      });
       expect(live).toHaveTextContent('Move played');
       act(() => {
-        vi.advanceTimersByTime(6000);
+        vi.advanceTimersByTime(3000);
       });
       expect(live).not.toHaveTextContent('Move played');
       expect(live).toHaveTextContent('Save failed');

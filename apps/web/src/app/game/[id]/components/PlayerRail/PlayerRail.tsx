@@ -127,6 +127,9 @@ const styles = stylex.create({
     fontWeight: fontWeight.bold,
   },
   turn: {
+    // Keep the wrapping player bar on the same rows while a move is pending.
+    width: { default: null, '@media (min-width: 640px)': '5em' },
+    whiteSpace: 'nowrap',
     flexShrink: 0,
     fontWeight: fontWeight.bold,
   },

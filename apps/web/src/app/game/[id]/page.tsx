@@ -507,9 +507,10 @@ function GameRoutePlaceholder({
   const gameFinished = state.status === 'finished';
   // The stream can advance the turn before the mutation settles.
   const movePending =
-    (makeMove.isPending && makeMove.variables.version === state.version) ||
-    (turnInDeadCard.isPending &&
-      turnInDeadCard.variables.version === state.version);
+    (state.local || state.currentSeat === state.mySeat) &&
+    ((makeMove.isPending && makeMove.variables.version === state.version) ||
+      (turnInDeadCard.isPending &&
+        turnInDeadCard.variables.version === state.version));
   const statusLabel =
     STATUS_LABELS[saveAndExit.isSuccess ? 'saved' : state.status] ??
     (handoffVisible ? 'Pass device' : null);

@@ -211,7 +211,7 @@ export function ToastViewport({ toasts, onDismiss }: ToastViewportProps) {
               </div>
               <button
                 type="button"
-                aria-label={`Dismiss notification: ${toast.title}`}
+                aria-label={`Dismiss notification: ${toast.title}${toast.detail ? `. ${toast.detail}` : ''}`}
                 onClick={() => onDismiss(toast.id)}
                 {...stylex.props(styles.dismiss)}
               >
