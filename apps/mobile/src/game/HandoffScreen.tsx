@@ -1,7 +1,8 @@
 import type { Card } from '@sequence/game-logic';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '../components/Button.tsx';
+import { Text } from '../components/Text.tsx';
 import { testId } from '../test/test-ids.ts';
 import { nativeDisplayFont, nativeRadius } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';

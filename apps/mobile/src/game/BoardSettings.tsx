@@ -1,9 +1,10 @@
 import { palette } from '@sequence/design-tokens';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '../components/Button.tsx';
+import { Text } from '../components/Text.tsx';
 import { testId } from '../test/test-ids.ts';
 import { nativeTypography } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';

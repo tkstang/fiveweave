@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
+import { Text } from '../components/Text.tsx';
 import { useTheme } from '../theme/use-theme.ts';
 import { GameIcon, type GameIconName } from './GameIcon.tsx';
 

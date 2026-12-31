@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import type { Href } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AccountForm } from '../../auth/AccountForm.tsx';
 import { signIn } from '../../auth/client.ts';
@@ -9,6 +9,7 @@ import { listGuestGames, type GuestGameEntry } from '../../auth/guest-store.ts';
 import { Button } from '../../components/Button.tsx';
 import { Card } from '../../components/Card.tsx';
 import { InfoLinks } from '../../components/InfoLinks.tsx';
+import { Text } from '../../components/Text.tsx';
 import { testId } from '../../test/test-ids.ts';
 import { useTheme } from '../../theme/use-theme.ts';
 

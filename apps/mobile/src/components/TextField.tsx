@@ -1,5 +1,5 @@
 import type { Ref } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 import type { KeyboardTypeOptions, TextInputProps } from 'react-native';
 
 import {
@@ -9,6 +9,7 @@ import {
   nativeTypography,
 } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';
+import { Text } from './Text.tsx';
 
 export type TextFieldSize = 'sm' | 'md' | 'lg';
 

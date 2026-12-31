@@ -1,8 +1,9 @@
 import { cardCredits, trademarkNotice } from '@sequence/client-state';
-import { Alert, Linking, StyleSheet, Text } from 'react-native';
+import { Alert, Linking, StyleSheet } from 'react-native';
 
 import { PageHeader } from '../components/PageHeader.tsx';
 import { Screen } from '../components/Screen.tsx';
+import { Text } from '../components/Text.tsx';
 import { testId } from '../test/test-ids.ts';
 import { nativeTypography } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';

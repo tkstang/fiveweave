@@ -1,8 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { logout, useLogoutStatus } from '../auth/logout.ts';
 import { Button } from '../components/Button.tsx';
 import { Screen } from '../components/Screen.tsx';
+import { Text } from '../components/Text.tsx';
 import { testId } from '../test/test-ids.ts';
 import { useTheme } from '../theme/use-theme.ts';
 

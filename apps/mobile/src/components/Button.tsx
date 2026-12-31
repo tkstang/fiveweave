@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import {
   nativeChromeSize,
@@ -8,6 +8,7 @@ import {
   nativeTypography,
 } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';
+import { Text } from './Text.tsx';
 
 /** `gold` and `felt` are for actions placed on a felt surface. */
 export type ButtonVariant =

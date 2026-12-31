@@ -1,7 +1,9 @@
 import { boardFace } from '@sequence/client-state';
 import { palette } from '@sequence/design-tokens';
 import { parseBoardCell, type Position } from '@sequence/game-logic';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+
+import { Text } from '../components/Text.tsx';
 
 // The caller supplies a single spoken label for the whole line.
 export function LineCards({ cells }: { cells: readonly Position[] }) {

@@ -105,6 +105,10 @@ Use `screen.element[.qualifier]`.
   a 390-point iPhone, so keep turn state on the player cards, move feedback in
   the guidance line and short notices in `GameHeader`. The page must still scroll when the
   minimum board does not fit.
+- Use `Text` from `src/components/Text.tsx` for scalable labels. On iOS, a
+  live Dynamic Type change can clip native text to its previous bounds. The
+  wrapper refreshes the label while keeping inputs and controls mounted.
+  Fixed board faces use native text with scaling disabled.
 - Sign out with `logout()` from `src/auth/logout.ts`, never `signOut()`
   directly. It holds the app on `signing-out` until the request settles and
   SecureStore is confirmed clear. List new root routes in a `Stack.Protected`

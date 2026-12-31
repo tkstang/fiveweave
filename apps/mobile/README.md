@@ -41,6 +41,8 @@ in blue, green, red order. The player cards show whose turn it is, and the line
 under the board says what to do next. The active board sizes itself to leave
 room for that line, the hand and the actions below it. When more than two players, a
 smaller phone or larger text needs more space, scroll down to see the rest.
+You can change the iPhone text size during a turn without losing your selected
+card. The board keeps its card and chip positions.
 
 In drag mode, select a card, then drag from the raised card or the board to
 a space. Let go outside the grid to cancel. The server chooses the matching

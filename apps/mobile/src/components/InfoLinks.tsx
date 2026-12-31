@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { testId } from '../test/test-ids.ts';
 import { nativeTypography } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';
+import { Text } from './Text.tsx';
 
 export function InfoLinks({ screen }: { screen: 'auth' | 'settings' }) {
   const { colors } = useTheme();

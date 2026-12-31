@@ -1,8 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Badge } from '../../components/Badge.tsx';
 import { Button } from '../../components/Button.tsx';
 import { Card } from '../../components/Card.tsx';
+import { Text } from '../../components/Text.tsx';
 import { testId } from '../../test/test-ids.ts';
 import { nativeTypography } from '../../theme/native-tokens.ts';
 import { useTheme } from '../../theme/use-theme.ts';

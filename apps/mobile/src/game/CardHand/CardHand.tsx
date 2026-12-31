@@ -3,13 +3,14 @@ import { palette } from '@sequence/design-tokens';
 import type { Board, Card, GameMode, Position } from '@sequence/game-logic';
 import { findDeadCards } from '@sequence/game-logic';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import {
   Gesture,
   GestureDetector,
   type PanGesture,
 } from 'react-native-gesture-handler';
 
+import { Text } from '../../components/Text.tsx';
 import { testId } from '../../test/test-ids.ts';
 import { useTheme } from '../../theme/use-theme.ts';
 import { CardFace } from '../cards/CardFace.tsx';

@@ -5,10 +5,11 @@ import {
 } from '@sequence/client-state';
 import type { Team } from '@sequence/game-logic';
 import { useEffect } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { Button } from '../components/Button.tsx';
+import { Text } from '../components/Text.tsx';
 import { testId } from '../test/test-ids.ts';
 import { nativeRadius, nativeTypography } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';
@@ -285,7 +286,10 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     justifyContent: 'space-between',
   },
-  sequenceTitle: nativeTypography.badgeLarge,
+  sequenceTitle: {
+    ...nativeTypography.badgeLarge,
+    fontVariant: ['tabular-nums'],
+  },
   actions: { gap: 8 },
   conceded: { ...nativeTypography.badgeLarge, textAlign: 'center' },
   error: nativeTypography.badgeLarge,

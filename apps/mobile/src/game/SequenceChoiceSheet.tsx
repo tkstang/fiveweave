@@ -2,9 +2,10 @@ import { describePosition } from '@sequence/client-state';
 import type { GameViewState, PendingChoiceView } from '@sequence/client-state';
 import { isCorner, type Position } from '@sequence/game-logic';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '../components/Button.tsx';
+import { Text } from '../components/Text.tsx';
 import { testId } from '../test/test-ids.ts';
 import { nativeRadius, nativeTypography } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';

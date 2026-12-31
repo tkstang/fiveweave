@@ -5,8 +5,9 @@ import type {
 } from '@sequence/client-state';
 import type { Team } from '@sequence/game-logic';
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Text } from '../components/Text.tsx';
 import { testId } from '../test/test-ids.ts';
 import { nativeDisplayFont } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';

@@ -13,7 +13,6 @@ import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -25,6 +24,7 @@ import { HomeRoute } from '../../auth/home-route.ts';
 import { ConnectionBanner } from '../../components/ConnectionBanner.tsx';
 import { PageHeader } from '../../components/PageHeader.tsx';
 import { Screen } from '../../components/Screen.tsx';
+import { Text } from '../../components/Text.tsx';
 import {
   ActiveGameControls,
   CONTROLS_HEIGHT,

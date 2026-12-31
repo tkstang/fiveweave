@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { logout } from '../../auth/logout.ts';
 import { Button } from '../../components/Button.tsx';
@@ -6,6 +6,7 @@ import { Card } from '../../components/Card.tsx';
 import { InfoLinks } from '../../components/InfoLinks.tsx';
 import { PageHeader } from '../../components/PageHeader.tsx';
 import { Screen } from '../../components/Screen.tsx';
+import { Text } from '../../components/Text.tsx';
 import { testId } from '../../test/test-ids.ts';
 import { nativeRadius, nativeTypography } from '../../theme/native-tokens.ts';
 import { useTheme, type ThemeMode } from '../../theme/use-theme.ts';

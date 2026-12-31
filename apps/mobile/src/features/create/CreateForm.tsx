@@ -4,12 +4,12 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 
 import { Button } from '../../components/Button.tsx';
 import { Card } from '../../components/Card.tsx';
+import { Text } from '../../components/Text.tsx';
 import { TextField } from '../../components/TextField.tsx';
 import { testId } from '../../test/test-ids.ts';
 import {

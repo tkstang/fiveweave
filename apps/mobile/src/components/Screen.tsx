@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { LayoutChangeEvent, StyleProp, ViewStyle } from 'react-native';
-import { ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -10,6 +10,7 @@ import {
 } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';
 import { Felt } from './Felt.tsx';
+import { Text } from './Text.tsx';
 
 export interface ScreenProps {
   children: ReactNode;

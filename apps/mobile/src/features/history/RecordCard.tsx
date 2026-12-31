@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Text } from '../../components/Text.tsx';
 import { testId } from '../../test/test-ids.ts';
 import { nativeTypography, nativeRadius } from '../../theme/native-tokens.ts';
 import { useTheme } from '../../theme/use-theme.ts';

@@ -4,8 +4,9 @@ import {
   type SnapshotPlayer,
 } from '@sequence/client-state';
 import type { Card } from '@sequence/game-logic';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Text } from '../../components/Text.tsx';
 import { testId } from '../../test/test-ids.ts';
 import { useTheme } from '../../theme/use-theme.ts';
 import { CardFace } from '../cards/CardFace.tsx';

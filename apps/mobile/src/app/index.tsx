@@ -7,7 +7,6 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -19,6 +18,7 @@ import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
 import { CardFan } from '../components/CardFan.tsx';
 import { Felt, useFeltStatusBar } from '../components/Felt.tsx';
+import { Text } from '../components/Text.tsx';
 import {
   GameCard,
   type DashboardGame,

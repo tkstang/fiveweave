@@ -6,7 +6,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import type { TextInput } from 'react-native';
@@ -15,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../components/Button.tsx';
 import { CardFan } from '../components/CardFan.tsx';
 import { Felt, useFeltStatusBar } from '../components/Felt.tsx';
+import { Text } from '../components/Text.tsx';
 import { TextField } from '../components/TextField.tsx';
 import { testId } from '../test/test-ids.ts';
 import {

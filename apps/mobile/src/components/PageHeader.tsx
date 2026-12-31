@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { useContext } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { HomeRoute } from '../auth/home-route.ts';
 import { nativeSpace, nativeTypography } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';
+import { Text } from './Text.tsx';
 
 export function PageHeader({
   title,
