@@ -128,6 +128,46 @@ describe('DragLayer', () => {
     expect(onDrop).toHaveBeenCalledWith('1AC');
   });
 
+  it('clears an interrupted hand drag even when the recognizer never finalizes', async () => {
+    const layoutMap = createBoardLayoutMap();
+    layoutMap.registerFrame('15C', { height: 40, width: 30, x: 248, y: 88 });
+    const onDrop = jest.fn();
+    const surface = (enabled: boolean) => (
+      <DragLayer
+        card={enabled ? selectedCard : null}
+        enabled={enabled}
+        layoutMap={layoutMap}
+        onDrop={onDrop}
+      >
+        {(layer, handGesture) => (
+          <>
+            {layer}
+            <CardHand
+              board={{}}
+              hand={[selectedCard]}
+              mode="drag"
+              disabled={!enabled}
+              selectedIndex={enabled ? 0 : null}
+              dragGesture={handGesture}
+            />
+          </>
+        )}
+      </DragLayer>
+    );
+    const { getByTestId, queryByTestId, rerender } = await render(
+      surface(true),
+    );
+    const card = getByTestId('hand.card.5C');
+    await fireEvent(card, 'panUpdate', { absoluteX: 296, absoluteY: 264 });
+    expect(getByTestId('drag.hover-confirm.15C')).toBeTruthy();
+    await rerender(surface(false));
+    expect(queryByTestId('drag.hover-confirm.15C')).toBeNull();
+    expect(getByTestId('hand.card.5C')).toBe(card);
+    await rerender(surface(true));
+    expect(queryByTestId('drag.hover-confirm.15C')).toBeNull();
+    expect(onDrop).not.toHaveBeenCalled();
+  });
+
   it('drags only the selected card and resolves hover and drop in board coordinates', async () => {
     const layoutMap = createBoardLayoutMap();
     layoutMap.registerFrame('15C', { height: 40, width: 30, x: 248, y: 88 });

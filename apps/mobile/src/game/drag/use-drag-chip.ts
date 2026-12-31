@@ -147,6 +147,23 @@ export function useDragChip({
     [onHoverChange],
   );
 
+  // A turn change can detach the recognizer without delivering onFinalize.
+  useEffect(() => {
+    if (enabled && card !== null) return;
+    active.value = false;
+    hoverConfirm.value = false;
+    hoveredPositionValue.value = null;
+    if (hoveredPosition !== null) publishHover(null);
+  }, [
+    active,
+    card,
+    enabled,
+    hoverConfirm,
+    hoveredPosition,
+    hoveredPositionValue,
+    publishHover,
+  ]);
+
   const publishCancel = useCallback(() => {
     onCancel?.();
   }, [onCancel]);
@@ -217,7 +234,7 @@ export function useDragChip({
   ]);
 
   const ghostStyle = useAnimatedStyle(() => ({
-    opacity: card !== null && active.value ? 0.92 : 0,
+    opacity: enabled && card !== null && active.value ? 0.92 : 0,
     transform: [
       { translateX: translateX.value },
       { translateY: translateY.value },
@@ -231,7 +248,7 @@ export function useDragChip({
     handGesture,
     ghostStyle,
     hoverConfirm,
-    hoveredPosition,
+    hoveredPosition: enabled && card !== null ? hoveredPosition : null,
     translateX,
     translateY,
   };

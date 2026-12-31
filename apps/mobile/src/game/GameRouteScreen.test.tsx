@@ -138,6 +138,7 @@ jest.mock('./drag/use-drag-chip.ts', () => ({
 jest.mock('react-native-gesture-handler', () => {
   const { View } = require('react-native') as typeof import('react-native');
   return {
+    Gesture: { Pan: () => ({ enabled: () => ({}) }) },
     GestureDetector: ({
       children,
       gesture,

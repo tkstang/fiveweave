@@ -4,7 +4,11 @@ import type { Board, Card, GameMode, Position } from '@sequence/game-logic';
 import { findDeadCards } from '@sequence/game-logic';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { GestureDetector, type PanGesture } from 'react-native-gesture-handler';
+import {
+  Gesture,
+  GestureDetector,
+  type PanGesture,
+} from 'react-native-gesture-handler';
 
 import { testId } from '../../test/test-ids.ts';
 import { useTheme } from '../../theme/use-theme.ts';
@@ -56,6 +60,13 @@ export function CardHand({
   const activeSelectedIndex = controlled
     ? selectedIndex
     : internalSelectedIndex;
+  // Keep the native button mounted across selection changes for VoiceOver.
+  // Gesture Handler requires a separate recognizer for each detector.
+  const draggable = dragGesture !== undefined;
+  const idleGestures = useMemo(
+    () => (draggable ? hand.map(() => Gesture.Pan().enabled(false)) : []),
+    [draggable, hand],
+  );
   const deadCardCodes = useMemo(() => {
     const rulesBoard = snapshotBoardToRulesBoard(board);
     return new Set(
@@ -162,8 +173,13 @@ export function CardHand({
               ) : null}
             </Pressable>
           );
-          return selected && !disabled && dragGesture ? (
-            <GestureDetector key={`${code}-${index}`} gesture={dragGesture}>
+          return dragGesture ? (
+            <GestureDetector
+              key={`${code}-${index}`}
+              gesture={
+                selected && !disabled ? dragGesture : idleGestures[index]!
+              }
+            >
               {button}
             </GestureDetector>
           ) : (
