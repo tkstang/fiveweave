@@ -193,6 +193,24 @@ describe('<GamePage>', () => {
     expect(screen.queryByText(/^Waiting for/)).toBeNull();
   });
 
+  it('removes drag targets while paused and restores them when play resumes', () => {
+    const game = { ...fixture('active-your-turn'), mode: 'drag' } as const;
+    openGame(game);
+    const chip = { name: 'Drag chip to board' };
+    const discard = { name: 'Discard' };
+    expect(screen.getByRole('button', chip)).toBeVisible();
+    receive({ ...game, status: 'frozen' });
+    expect(screen.getByRole('status')).toHaveTextContent('Game paused');
+    expect(screen.queryByRole('button', chip)).toBeNull();
+    expect(screen.queryByRole('button', discard)).toBeNull();
+    expect(
+      within(screen.getByLabelText('Your hand')).getAllByRole('button')[0],
+    ).toHaveAttribute('draggable', 'false');
+    receive(game);
+    expect(screen.getByRole('button', chip)).toBeVisible();
+    expect(screen.getByRole('button', discard)).toBeVisible();
+  });
+
   it('does not identify missing players from stale presence or disconnect events', () => {
     const snapshot = fixture('active-not-your-turn');
     openGame({
@@ -368,6 +386,15 @@ describe('<GamePage>', () => {
       screen.getByText('Move blocked', { selector: 'p' }),
     ).toBeInTheDocument();
     expect(screen.queryByText('Choose a gold space')).toBeNull();
+    const game = fixture('active-your-turn');
+    receive({ ...game, status: 'frozen' });
+    expect(
+      within(screen.getByRole('banner')).getByText('Game paused'),
+    ).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Play resumes when everyone reconnects.',
+    );
+    receive(game);
     fireEvent.click(
       screen.getByRole('button', {
         name: /Dismiss notification: Move blocked/,

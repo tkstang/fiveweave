@@ -644,8 +644,8 @@ function GameRoutePlaceholder({
   const statusLabel =
     STATUS_LABELS[saveAndExit.isSuccess ? 'saved' : state.status] ??
     (handoffVisible ? 'Pass device' : null);
-  const canMakeBoardMove =
-    pendingChoice === undefined && !handoffVisible && !gameFinished;
+  const hasGuideRow = !gameFinished && !pendingChoice;
+  const canMakeBoardMove = hasGuideRow && !statusLabel;
   const tapSelection =
     state.mode === 'tap' && canMakeBoardMove
       ? createTapSelection({
@@ -702,7 +702,6 @@ function GameRoutePlaceholder({
     clearDrag();
   };
 
-  const showGuide = !statusLabel && !gameFinished && !pendingChoice;
   const hasNotice = toasts.some((toast) => toast.tone !== 'success');
   const tableProps = stylex.props(
     styles.gameMain,
@@ -731,6 +730,12 @@ function GameRoutePlaceholder({
         confirmation={
           connection !== 'live' ? (
             <ConnectionBanner compact state={connection} />
+          ) : hasNotice && statusLabel && !handoffVisible ? (
+            <span aria-hidden {...stylex.props(styles.statusRow)}>
+              <Badge tone={state.status === 'frozen' ? 'frozen' : 'felt'}>
+                {statusLabel}
+              </Badge>
+            </span>
           ) : success ? (
             <ToastConfirmation toast={success} onDismiss={dismissToast} />
           ) : null
@@ -788,19 +793,23 @@ function GameRoutePlaceholder({
       <div
         {...stylex.props(
           styles.guideRow,
-          showGuide && styles.playGuide,
-          dragMode && showGuide && styles.dragGuide,
+          hasGuideRow && styles.playGuide,
+          dragMode && styles.dragGuide,
         )}
       >
-        <div {...stylex.props(styles.message, showGuide && styles.playMessage)}>
+        <div
+          {...stylex.props(styles.message, hasGuideRow && styles.playMessage)}
+        >
           <ToastViewport toasts={toasts} onDismiss={dismissToast} />
-          {/* Turns and pending moves show with the players, so they are only
-            announced here. A pause takes the place of the guidance. */}
+          {/* While an error occupies the row, the header or handoff panel
+              shows the status and this live region still announces it. */}
           <output
             aria-live="polite"
             aria-atomic="true"
             {...stylex.props(
-              statusLabel ? styles.statusRow : styles.statusAnnouncement,
+              statusLabel && !hasNotice
+                ? styles.statusRow
+                : styles.statusAnnouncement,
             )}
           >
             {statusLabel ? (
@@ -818,7 +827,7 @@ function GameRoutePlaceholder({
               <span>Play resumes when everyone reconnects.</span>
             ) : null}
           </output>
-          {!showGuide || hasNotice ? null : (
+          {!canMakeBoardMove || hasNotice ? null : (
             <p
               // The status above already announces turns and pending moves.
               aria-live={tapSelection && !movePending ? 'polite' : 'off'}
@@ -828,7 +837,7 @@ function GameRoutePlaceholder({
             </p>
           )}
         </div>
-        {!gameFinished && dragMode ? (
+        {dragMode ? (
           <section {...stylex.props(styles.dragBar)}>
             <button
               type="button"
