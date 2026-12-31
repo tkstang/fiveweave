@@ -62,9 +62,10 @@ Project MCP config lives at `../../.mcp.json`.
 - Remote Expo MCP: `expo` uses HTTP transport at `https://mcp.expo.dev/mcp`.
   OAuth is per-user and optional before Phase 12; do not block simulator work on
   it.
-- Local Expo MCP: `expo-mcp` is a mobile dev dependency. Start it against the
-  running Metro server when the host does not auto-wire local tools:
-  `pnpm --filter @sequence/mobile exec expo-mcp --dev-server-url http://127.0.0.1:8081 --root apps/mobile --platform ios --app-id com.tkstang.sequenceonline`.
+- Local Expo MCP: `expo-mcp` is pinned to `0.3.1` (npm `next`) for Zod 4 support.
+  Version `0.2.4` requires Zod 3. Start the dev tool against the running Metro
+  server when the host does not auto-wire local tools:
+  `pnpm --filter @sequence/mobile exec expo-mcp --dev-server-url http://127.0.0.1:8081 --root . --platform ios --app-id com.tkstang.sequenceonline`.
   Omit `--collect-logs` for long-lived MCP server mode; that flag is a
   one-shot log collector that prints logs and exits.
   When scripting the local stdio server directly, use newline-delimited
