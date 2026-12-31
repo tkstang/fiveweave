@@ -54,8 +54,13 @@ export default function LoginScreen() {
   async function submit() {
     const nextEmail = email.trim();
 
-    if (!isValidEmail(nextEmail) || password.length === 0) {
+    if (!isValidEmail(nextEmail)) {
       setError('Enter a valid email address.');
+      return;
+    }
+
+    if (password.length === 0) {
+      setError('Enter your password.');
       return;
     }
 

@@ -11,6 +11,7 @@ import {
   TRPCProvider,
 } from '../api/client.ts';
 import { hasCachedSession, useSession } from '../auth/client.ts';
+import { HomeRoute } from '../auth/home-route.ts';
 import { useLogoutStatus } from '../auth/logout.ts';
 import { ThemeProvider } from '../theme/theme-provider.tsx';
 
@@ -52,32 +53,34 @@ export default function RootLayout() {
     <GestureHandlerRootView style={styles.root}>
       <QueryClientProvider client={queryClient}>
         <TRPCProvider trpcClient={trpcClient} queryClient={queryClient}>
-          <ThemeProvider>
-            <Stack screenOptions={{ headerShown: false }}>
-              {/* While logging out this is the only route, so the router drops
+          <HomeRoute value={isSignedIn ? '/' : '/login'}>
+            <ThemeProvider>
+              <Stack screenOptions={{ headerShown: false }}>
+                {/* While logging out this is the only route, so the router drops
                   open games and no one can log in before it settles. */}
-              <Stack.Protected guard={isLoggingOut}>
-                <Stack.Screen name="signing-out" />
-              </Stack.Protected>
-              <Stack.Protected guard={isSignedIn && !isLoggingOut}>
-                <Stack.Screen name="index" />
-                <Stack.Screen name="create" />
-                <Stack.Screen name="history" />
-                <Stack.Screen name="settings" />
-              </Stack.Protected>
-              <Stack.Protected guard={!isSignedIn && !isLoggingOut}>
-                <Stack.Screen name="(auth)/login" />
-                <Stack.Screen name="(auth)/signup" />
-              </Stack.Protected>
-              <Stack.Protected guard={!isLoggingOut}>
-                <Stack.Screen name="join/index" />
-                <Stack.Screen name="join/[code]" />
-                <Stack.Screen name="game/[id]" />
-                <Stack.Screen name="credits" />
-                <Stack.Screen name="dev" />
-              </Stack.Protected>
-            </Stack>
-          </ThemeProvider>
+                <Stack.Protected guard={isLoggingOut}>
+                  <Stack.Screen name="signing-out" />
+                </Stack.Protected>
+                <Stack.Protected guard={isSignedIn && !isLoggingOut}>
+                  <Stack.Screen name="index" />
+                  <Stack.Screen name="create" />
+                  <Stack.Screen name="history" />
+                  <Stack.Screen name="settings" />
+                </Stack.Protected>
+                <Stack.Protected guard={!isSignedIn && !isLoggingOut}>
+                  <Stack.Screen name="(auth)/login" />
+                  <Stack.Screen name="(auth)/signup" />
+                </Stack.Protected>
+                <Stack.Protected guard={!isLoggingOut}>
+                  <Stack.Screen name="join/index" />
+                  <Stack.Screen name="join/[code]" />
+                  <Stack.Screen name="game/[id]" />
+                  <Stack.Screen name="credits" />
+                  <Stack.Screen name="dev" />
+                </Stack.Protected>
+              </Stack>
+            </ThemeProvider>
+          </HomeRoute>
         </TRPCProvider>
       </QueryClientProvider>
     </GestureHandlerRootView>

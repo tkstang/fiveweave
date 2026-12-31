@@ -4,7 +4,7 @@ import { isOneEyedJack } from '@sequence/game-logic';
 import { useMutation } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   StyleSheet,
@@ -15,7 +15,9 @@ import {
 
 import { useTRPC } from '../../api/client.ts';
 import { mapTRPCErrorToPolicy } from '../../api/error-policy.ts';
+import { HomeRoute } from '../../auth/home-route.ts';
 import { ConnectionBanner } from '../../components/ConnectionBanner.tsx';
+import { PageHeader } from '../../components/PageHeader.tsx';
 import { Screen } from '../../components/Screen.tsx';
 import {
   ActiveGameControls,
@@ -196,6 +198,7 @@ function ActiveGameView({
   const { colors } = useTheme();
   const trpc = useTRPC();
   const router = useRouter();
+  const home = useContext(HomeRoute);
   const [boardTop, setBoardTop] = useState<number | null>(null);
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -272,7 +275,7 @@ function ActiveGameView({
     setLifecycleError(null);
     try {
       await saveAndExit.mutateAsync({ gameId, version });
-      router.replace('/' as Href);
+      router.replace(home);
     } catch (error) {
       setLifecycleError(lifecycleMutationMessage(error));
     }
@@ -542,6 +545,7 @@ function GameStateView({
   const { colors } = useTheme();
   const trpc = useTRPC();
   const router = useRouter();
+  const home = useContext(HomeRoute);
   const [rematchError, setRematchError] = useState<string | null>(null);
   // Round and seat name each turn. On a shared device only the creator's opening
   // turn starts uncovered. Returning to a game cannot tell who holds the device.
@@ -670,7 +674,8 @@ function GameStateView({
         isRematching={rematch.isPending}
         mySeat={view.mySeat}
         myTeam={teamForSeat(view)}
-        onDashboard={() => router.replace('/' as Href)}
+        exitLabel={home === '/login' ? 'Back to login' : 'Dashboard'}
+        onExit={() => router.replace(home)}
         onRematch={handleRematch}
         players={view.players}
         sequences={view.sequences}
@@ -679,6 +684,19 @@ function GameStateView({
     );
   }
   return <SavedGameView view={view} />;
+}
+
+function gameTitle(status?: GameViewState['status']) {
+  switch (status) {
+    case 'lobby':
+      return 'Lobby';
+    case 'finished':
+      return 'Result';
+    case 'saved':
+      return 'Saved game';
+    default:
+      return 'Fiveweave';
+  }
 }
 
 export default function GameRouteScreen() {
@@ -815,9 +833,8 @@ export default function GameRouteScreen() {
             turnRemainingMs={table.turnRemainingMs}
           />
         ) : (
-          <Screen.Header
-            eyebrow="Live game"
-            title="Fiveweave"
+          <PageHeader
+            title={gameTitle(stream.view?.status)}
             testID={testId('game', 'header')}
           />
         )

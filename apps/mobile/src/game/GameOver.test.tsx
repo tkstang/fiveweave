@@ -23,7 +23,7 @@ afterEach(() => {
 describe('GameOver', () => {
   it('renders a two-team win with winner names and represented sequences', async () => {
     const onRematch = jest.fn();
-    const onDashboard = jest.fn();
+    const onExit = jest.fn();
     const view = fixtureView();
 
     const { getByTestId, getByText } = await render(
@@ -32,7 +32,7 @@ describe('GameOver', () => {
         endReason={view.endReason}
         mySeat={view.mySeat}
         myTeam={1}
-        onDashboard={onDashboard}
+        onExit={onExit}
         onRematch={onRematch}
         players={view.players}
         sequences={view.sequences}
@@ -53,7 +53,7 @@ describe('GameOver', () => {
     await user.press(getByTestId('game.over.dashboard'));
 
     expect(onRematch).toHaveBeenCalledTimes(1);
-    expect(onDashboard).toHaveBeenCalledTimes(1);
+    expect(onExit).toHaveBeenCalledTimes(1);
   });
 
   it('renders a two-team loss from the local team perspective', async () => {
@@ -65,7 +65,7 @@ describe('GameOver', () => {
         endReason="win"
         mySeat={view.mySeat}
         myTeam={2}
-        onDashboard={jest.fn()}
+        onExit={jest.fn()}
         onRematch={jest.fn()}
         players={view.players}
         sequences={view.sequences}
@@ -90,7 +90,7 @@ describe('GameOver', () => {
         endReason={view.endReason}
         mySeat={view.mySeat}
         myTeam={1}
-        onDashboard={jest.fn()}
+        onExit={jest.fn()}
         onRematch={jest.fn()}
         players={view.players}
         sequences={view.sequences}
@@ -144,7 +144,7 @@ describe('GameOver', () => {
         endReason={view.endReason}
         mySeat={view.mySeat}
         myTeam={3}
-        onDashboard={jest.fn()}
+        onExit={jest.fn()}
         onRematch={jest.fn()}
         players={view.players}
         sequences={view.sequences}
@@ -167,7 +167,7 @@ describe('GameOver', () => {
         endReason={view.endReason}
         mySeat={view.mySeat}
         myTeam={1}
-        onDashboard={jest.fn()}
+        onExit={jest.fn()}
         onRematch={jest.fn()}
         players={view.players}
         sequences={view.sequences}
@@ -182,7 +182,7 @@ describe('GameOver', () => {
 
   it('disables rematch and surfaces rematch errors while preserving dashboard', async () => {
     const onRematch = jest.fn();
-    const onDashboard = jest.fn();
+    const onExit = jest.fn();
     const view = fixtureView();
 
     const { getByTestId, getByText } = await render(
@@ -193,7 +193,7 @@ describe('GameOver', () => {
         isRematching
         mySeat={view.mySeat}
         myTeam={1}
-        onDashboard={onDashboard}
+        onExit={onExit}
         onRematch={onRematch}
         players={view.players}
         sequences={view.sequences}
@@ -213,6 +213,6 @@ describe('GameOver', () => {
     await user.press(getByTestId('game.over.dashboard'));
 
     expect(onRematch).not.toHaveBeenCalled();
-    expect(onDashboard).toHaveBeenCalledTimes(1);
+    expect(onExit).toHaveBeenCalledTimes(1);
   });
 });

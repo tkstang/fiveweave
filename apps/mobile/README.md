@@ -18,6 +18,10 @@ the login form. The dashboard shows your initial beside **Settings**, where
 you can check the signed-in name and email. **Full history & head-to-head**
 appears below recent results.
 
+If you open an invite directly, **Back** takes you to the dashboard or, as
+a guest, to Log in. From an in-app link, **Back** returns to the previous
+screen.
+
 Credits is available from Log in and Settings. It says where the card artwork
 comes from and links to the SVG files. The cards in `src/assets/cards/` are
 generated; see [Card artwork](../../docs/styling.md#card-artwork).

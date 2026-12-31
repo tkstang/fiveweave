@@ -17,6 +17,7 @@ import {
 import * as Haptics from 'expo-haptics';
 import { AccessibilityInfo, Dimensions } from 'react-native';
 
+import { HomeRoute } from '../auth/home-route.ts';
 import type { GameStreamConnectionState } from '../realtime/use-game-stream.ts';
 import { useGameStream } from '../realtime/use-game-stream.ts';
 import type { DragLayerProps } from './drag/DragLayer.tsx';
@@ -946,6 +947,17 @@ describe('GameRouteScreen active turn flow', () => {
     await user.press(getByTestId('game.over.dashboard'));
 
     expect(mockRouterReplace).toHaveBeenCalledWith('/');
+  });
+
+  it('offers guests a route back to login after a game', async () => {
+    mockStreamView = fixtureView('game-over');
+    const { getByRole } = await render(
+      <HomeRoute value="/login">
+        <GameRouteScreen />
+      </HomeRoute>,
+    );
+    await fireEvent.press(getByRole('button', { name: 'Back to login' }));
+    expect(mockRouterReplace).toHaveBeenCalledWith('/login');
   });
 
   it('starts a rematch from a finished game and navigates to the returned route', async () => {

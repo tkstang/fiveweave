@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
+import { useContext } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { HomeRoute } from '../auth/home-route.ts';
 import { nativeSpace, nativeTypography } from '../theme/native-tokens.ts';
 import { useTheme } from '../theme/use-theme.ts';
 
@@ -11,6 +13,7 @@ export function PageHeader({
   title: string;
   testID: string;
 }) {
+  const home = useContext(HomeRoute);
   const { colors } = useTheme();
   return (
     <View
@@ -25,7 +28,7 @@ export function PageHeader({
         accessibilityRole="button"
         onPress={() => {
           if (router.canGoBack()) router.back();
-          else router.replace('/');
+          else router.replace(home);
         }}
         style={({ pressed }) => [styles.back, pressed && styles.pressed]}
         testID={`${testID}.back`}
@@ -60,5 +63,10 @@ const styles = StyleSheet.create({
     paddingRight: nativeSpace.sm,
   },
   pressed: { opacity: 0.6 },
-  title: { ...nativeTypography.title, fontSize: 25, lineHeight: 32 },
+  title: {
+    ...nativeTypography.title,
+    maxWidth: '100%',
+    fontSize: 25,
+    lineHeight: 32,
+  },
 });

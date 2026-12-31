@@ -54,6 +54,14 @@ describe('LoginScreen', () => {
       expect(getByText('Enter a valid email address.')).toBeTruthy();
     });
     expect(mockSignInEmail).not.toHaveBeenCalled();
+
+    await fireEvent.changeText(
+      getByTestId('auth.login.email'),
+      'ada@example.test',
+    );
+    await fireEvent(getByTestId('auth.login.password'), 'submitEditing');
+    expect(getByText('Enter your password.')).toBeOnTheScreen();
+    expect(mockSignInEmail).not.toHaveBeenCalled();
   });
 
   it('submits email credentials through the auth client', async () => {

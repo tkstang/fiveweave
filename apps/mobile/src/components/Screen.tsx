@@ -145,7 +145,6 @@ const styles = StyleSheet.create({
   },
   staticContent: {
     flex: 1,
-    minHeight: '100%',
   },
   header: {
     alignItems: 'center',

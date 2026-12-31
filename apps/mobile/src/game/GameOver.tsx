@@ -13,10 +13,11 @@ export interface GameOverProps {
   concededTeam?: Team | null;
   endReason?: string | null;
   errorMessage?: string | null;
+  exitLabel?: string;
   isRematching?: boolean;
   mySeat: number;
   myTeam?: Team | null;
-  onDashboard: () => void;
+  onExit: () => void;
   onRematch: () => void;
   players: readonly SnapshotPlayer[];
   sequences: readonly SnapshotSequence[];
@@ -68,10 +69,11 @@ export function GameOver({
   concededTeam = null,
   endReason = null,
   errorMessage = null,
+  exitLabel = 'Dashboard',
   isRematching = false,
   mySeat,
   myTeam = null,
-  onDashboard,
+  onExit,
   onRematch,
   players,
   sequences,
@@ -190,11 +192,11 @@ export function GameOver({
           </Button>
           <Button
             block
-            onPress={onDashboard}
+            onPress={onExit}
             testID={testId('game', 'over', 'dashboard')}
             variant="secondary"
           >
-            Dashboard
+            {exitLabel}
           </Button>
         </View>
 
