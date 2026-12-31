@@ -244,6 +244,7 @@ function PlayerRailStory() {
           <PlayerRail
             players={yourTurn.players}
             currentSeat={yourTurn.currentSeat}
+            mySeat={yourTurn.mySeat}
             round={yourTurn.round}
             sequences={yourTurn.sequences}
             lastPlayedCards={{ 1: { rank: 'K', suit: 'H' } }}

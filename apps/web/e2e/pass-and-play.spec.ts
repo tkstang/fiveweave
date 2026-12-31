@@ -36,7 +36,10 @@ test.describe('pass-and-play and hard mode', () => {
     const board = page.getByRole('grid', { name: /fiveweave board/i });
     await expect(board).toBeVisible();
     await expect(page.getByLabel('Your hand')).toBeVisible();
-    await expect(page.getByText(/\d\/2 connected/)).toBeVisible();
+    await expect(page.locator('header [aria-current="true"]')).toContainText(
+      'Host',
+    );
+    await expect(page.getByText('Your turn')).toHaveCount(0);
 
     await expectWithinViewport(page, board);
     await expectWithinViewport(page, page.getByLabel('Your hand'));
@@ -48,6 +51,38 @@ test.describe('pass-and-play and hard mode', () => {
     await expect(page.getByLabel('Your hand')).toHaveCount(0);
     await page.getByRole('button', { name: /show hand/i }).click();
     await expect(page.getByLabel('Your hand')).toBeVisible();
+  });
+
+  test('the board stays in place while a move is on its way', async ({
+    page,
+  }) => {
+    const { gameId } = await createLocalGame(page.context(), 'SlowHost');
+    let answer!: () => void;
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    await page.route(/game\.makeMove/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto(`/game/${gameId}`);
+    const board = page.getByRole('grid', { name: /fiveweave board/i });
+    await expect(page.getByLabel('Your hand')).toBeVisible();
+    // Clicking a card can scroll the viewport. Measure the board on the page.
+    const boardPosition = () =>
+      board.evaluate((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return { x: x + window.scrollX, y: y + window.scrollY, width, height };
+      });
+    const before = await boardPosition();
+    try {
+      await playFirstHighlightedMove(page);
+      await expect(page.getByText('Playing…')).toBeVisible();
+      expect(await boardPosition()).toEqual(before);
+    } finally {
+      answer();
+    }
+    await expect(page.getByRole('button', { name: 'Show hand' })).toBeVisible();
   });
 
   test('hard-mode chip drag plays through the browser', async ({ browser }) => {

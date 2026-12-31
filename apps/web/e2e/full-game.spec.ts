@@ -42,6 +42,11 @@ test.describe('remote game critical path', () => {
       guestPage.getByRole('grid', { name: /fiveweave board/i }),
     ).toBeVisible();
 
+    await expect(hostPage.getByText('Host', { exact: true })).toHaveCount(1);
+    await expect(hostPage.getByText('Guest', { exact: true })).toHaveCount(1);
+    await expect(
+      hostPage.locator('header [aria-current="true"]'),
+    ).toContainText('Your turn');
     await hostPage.getByRole('button', { name: /^TC$/ }).dispatchEvent('click');
     const winningCell = hostPage.locator('[data-position="1TC"]');
     await expect(winningCell).toHaveAttribute('data-highlight', 'valid-target');

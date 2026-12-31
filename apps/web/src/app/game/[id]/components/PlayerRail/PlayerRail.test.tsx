@@ -33,10 +33,12 @@ function props(overrides: Partial<PlayerRailProps> = {}): PlayerRailProps {
 
 describe('<PlayerRail>', () => {
   it('renders player names, round, sequence counts, and last-played card', () => {
-    render(<PlayerRail {...props()} />);
+    render(<PlayerRail {...props({ mySeat: 1 })} />);
 
     expect(screen.getByText('Host')).toBeInTheDocument();
     expect(screen.getByText('Guest')).toBeInTheDocument();
+    expect(screen.getByText('Green team')).toBeInTheDocument();
+    expect(screen.getByText('Your turn')).toBeVisible();
     expect(screen.getByText('4')).toBeInTheDocument();
     expect(screen.getByText('1/0/0')).toBeInTheDocument();
     expect(screen.getByAltText('AC last played')).toBeInTheDocument();
