@@ -22,6 +22,12 @@ function cookieHeader(setCookie: string | null): string {
     .join('; ');
 }
 
+function sessionCookies(response: Response) {
+  return response.headers
+    .getSetCookie()
+    .filter((line) => line.includes('session_token='));
+}
+
 describeIntegration('auth integration', () => {
   let app: FastifyInstance;
   let db: Database;
@@ -123,14 +129,11 @@ describeIntegration('auth integration', () => {
       body: JSON.stringify({ email, password: 'supersecret123' }),
     });
     expect(login.status).toBe(200);
-    const sessionCookies = (response: Response) =>
-      response.headers
-        .getSetCookie()
-        .filter((line) => line.includes('session_token='));
     const issued = sessionCookies(login);
     expect(issued).toHaveLength(2);
-    expect(issued[0]).toContain('Max-Age=0');
-    expect(issued[0]).not.toContain('Partitioned');
+    expect(issued[0]).toBe(
+      `${issued[1]!.split('=')[0]}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=None`,
+    );
     for (const flag of ['HttpOnly', 'Secure', 'SameSite=None', 'Partitioned']) {
       expect(issued[1]).toContain(flag);
     }
