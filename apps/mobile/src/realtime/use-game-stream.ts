@@ -147,11 +147,12 @@ export function useGameStream(
       }
       return;
     }
-    if (revision !== streamRevision.current || triedFreshSocket.current) return;
-    // Limit immediate retries to one per snapshot. The normal lifecycle
-    // handles a network outage or a second failed connection.
-    triedFreshSocket.current = true;
+    if (revision !== streamRevision.current) return;
+    // Always discard stale credentials, even when the watchdog will perform
+    // the retry. Allow just one immediate reconnect per snapshot.
     closeAuthedWebSocketsForCredentialChange();
+    if (triedFreshSocket.current) return;
+    triedFreshSocket.current = true;
     resubscribeRef.current();
   }, [gameId, invalidateAccessCheck, trpcClient]);
 

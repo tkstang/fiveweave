@@ -297,6 +297,9 @@ describe('useGameStream', () => {
       mockLatestOptions?.onError?.(expired);
     });
     expect(mockReset).toHaveBeenCalledTimes(1);
+    expect(mockCloseAuthedWebSocketsForCredentialChange).toHaveBeenCalledTimes(
+      2,
+    );
     expect(mockRemoveGuestGame).not.toHaveBeenCalled();
     await emit({ kind: 'snapshot', snapshot });
     expect(result.current.view?.gameId).toBe(snapshot.gameId);
