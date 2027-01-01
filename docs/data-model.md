@@ -215,7 +215,9 @@ Seat identity depends on the game and whether the account still exists.
 
 - User seat: `user_id` holds the Better Auth `user.id`.
 - Guest seat: `guest_name` plus `guest_token_hash` (the hash of the guest's
-  game-scoped token).
+  game-scoped token). When a rematch copies a guest seat, it keeps the
+  name and clears the hash. The previous game's token grants no access
+  to the rematch.
 - Local second seat: a `guest_name` only — no `user_id`, no token — because the
   creator's session covers both seats.
 - Deleted online seat: `guest_name` is `Deleted player` with no `user_id`

@@ -19,9 +19,10 @@ import { games } from './games.ts';
  * row except through the redacted subscription stream.
  *
  * Registered seats reference Better Auth users at the application layer.
- * Guests have a name and a token hash. The local opponent and retained
- * deleted online seats have only a name. Only the local creator can act
- * for both seats.
+ * Guests join with a name and token hash. A rematch copies only the name
+ * because the token belongs to the previous game. Local opponents and
+ * deleted online seats also have only a name. Only the local creator can
+ * act for both seats.
  */
 export const gamePlayers = pgTable(
   'game_players',

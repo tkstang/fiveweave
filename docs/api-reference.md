@@ -503,7 +503,7 @@ See `head-to-head.ts`.
 
 Stateful mutations carry the `version` the caller last saw. The persist step's
 version predicate makes a stale or duplicate submit lose cleanly — **first commit
-wins, deterministically** (`packages/api/src/game/move-engine.ts:108-161`).
+wins, deterministically** (`packages/api/src/game/move-engine.ts`).
 
 Procedures that take and enforce `version`:
 
@@ -519,7 +519,7 @@ The guard is checked twice: an up-front read of `games.version` against
 `expectedVersion` for a clean early `CONFLICT`, and again atomically in the
 persist `UPDATE` predicate (a concurrent committer that won the race raises
 `VersionConflictError`, which is mapped to `CONFLICT` rather than a 500). Source:
-`move-engine.ts:115-161`, `225-227`, `245-250`.
+`move-engine.ts`.
 
 `game.start` also writes under a version guard (using the pre-start `version`)
 but takes no `version` input — it transitions a lobby, not a live turn. `game.create`,
@@ -533,7 +533,7 @@ event, so clients always have the value to submit their next move with.
 
 Game-logic returns a typed `RuleViolation` when a move breaks the rules. The move
 engine wraps it as `RuleViolationError` and the gameplay routes map it through
-`toTrpcError` (`move-engine.ts:317-328`):
+`toTrpcError` (`move-engine.ts`):
 
 - A `RuleViolationError` becomes a tRPC `BAD_REQUEST`. Its `message` is the
   violation `code`.
