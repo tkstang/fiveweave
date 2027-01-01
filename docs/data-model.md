@@ -120,15 +120,16 @@ Indexes and constraints:
 - `game_players_user_game_idx` — on `(user_id, game_id)`.
 - FK `game_id → games.id`, `ON DELETE CASCADE`.
 
-A seat is either a registered user (`user_id`) or a guest (`guest_name` +
-`guest_token_hash`). A local-game seat 2 is a `guest_name` with no `user_id` and
-no token — the creator's session covers both seats. See
-[Guest vs user seats](#guest-vs-user-seats).
+Online seats belong to registered players or guests. A retained result can
+also contain a deleted player's seat. Local games use the creator's session
+for both seats. See [Guest vs user seats](#guest-vs-user-seats).
 
 ## game_events
 
-The append-only event log. It serves triple duty: the move/audit log, the
-subscription resume cursor (`seq`), and the replay source.
+Events are appended for move history, subscription recovery (`seq`) and replay.
+The exception is name redaction. Removing a registered player can replace
+the name on their current `PlayerJoined` event without changing its sequence
+number. See [Account deletion](#account-deletion).
 
 | Column | Type | Notes |
 | --- | --- | --- |
@@ -210,13 +211,16 @@ note in [architecture.md](architecture.md).
 
 ### Guest vs user seats
 
-Each seat is either a registered user or a guest:
+Seat identity depends on the game and whether the account still exists.
 
 - User seat: `user_id` holds the Better Auth `user.id`.
 - Guest seat: `guest_name` plus `guest_token_hash` (the hash of the guest's
   game-scoped token).
 - Local second seat: a `guest_name` only — no `user_id`, no token — because the
   creator's session covers both seats.
+- Deleted online seat: `guest_name` is `Deleted player` with no `user_id`
+  or guest token. It preserves shared results and cannot be used to rejoin
+  or start a rematch.
 
 `created_by` (on `games`) and `user_id` (on `game_players`) reference Better
 Auth's `user.id` at the application layer only; there is no cross-migration

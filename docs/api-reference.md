@@ -38,7 +38,7 @@ The Fastify server mounts:
 - A ~20s WebSocket keepalive ping satisfies tRPC liveness and survives the edge's
   idle drops.
 
-Source: `packages/api/src/server.ts:78-191`, `packages/api/src/env.ts:21-25`.
+Source: `packages/api/src/server.ts`, `packages/api/src/env.ts:21-25`.
 
 ### API path and board version
 
@@ -70,7 +70,7 @@ Three builders in `packages/api/src/trpc.ts` define the auth tiers used below:
 
 Seat resolution (`gamePlayerProcedure` and the manual `resolveSeatFromLoadedGame`
 helper) resolves a caller to a seat in this order
-(`packages/api/src/trpc.ts:296-397`):
+(`packages/api/src/trpc.ts`):
 
 1. **Local game** — the creator's session controls every seat (returns the
    game's current seat, or the lowest seat).
@@ -81,7 +81,7 @@ helper) resolves a caller to a seat in this order
 If none match, the procedure throws `FORBIDDEN`.
 
 The session is resolved from the request cookie via Better Auth and cached
-in-process for 10s (`packages/api/src/trpc.ts:69-109`).
+in-process for 10s (`packages/api/src/trpc.ts`).
 
 ## `health` router
 
@@ -102,21 +102,21 @@ Source: `packages/api/src/game/game.router.ts:40-56` and each route file under
 
 | Procedure | Kind | Auth | Source |
 | --- | --- | --- | --- |
-| `game.create` | mutation | authenticated | `create-game.ts:62` |
+| `game.create` | mutation | authenticated | `create-game.ts` |
 | `game.preview` | query | public (rate-limited) | `preview.ts:37` |
-| `game.join` | mutation | public (rate-limited) | `join-game.ts:35` |
-| `game.setTeam` | mutation | game-player-seat | `set-team.ts:19` |
-| `game.kick` | mutation | game-player-seat (creator-only) | `kick-player.ts:19` |
-| `game.randomizeTeams` | mutation | game-player-seat (creator-only) | `randomize-teams.ts:34` |
-| `game.start` | mutation | game-player-seat (creator-only) | `start-game.ts:27` |
+| `game.join` | mutation | public (rate-limited) | `join-game.ts` |
+| `game.setTeam` | mutation | game-player-seat | `set-team.ts` |
+| `game.kick` | mutation | game-player-seat (creator-only) | `kick-player.ts` |
+| `game.randomizeTeams` | mutation | game-player-seat (creator-only) | `randomize-teams.ts` |
+| `game.start` | mutation | game-player-seat (creator-only) | `start-game.ts` |
 | `game.makeMove` | mutation | seat-authorized (public builder) | `make-move.ts:60` |
 | `game.chooseSequenceCells` | mutation | game-player-seat | `choose-sequence-cells.ts:20` |
 | `game.turnInDeadCard` | mutation | game-player-seat | `turn-in-dead-card.ts:36` |
 | `game.saveAndExit` | mutation | game-player-seat | `save-and-exit.ts:26` |
-| `game.concede` | mutation | game-player-seat | `concede.ts:26` |
-| `game.rematch` | mutation | game-player-seat | `rematch.ts:21` |
+| `game.concede` | mutation | game-player-seat | `concede.ts` |
+| `game.rematch` | mutation | game-player-seat | `rematch.ts` |
 | `game.myGames` | query | authenticated | `my-games.ts:65` |
-| `game.onGameEvent` | subscription | game-player-seat | `on-game-event.ts:48` |
+| `game.onGameEvent` | subscription | game-player-seat | `on-game-event.ts` |
 
 > `game.makeMove` uses the `publicProcedure` builder but is still seat-authorized:
 > it loads the game, resolves the caller's seat via `resolveSeatFromLoadedGame`,
@@ -145,7 +145,7 @@ Creator opens a new game.
 
 A normal game starts in `lobby` with the creator at seat 0. A **local** game
 (FR16, pass-and-play) skips the lobby: both seats are created, hands dealt, and
-status goes straight to `active`. Source: `create-game.ts:25-148`.
+status goes straight to `active`. Source: `create-game.ts`.
 
 #### `game.preview`
 
@@ -190,7 +190,7 @@ Join via invite code.
 Errors: unknown code → `NOT_FOUND`; local game → `FORBIDDEN` (local games cannot
 be joined); full or already-started game → `CONFLICT`; anonymous without
 `guestName` → `BAD_REQUEST`. Emits `PlayerJoined`. Shares the anonymous
-rate-limit bucket. Source: `join-game.ts:15-162`.
+rate-limit bucket. Source: `join-game.ts`.
 
 #### `game.setTeam`
 
@@ -205,7 +205,7 @@ Lobby team self-sort and creator control.
 
 A player may set their own team; the creator may move anyone. Moving another
 seat as a non-creator → `FORBIDDEN`. Only in the lobby (else `CONFLICT`). Emits
-`TeamChanged`. Source: `set-team.ts:19-79`.
+`TeamChanged`. Source: `set-team.ts`.
 
 #### `game.kick`
 
@@ -220,7 +220,7 @@ Creator-only lobby removal.
 
 Frees the target seat. Non-creator → `FORBIDDEN`; kicking yourself →
 `BAD_REQUEST`; not in lobby → `CONFLICT`; unknown seat → `NOT_FOUND`. Emits
-`PlayerKicked`. Source: `kick-player.ts:19-71`.
+`PlayerKicked`. Source: `kick-player.ts`.
 
 #### `game.randomizeTeams`
 
@@ -236,7 +236,7 @@ seat-alternating teams.
 
 Non-creator → `FORBIDDEN`; not in lobby → `CONFLICT`. Players keep their seats
 (guest tokens are seat-bound); only team labels rotate. Emits a `TeamChanged`
-per seat. Source: `randomize-teams.ts:34-87`.
+per seat. Source: `randomize-teams.ts`.
 
 #### `game.start`
 
@@ -253,7 +253,7 @@ Requires a full lobby with a legal team layout. Delegates dealing and turn order
 to game-logic `createGame`. Non-creator → `FORBIDDEN`; not in lobby → `CONFLICT`;
 lobby not full or illegal team setup → `BAD_REQUEST`. Returns the post-start
 `version` so the first mover can act without a separate read. Emits `GameStarted`
-plus per-seat `HandUpdated`. Source: `start-game.ts:27-126`.
+plus per-seat `HandUpdated`. Source: `start-game.ts`.
 
 ### Gameplay
 
@@ -354,7 +354,7 @@ The conceding team takes the recorded loss; status → `finished`,
 (`winner_team` set); in a 3-team FFA there is no single winner (`winner_team`
 stays null). Illegal transition or stale `version` → `CONFLICT`. Emits
 `GameConceded` (and `GameWon` when there is a single winner). Source:
-`concede.ts:26-98`.
+`concede.ts`.
 
 #### `game.rematch`
 
@@ -371,8 +371,9 @@ Creates a new game with the same roster and settings, linked via `rematch_of`,
 with the first player rotated. A normal rematch opens in `lobby` (prior roster
 pre-seated; the creator starts it). A local rematch deals and goes straight to
 `active`. Only a finished game can be rematched (else `CONFLICT`); unknown game →
-`NOT_FOUND`. Note: this mutation does not take a `version` — it reads a finished
-game and writes a new one. Source: `rematch.ts:21-103`.
+`NOT_FOUND`. If an online roster contains a deleted account, the API returns
+`BAD_REQUEST`. Create a new game instead. This mutation reads a finished game
+and creates a new one without taking a `version`. See `rematch.ts`.
 
 ### Dashboard
 
@@ -414,7 +415,7 @@ clients can direct them home.
 | { kind: 'event'; event: LoggedEvent }
 ```
 
-Recovery contract (`on-game-event.ts:48-242`):
+Recovery contract (`on-game-event.ts`):
 
 - **Snapshot-first** — with no `lastEventId`, or one older than the retained
   replay window (`REPLAY_WINDOW = 500` events), the first item is a full redacted
@@ -449,7 +450,7 @@ All authenticated queries over the finished-games join; aggregated at query time
 | --- | --- | --- | --- | --- |
 | `history.myRecord` | query | authenticated | — | `my-record.ts:30` |
 | `history.myGames` | query | authenticated | `{ cursor?, limit? }` | `my-games.ts:73` |
-| `history.headToHead` | query | authenticated | — | `head-to-head.ts:36` |
+| `history.headToHead` | query | authenticated | — | `head-to-head.ts` |
 
 #### `history.myRecord`
 
@@ -538,7 +539,7 @@ engine wraps it as `RuleViolationError` and the gameplay routes map it through
   violation `code`.
 - The tRPC error formatter surfaces the violation under
   `error.data.ruleViolation` (`{ code, ... }`) so clients render feedback from
-  **codes**, never by string-matching messages (`trpc.ts:200-215`).
+  **codes**, never by string-matching messages (`trpc.ts`).
 - An existing `TRPCError` passes through; anything else →
   `INTERNAL_SERVER_ERROR`.
 
@@ -567,14 +568,14 @@ key by user id; **all anonymous callers share one bucket**
 enough to key a public bucket safely. Exceeding either limit → `TOO_MANY_REQUESTS`.
 Buckets are process-local (single MVP instance). Source:
 `game.router.ts:32-43`, `shared/rate-limit-middleware.ts:30-88`,
-`server.ts:114-148`.
+`server.ts`.
 
 ## Better Auth surface (`/api/auth/*`)
 
 Authentication is provided by [Better Auth](https://www.better-auth.com), mounted
 as a standard REST handler at `/api/auth/*` (not wrapped in tRPC). The server
 bridges Fastify requests to/from the WHATWG `Request`/`Response` Better Auth
-expects (`server.ts:129-148`). Mutating calls clear the in-process session cache.
+expects (`server.ts`). Mutating calls clear the in-process session cache.
 
 At a high level:
 

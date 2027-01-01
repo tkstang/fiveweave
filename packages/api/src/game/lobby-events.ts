@@ -15,7 +15,16 @@ export type LobbyEvent =
       readonly isGuest: boolean;
     }
   | { readonly type: 'TeamChanged'; readonly seat: number; readonly team: Team }
-  | { readonly type: 'PlayerKicked'; readonly seat: number }
+  | {
+      readonly type: 'PlayerKicked';
+      readonly seat: number;
+      readonly team: Team;
+    }
+  | {
+      readonly type: 'PlayerAnonymized';
+      readonly seat: number;
+      readonly name: string;
+    }
   | { readonly type: 'GameStarted'; readonly currentSeat: number };
 
 /** The serialized payload form (jsonb) — structurally identical. */

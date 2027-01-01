@@ -47,6 +47,7 @@ Key exports:
   `winningSequenceCells`.
 - Card credits and project notice: `cardCredits`, `trademarkNotice`.
 - API version check: `requireCurrentApi`, `GAME_UPDATING_MESSAGE`.
+- Account deletion copy: `deletionConsequences`, `deletionError`.
 - Rule-copy helpers: `RULE_VIOLATION_MESSAGES`, `ruleViolationMessage`.
 - Types: `GameSnapshotView`, `GameViewState`, `GameStreamItem`,
   `LoggedGameEvent`, `SnapshotPlayer`, `SnapshotBoardCell`,

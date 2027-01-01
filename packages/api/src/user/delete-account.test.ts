@@ -1,6 +1,15 @@
 import { eq, sql } from 'drizzle-orm';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
+import { appRouter } from '../app-router.ts';
 import {
   account,
   gameEvents,
@@ -16,6 +25,7 @@ import { TimerService } from '../game/TimerService.ts';
 import { buildServer } from '../server.ts';
 import { rooms } from '../shared/realtime/rooms.ts';
 import { createHarness, type Harness } from '../test/harness.ts';
+import { createAuth } from './auth.ts';
 import { resolveAuthCookieAttributes } from './cookie-attributes.ts';
 
 const owner = {
@@ -177,6 +187,26 @@ describe.skipIf(!process.env.DATABASE_URL_TEST)('account deletion', () => {
     );
   });
 
+  it('rejects a new call on a WebSocket opened before deletion', async () => {
+    // Keep the upgrade identity fixed across calls, as the WS adapter does.
+    const socket = appRouter.createCaller({
+      user: { id: alice.userId, name: owner.name, email: owner.email },
+      guest: null,
+      headers: new Headers({ cookie: alice.cookie, upgrade: 'websocket' }),
+      db: h.db,
+      auth: createAuth(h.db, h.env),
+      ip: '127.0.0.1',
+      guestSecret: h.env.BETTER_AUTH_SECRET,
+      guestCookieAttributes: '',
+      setCookie: () => {},
+    });
+    expect((await socket.health.me()).user.id).toBe(alice.userId);
+    expect((await remove()).status).toBe(200);
+    await expect(socket.health.me()).rejects.toMatchObject({
+      code: 'UNAUTHORIZED',
+    });
+  });
+
   it('requires a recent session when only a social login is linked', async () => {
     await h.db
       .update(account)
@@ -284,6 +314,34 @@ describe.skipIf(!process.env.DATABASE_URL_TEST)('account deletion', () => {
           ? ['Previous occupant', 'Player']
           : ['Previous occupant'],
       );
+    }
+  });
+
+  it('ends a kicked stream before a replacement receives cards for that seat', async () => {
+    const { gameId, inviteCode } = await shared();
+    const host = h.caller(alice.cookie);
+    const stream = (await h.caller(bob.cookie).game.onGameEvent({ gameId }))[
+      Symbol.asyncIterator
+    ]();
+    const onDisconnect = vi.fn();
+    setPresenceHook({ onConnect: () => {}, onDisconnect });
+    try {
+      expect((await stream.next()).value).toHaveProperty('1.kind', 'snapshot');
+      await host.game.kick({ gameId, targetSeat: 1 });
+      const replacement = await h
+        .caller()
+        .game.join({ inviteCode, guestName: 'New player' });
+      expect(replacement.seat).toBe(1);
+      await host.game.start({ gameId });
+      expect((await stream.next()).value).toHaveProperty(
+        '1.event.type',
+        'PlayerKicked',
+      );
+      expect((await stream.next()).done).toBe(true);
+      expect(onDisconnect).toHaveBeenCalledWith(gameId, 1, true);
+    } finally {
+      setPresenceHook(null);
+      await stream.return?.();
     }
   });
 
@@ -411,7 +469,12 @@ describe.skipIf(!process.env.DATABASE_URL_TEST)('account deletion', () => {
       mode: 'tap',
     });
     await h.caller(alice.cookie).game.join({ inviteCode });
-    await h.caller().game.join({ inviteCode, guestName: 'Teammate' });
+    const teammate = await h.signUp({
+      ...other,
+      email: 'teammate@example.com',
+      name: 'Teammate',
+    });
+    await h.caller(teammate.cookie).game.join({ inviteCode });
     await h.caller(second.cookie).game.join({ inviteCode });
     await host.game.start({ gameId });
     expect((await remove()).status).toBe(200);

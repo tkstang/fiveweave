@@ -154,8 +154,9 @@ pnpm --filter @sequence/mobile test
 
 ## Playwright e2e
 
-The browser-level e2e specs live in `apps/web/e2e/` (full game, pass-and-play,
-reconnect, rematch) and run with `pnpm --filter @sequence/web e2e`. The config
+The browser-level e2e specs live in `apps/web/e2e/` (account deletion, full game,
+pass-and-play, reconnect and rematch). Run them with
+`pnpm --filter @sequence/web e2e`. The config
 (`apps/web/playwright.config.cjs`) loads the root `.env` first, then
 `packages/api/.env` as a fallback, and gates everything on `DATABASE_URL_TEST`.
 
