@@ -6,6 +6,7 @@ import {
   fastifyTRPCPlugin,
   type FastifyTRPCPluginOptions,
 } from '@trpc/server/adapters/fastify';
+import { getCookies } from 'better-auth/cookies';
 import Fastify, {
   type FastifyInstance,
   type FastifyReply,
@@ -21,9 +22,14 @@ import { startSweepInterval } from './game/sweep.ts';
 import { TimerService } from './game/TimerService.ts';
 import { RETIRED_API_PATH, retiredRouter } from './retired-api.ts';
 import { rooms } from './shared/realtime/rooms.ts';
-import { clearSessionUserCache, createContextFactory } from './trpc.ts';
+import {
+  clearSessionUserCache,
+  createContextFactory,
+  GUEST_COOKIE_NAME,
+} from './trpc.ts';
 import { type Auth, createAuth } from './user/auth.ts';
 import {
+  partitionWebCookies,
   resolveAuthCookieAttributes,
   serializeGuestCookieAttributes,
 } from './user/cookie-attributes.ts';
@@ -71,9 +77,9 @@ export async function buildServer(
     typeof trustProxy === 'number'
       ? (_address: string, hop: number) => hop < trustProxy
       : trustProxy;
-  const guestCookieAttributes = serializeGuestCookieAttributes(
-    resolveAuthCookieAttributes(env),
-  );
+  const cookieAttributes = resolveAuthCookieAttributes(env);
+  const guestCookieAttributes =
+    serializeGuestCookieAttributes(cookieAttributes);
 
   const app = Fastify({
     // Pino is Fastify's built-in logger. No hands/deck/PII ever logged.
@@ -90,6 +96,26 @@ export async function buildServer(
     credentials: true,
     exposedHeaders: ['Server-Timing', 'X-Sequence-Server-Duration-Ms'],
   });
+
+  if (cookieAttributes.sameSite === 'none' && cookieAttributes.secure) {
+    // Only the browser's session and guest seat belong in the web partition.
+    // In particular, OAuth state must survive a top-level provider redirect.
+    const names = new Set([
+      getCookies(auth.options).sessionToken.name,
+      GUEST_COOKIE_NAME,
+    ]);
+    app.addHook('onSend', async (request, reply) => {
+      if (request.headers.origin !== env.WEB_ORIGIN) return;
+      const cookies = reply.getHeader('set-cookie');
+      if (!cookies) return;
+      const lines = Array.isArray(cookies) ? cookies : [String(cookies)];
+      reply.removeHeader('set-cookie');
+      reply.header(
+        'set-cookie',
+        partitionWebCookies(lines, request.headers.cookie, names),
+      );
+    });
+  }
 
   // I3: stamp the resolved client IP onto the raw request so the tRPC **WS**
   // context can read it. The @fastify/websocket + tRPC adapter hands the WS

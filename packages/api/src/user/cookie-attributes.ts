@@ -42,3 +42,26 @@ export function serializeGuestCookieAttributes(
     .filter((part): part is string => part !== null)
     .join('; ');
 }
+
+/** Scope cross-site browser cookies to the top-level site, including expiry. */
+export function partitionWebCookies(
+  lines: string[],
+  incoming: string | undefined,
+  names: ReadonlySet<string>,
+): string[] {
+  const pairs = incoming?.split(';') ?? [];
+  return lines.flatMap((line) => {
+    const name = line.slice(0, line.indexOf('='));
+    if (!names.has(name)) return [line];
+    const partitioned = `${line}; Partitioned`;
+    if (!pairs.some((pair) => pair.trimStart().startsWith(`${name}=`))) {
+      return [partitioned];
+    }
+    // An older, unpartitioned cookie can shadow a new login. Expire it
+    // first so clients that ignore Partitioned still keep the new value.
+    return [
+      `${name}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=None`,
+      partitioned,
+    ];
+  });
+}

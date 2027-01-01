@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { parseEnv } from '../env.ts';
 import {
+  partitionWebCookies,
   resolveAuthCookieAttributes,
   serializeGuestCookieAttributes,
 } from './cookie-attributes.ts';
@@ -30,6 +31,17 @@ describe('auth cookie attributes', () => {
     expect(serializeGuestCookieAttributes(attributes)).toBe(
       'Path=/; HttpOnly; SameSite=None; Secure',
     );
+  });
+
+  it('partitions fresh web sessions and guest seats without changing OAuth state', () => {
+    const flags = 'Path=/; HttpOnly; Secure; SameSite=None';
+    const session = `session=new; ${flags}`;
+    const guest = `sequence_guest=seat; ${flags}`;
+    const state = `state=redirect; ${flags}`;
+    const names = new Set(['session', 'sequence_guest']);
+    expect(
+      partitionWebCookies([session, guest, state], undefined, names),
+    ).toEqual([`${session}; Partitioned`, `${guest}; Partitioned`, state]);
   });
 
   it('allows a shared-site deploy to opt back into Lax cookies', () => {

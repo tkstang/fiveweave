@@ -167,6 +167,10 @@ forgeable when proxy trust was enabled.
 
 ## Known Limitations
 
+- Browsers that block third-party cookies and lack partitioned cookie support
+  can return to login after a successful sign-in. To support those browsers,
+  serve the web app and API on the same site. See
+  [cookie configuration](configuration.md#auth_cookie_same_site-and-auth_cookie_secure).
 - Real physical-phone verification has not replaced the automated 375px mobile
   viewport pass.
 - Social OAuth is supported in code (presence-gated) but left unconfigured in

@@ -62,7 +62,7 @@ Required, and a minimum of 32 characters is enforced at boot
 (`packages/api/src/env.ts:17`–`19`,
 `'BETTER_AUTH_SECRET must be at least 32 characters'`). A weak or placeholder
 secret fails fast. The secret signs Better Auth sessions and is also passed as
-the guest-token signing secret (`packages/api/src/server.ts:163`,
+the guest-token signing secret (`packages/api/src/server.ts`,
 `guestSecret: env.BETTER_AUTH_SECRET`). Generate one with `openssl rand -base64 32`.
 
 ## `AUTH_COOKIE_SAME_SITE` and `AUTH_COOKIE_SECURE`
@@ -73,8 +73,11 @@ the game-scoped guest cookie, resolved in
 
 - For the production cross-site shape (Vercel web on one registrable site,
   Railway API on another), use `AUTH_COOKIE_SAME_SITE=none` and
-  `AUTH_COOKIE_SECURE=true`. Without these, credentialed tRPC calls and WS
-  upgrades arrive without the session cookie.
+  `AUTH_COOKIE_SECURE=true`. The web response hook in `packages/api/src/server.ts` adds
+  `Partitioned` to session and guest cookies for requests from
+  `WEB_ORIGIN` so supported browsers can retain sessions and guest seats when
+  third-party cookies are blocked. Keep this origin equal to the public web
+  origin, without a trailing slash.
 - Use `AUTH_COOKIE_SAME_SITE=lax` only when web and API share one registrable
   site.
 
@@ -86,7 +89,7 @@ production and `lax` otherwise; Secure defaults to true unless `NODE_ENV` is
 
 Controls whether Fastify trusts the edge proxy's `X-Forwarded-For` when
 resolving `request.ip`. When unset it resolves to `false`
-(`packages/api/src/server.ts:234`–`236`,
+(`packages/api/src/server.ts`,
 `return env.TRUST_PROXY ?? false;`).
 
 Production keeps it `false` because Railway was observed forwarding enough
