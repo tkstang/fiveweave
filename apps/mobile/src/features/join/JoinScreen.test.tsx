@@ -75,6 +75,10 @@ jest.mock('../../auth/client.ts', () => ({
   useSession: () => mockSession,
 }));
 
+jest.mock('../../api/ws.ts', () => ({
+  closeAuthedWebSocketsForCredentialChange: jest.fn(),
+}));
+
 jest.mock('../../auth/guest-store.ts', () => ({
   saveGuestGame: (...args: unknown[]) => mockSaveGuestGame(...args),
   saveGuestToken: (...args: unknown[]) => mockSaveGuestToken(...args),

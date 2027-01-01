@@ -249,12 +249,13 @@ describe('useGameStream', () => {
   });
 
   it('removes the guest registry entry immediately on not-found stream errors', async () => {
-    await renderHook(() => useGameStream('game-1'));
+    const { result } = await renderHook(() => useGameStream('game-1'));
 
     await act(async () => {
       mockLatestOptions?.onError?.({ data: { code: 'NOT_FOUND' } });
     });
 
+    expect(result.current.accessError).toBe('NOT_FOUND');
     expect(mockRemoveGuestGame).toHaveBeenCalledWith('game-1');
     expect(mockAccessQuery).not.toHaveBeenCalled();
   });
@@ -269,6 +270,40 @@ describe('useGameStream', () => {
     await waitFor(() => {
       expect(mockAccessQuery).toHaveBeenCalledWith({ gameId: 'game-1' });
     });
+    expect(mockRemoveGuestGame).not.toHaveBeenCalled();
+  });
+
+  it('distinguishes losing access on reconnect from a failed network check', async () => {
+    const { result } = await renderHook(() => useGameStream('game-1'));
+    await emit({ kind: 'snapshot', snapshot });
+    const forbidden = { data: { code: 'FORBIDDEN' } };
+    const reconnect = () =>
+      act(async () => {
+        mockLatestOptions?.onError?.(forbidden);
+      });
+
+    mockAccessQuery.mockRejectedValueOnce(new Error('Offline'));
+    await reconnect();
+    expect(result.current.accessError).toBeNull();
+    expect(mockRemoveGuestGame).not.toHaveBeenCalled();
+
+    mockAccessQuery.mockRejectedValueOnce(forbidden);
+    await reconnect();
+    expect(result.current.accessError).toBe('FORBIDDEN');
+
+    await emit({ kind: 'snapshot', snapshot });
+    expect(result.current.accessError).toBeNull();
+  });
+
+  it('ignores a denial that arrives after fresh stream data', async () => {
+    const { result } = await renderHook(() => useGameStream('game-1'));
+    const forbidden = { data: { code: 'FORBIDDEN' } };
+    mockAccessQuery.mockRejectedValueOnce(forbidden);
+    await act(async () => {
+      mockLatestOptions?.onError?.(forbidden);
+      mockLatestOptions?.onData?.({ kind: 'snapshot', snapshot });
+    });
+    expect(result.current.accessError).toBeNull();
     expect(mockRemoveGuestGame).not.toHaveBeenCalled();
   });
 

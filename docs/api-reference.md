@@ -66,7 +66,7 @@ Three builders in `packages/api/src/trpc.ts` define the auth tiers used below:
 | --- | --- | --- |
 | `publicProcedure` | **public** | Any caller, no identity required. |
 | `authedProcedure` | **authenticated** | Requires a Better Auth session; throws `UNAUTHORIZED` when absent. Narrows `ctx.user` to non-null. |
-| `gamePlayerProcedure` | **game-player-seat** | Requires `input.gameId` (UUID); resolves the caller to a seat in that game or throws `FORBIDDEN`. Attaches `ctx.seat = { gameId, seat, team, isLocal }`. |
+| `gamePlayerProcedure` | **game-player-seat** | Requires `input.gameId` (UUID); resolves the caller to a seat in that game or throws `FORBIDDEN`. Attaches `ctx.seat = { gameId, seat, team, isLocal, isGuest }`. |
 
 Seat resolution (`gamePlayerProcedure` and the manual `resolveSeatFromLoadedGame`
 helper) resolves a caller to a seat in this order
@@ -400,7 +400,11 @@ returns hands or the deck. Source: `my-games.ts:9-166`.
 
 ### Subscription: `game.onGameEvent`
 
-The single live stream for a game (seat-authorized).
+The single live stream for a game (seat-authorized). A kicked player's stream
+ends with their `PlayerKicked` event. A replacement opens a new stream.
+Account deletion closes the account's open streams with `FORBIDDEN`. When it
+also removes a game, other players' streams end with `NOT_FOUND` so the
+clients can direct them home.
 
 ```ts
 // input
@@ -488,10 +492,11 @@ from aggregates and head-to-head. Source: `history/routes/my-games.ts:9-166`.
 { opponentId: string; opponentName: string; wins: number; losses: number; games: number }[]
 ```
 
-Per-opponent records over shared finished, non-local games where both seats are
-registered users (guests and local opponents excluded). Same conceder-only-loss
-scoring as `myRecord`; sorted by games played, descending. Source:
-`head-to-head.ts:9-107`.
+Groups results by each other registered player in a shared finished online
+game on an opposing team. Guests and local games are excluded. Results against
+deleted opponents share one anonymous `deleted` entry. The scoring
+matches `myRecord`, and entries sort by number of scored games, descending.
+See `head-to-head.ts`.
 
 ## Optimistic concurrency: the `version` contract
 
@@ -583,6 +588,12 @@ At a high level:
   cookies on `game.join`, using the same cookie attributes (`SameSite`/`Secure`)
   as session cookies so guest WS upgrades work cross-site.
 
-The specific Better Auth endpoints are owned by the library and not enumerated
-here. See [architecture.md](architecture.md) for the auth/guest model and the
+The Fiveweave plugin adds `POST /api/auth/account/delete`. Send JSON with
+`confirm: true` and the current `password` for a credential account. A social-only
+account needs a fresh session. The endpoint accepts no user ID. It uses the
+sign-in rate limits, checks the session again under lock and returns
+`{ success: true }` after commit. A repeated request with a revoked cookie
+returns 401. The built-in delete-user route stays disabled.
+
+See [architecture.md](architecture.md) for the auth/guest model and the
 cross-site cookie configuration.

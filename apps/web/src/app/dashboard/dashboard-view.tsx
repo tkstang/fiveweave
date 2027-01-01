@@ -344,6 +344,15 @@ export function DashboardView({
             Full history &amp; head-to-head →
           </Link>
         </section>
+        <section>
+          <h2 {...stylex.props(styles.sectionHeading)}>Account</h2>
+          <Link
+            href="/account/delete"
+            {...buttonProps({ variant: 'secondary' })}
+          >
+            Delete account
+          </Link>
+        </section>
         <footer {...stylex.props(styles.footer)}>
           <Link href="/credits">Credits</Link>
         </footer>

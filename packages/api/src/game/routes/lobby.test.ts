@@ -217,6 +217,36 @@ describeIntegration('lobby operations (integration)', () => {
     expect(started.ok).toBe(true);
   });
 
+  it.each(['game.setTeam', 'game.randomizeTeams'])(
+    '%s racing the deal either commits before it or reports a conflict',
+    async (route) => {
+      const { creator, gameId } = await fullLobby(2);
+      // Keep the initial teams legal whichever transaction wins the lock.
+      const input =
+        route === 'game.setTeam'
+          ? { gameId, targetSeat: 1, team: 2 }
+          : { gameId };
+      const [change, start] = await Promise.all([
+        h.mutate(route, input, creator.cookie),
+        h.mutate('game.start', { gameId }, creator.cookie),
+      ]);
+      expect(start.ok).toBe(true);
+      if (!change.ok) expect(change.code).toBe('CONFLICT');
+
+      const events = await h.db
+        .select({ type: gameEvents.type })
+        .from(gameEvents)
+        .where(eq(gameEvents.gameId, gameId))
+        .orderBy(gameEvents.seq);
+      const types = events.map((event) => event.type);
+      expect(types).toContain('GameStarted');
+      expect(types.includes('TeamChanged')).toBe(change.ok);
+      expect(types.lastIndexOf('TeamChanged')).toBeLessThan(
+        types.indexOf('GameStarted'),
+      );
+    },
+  );
+
   it('non-creator randomize is FORBIDDEN', async () => {
     const { gameId, joiners } = await lobbyWithJoiners(['Bob']);
     const res = await h.mutate(

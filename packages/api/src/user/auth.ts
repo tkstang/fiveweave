@@ -6,6 +6,7 @@ import { type Database, createDb } from '../db/client.ts';
 import * as schema from '../db/schema/index.ts';
 import { type Env, getEnv } from '../env.ts';
 import { resolveAuthCookieAttributes } from './cookie-attributes.ts';
+import { accountDeletion } from './delete-account.ts';
 
 /**
  * Build social-provider config, gated on env presence. A provider only
@@ -53,7 +54,7 @@ export function createAuth(db: Database, env: Env = getEnv()) {
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
     trustedOrigins: trustedOrigins(env),
-    plugins: [expo()],
+    plugins: [expo(), accountDeletion(db)],
     database: drizzleAdapter(db, {
       provider: 'pg',
       schema,

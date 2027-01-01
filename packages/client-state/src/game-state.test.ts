@@ -84,6 +84,31 @@ describe('game route view state', () => {
     ]);
   });
 
+  it('replaces a deleted player in the live roster and recent join log', () => {
+    let state = applyStreamItem(null, {
+      kind: 'snapshot',
+      snapshot: snapshot(),
+    });
+    state = applyStreamItem(state, {
+      kind: 'event',
+      event: event('PlayerJoined', {
+        seat: 1,
+        team: 2,
+        name: 'Former name',
+        isGuest: false,
+      }),
+    });
+    state = applyStreamItem(state, {
+      kind: 'event',
+      event: { seq: 2, type: 'PlayerAnonymized', payload: { seat: 1 } },
+    });
+    expect(state?.players).toMatchObject([
+      { name: 'Host' },
+      { name: 'Deleted player', connected: false },
+    ]);
+    expect(JSON.stringify(state)).not.toContain('Former name');
+  });
+
   it('tracks private hand updates and live version changes', () => {
     let state = applyStreamItem(null, {
       kind: 'snapshot',

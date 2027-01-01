@@ -9,6 +9,7 @@ import type { RateLimiter } from '../../shared/rate-limit-middleware.ts';
 import { rooms } from '../../shared/realtime/rooms.ts';
 import { GUEST_COOKIE_NAME, publicProcedure } from '../../trpc.ts';
 import { hashToken, issueGuestToken } from '../../user/guest-tokens.ts';
+import { lockRosterUsers } from '../../user/roster-lock.ts';
 import { publishAppendedEvents } from '../publish-events.ts';
 import { appendEvents } from '../state-mapping.ts';
 
@@ -45,11 +46,13 @@ export function buildJoinRoute(limiter: RateLimiter) {
     )
     .mutation(async ({ ctx, input }): Promise<JoinResult> => {
       const result = await ctx.db.transaction(async (tx) => {
+        if (ctx.user) await lockRosterUsers(tx, [ctx.user.id]);
         const [game] = await tx
           .select()
           .from(games)
           .where(eq(games.inviteCode, input.inviteCode))
-          .limit(1);
+          .limit(1)
+          .for('update');
 
         if (!game) throw new TRPCError({ code: 'NOT_FOUND' });
         if (game.local) {

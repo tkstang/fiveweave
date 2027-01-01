@@ -35,11 +35,13 @@ export const randomizeTeamsRoute = gamePlayerProcedure
   .input(z.object({ gameId: z.string().uuid() }))
   .mutation(async ({ ctx, input }) => {
     const result = await ctx.db.transaction(async (tx) => {
+      // Match start and seat removal: lock the game before any player rows.
       const [game] = await tx
         .select()
         .from(games)
         .where(eq(games.id, input.gameId))
-        .limit(1);
+        .limit(1)
+        .for('update');
       if (!game) throw new TRPCError({ code: 'NOT_FOUND' });
       if (game.status !== 'lobby') {
         throw new TRPCError({ code: 'CONFLICT', message: 'already started' });

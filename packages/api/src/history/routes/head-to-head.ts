@@ -1,4 +1,13 @@
-import { aliasedTable, and, eq, isNotNull, ne, sql } from 'drizzle-orm';
+import {
+  aliasedTable,
+  and,
+  eq,
+  isNotNull,
+  isNull,
+  ne,
+  or,
+  sql,
+} from 'drizzle-orm';
 
 import { user } from '../../db/schema/auth.ts';
 import { gameEvents } from '../../db/schema/game-events.ts';
@@ -18,8 +27,8 @@ export interface HeadToHead {
 /**
  * `history.headToHead()` — per-opponent records (FR14).
  *
- * A self-join on shared FINISHED, non-local games where BOTH seats have a
- * `user_id` (registered users only — guests and local opponents are excluded).
+ * A self-join on shared FINISHED, non-local games excluding guest tokens.
+ * Deleted registered opponents share a single anonymous aggregate.
  *
  * Result scoring matches `myRecord` (conceder-only-loss semantics):
  *  - `winner_team` set → win when it's my team, loss otherwise (a normal finish
@@ -39,7 +48,10 @@ export const headToHeadRoute = authedProcedure.query(
     const them = aliasedTable(gamePlayers, 'them');
 
     const rows = await ctx.db
-      .select({
+      // Multiple deleted opponents share one anonymous result per game.
+      // Include the game ID so identical results in separate games still count.
+      .selectDistinct({
+        gameId: games.id,
         opponentId: them.userId,
         opponentName: user.name,
         myTeam: me.team,
@@ -51,11 +63,8 @@ export const headToHeadRoute = authedProcedure.query(
       })
       .from(me)
       .innerJoin(games, eq(me.gameId, games.id))
-      .innerJoin(
-        them,
-        and(eq(them.gameId, me.gameId), ne(them.userId, me.userId)),
-      )
-      .innerJoin(user, eq(them.userId, user.id))
+      .innerJoin(them, and(eq(them.gameId, me.gameId), ne(them.team, me.team)))
+      .leftJoin(user, eq(them.userId, user.id))
       .leftJoin(
         gameEvents,
         and(
@@ -68,13 +77,19 @@ export const headToHeadRoute = authedProcedure.query(
           eq(me.userId, ctx.user.id),
           eq(games.status, 'finished'),
           eq(games.local, false),
-          isNotNull(them.userId),
+          or(
+            isNotNull(them.userId),
+            and(
+              isNull(them.guestTokenHash),
+              eq(them.guestName, 'Deleted player'),
+            ),
+          ),
         ),
       );
 
     const byOpponent = new Map<string, HeadToHead>();
     for (const r of rows) {
-      if (!r.opponentId) continue;
+      const opponentId = r.opponentId ?? 'deleted';
 
       let result: 'win' | 'loss' | 'skip';
       if (r.winnerTeam !== null) {
@@ -89,9 +104,9 @@ export const headToHeadRoute = authedProcedure.query(
       }
       if (result === 'skip') continue;
 
-      const entry = byOpponent.get(r.opponentId) ?? {
-        opponentId: r.opponentId,
-        opponentName: r.opponentName ?? 'Player',
+      const entry = byOpponent.get(opponentId) ?? {
+        opponentId,
+        opponentName: r.opponentName ?? 'Deleted player',
         wins: 0,
         losses: 0,
         games: 0,
@@ -99,7 +114,7 @@ export const headToHeadRoute = authedProcedure.query(
       entry.games += 1;
       if (result === 'win') entry.wins += 1;
       else entry.losses += 1;
-      byOpponent.set(r.opponentId, entry);
+      byOpponent.set(opponentId, entry);
     }
 
     return [...byOpponent.values()].sort((a, b) => b.games - a.games);

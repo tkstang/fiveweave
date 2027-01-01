@@ -26,6 +26,8 @@ export type GameStreamConnectionState =
   | 'reconnecting'
   | 'error';
 
+type AccessError = 'FORBIDDEN' | 'NOT_FOUND' | null;
+
 type TrackedStreamItem = GameStreamItem | { data: GameStreamItem };
 
 export type UseGameStreamOptions = {
@@ -55,6 +57,7 @@ export function useGameStream(
   gameId: string,
   options: UseGameStreamOptions = {},
 ): {
+  accessError: AccessError;
   connectionState: GameStreamConnectionState;
   lastEventId: number | null;
   resubscribe: () => void;
@@ -63,6 +66,8 @@ export function useGameStream(
   const trpc = useTRPC();
   const trpcClient = useTRPCClient();
   const [view, dispatch] = useReducer(reducer, null);
+  const [accessError, setAccessError] = useState<AccessError>(null);
+  const streamRevision = useRef(0);
   const initialLastEventId = options.initialLastEventId ?? null;
   const lastEventIdRef = useRef<number | null>(initialLastEventId);
   const socketStateRef = useRef<RealtimeSocketState>('connecting');
@@ -91,6 +96,8 @@ export function useGameStream(
     (rawItem: TrackedStreamItem) => {
       const item = unwrapStreamItem(rawItem);
 
+      streamRevision.current++;
+      setAccessError(null);
       dispatch(item);
       if (item.kind === 'event') {
         lastEventIdRef.current = item.event.seq;
@@ -118,11 +125,14 @@ export function useGameStream(
   }, [gameId]);
 
   const removeGuestGameIfAccessRejected = useCallback(async () => {
+    const revision = streamRevision.current;
     try {
       await trpcClient.game.access.query({ gameId });
     } catch (error) {
+      if (revision !== streamRevision.current) return;
       const code = getErrorCode(error);
       if (code === 'NOT_FOUND' || code === 'FORBIDDEN') {
+        setAccessError(code);
         await removeGuestGame(gameId);
       }
     }
@@ -144,6 +154,9 @@ export function useGameStream(
           lifecycle.markError('subscription-error');
           const code = getErrorCode(error);
           if (code === 'NOT_FOUND') {
+            // An outstanding access check must not replace this terminal error.
+            streamRevision.current++;
+            setAccessError(code);
             void removeGuestGame(gameId);
             return;
           }
@@ -197,6 +210,7 @@ export function useGameStream(
 
   return {
     view,
+    accessError,
     connectionState,
     lastEventId: lastEventIdRef.current,
     resubscribe,

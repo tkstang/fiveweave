@@ -59,6 +59,20 @@ async function writeRegistry(entries: GuestGameEntry[]): Promise<void> {
   await AsyncStorage.setItem(GUEST_GAME_REGISTRY_KEY, JSON.stringify(entries));
 }
 
+// Revoked games can finish removing seats while account deletion clears all
+// guest data. Serialize read-modify-write operations,
+// so an older snapshot can never restore the list after a clear.
+let registryIdle = Promise.resolve();
+
+function withRegistry<T>(work: (entries: GuestGameEntry[]) => Promise<T> | T) {
+  const result = registryIdle.then(readRegistry).then(work);
+  registryIdle = result.then(
+    () => undefined,
+    () => undefined,
+  );
+  return result;
+}
+
 export async function saveGuestToken(
   gameId: string,
   token: string,
@@ -71,14 +85,16 @@ export async function getGuestToken(gameId: string): Promise<string | null> {
 }
 
 export async function saveGuestGame(entry: GuestGameEntry): Promise<void> {
-  const entries = await readRegistry();
-  const withoutCurrent = entries.filter((item) => item.gameId !== entry.gameId);
-
-  await writeRegistry([entry, ...withoutCurrent]);
+  await withRegistry((entries) =>
+    writeRegistry([
+      entry,
+      ...entries.filter((item) => item.gameId !== entry.gameId),
+    ]),
+  );
 }
 
 export async function listGuestGames(): Promise<GuestGameEntry[]> {
-  const entries = await readRegistry();
+  const entries = await withRegistry((current) => current);
 
   return entries.reduce<GuestGameEntry[]>((sorted, entry) => {
     const entryTime = Date.parse(entry.joinedAt);
@@ -95,22 +111,34 @@ export async function listGuestGames(): Promise<GuestGameEntry[]> {
 }
 
 export async function removeGuestGame(gameId: string): Promise<void> {
-  const entries = await readRegistry();
-
-  await SecureStore.deleteItemAsync(guestTokenKey(gameId));
-  await writeRegistry(entries.filter((entry) => entry.gameId !== gameId));
+  await withRegistry(async (entries) => {
+    await SecureStore.deleteItemAsync(guestTokenKey(gameId));
+    const remaining = entries.filter((entry) => entry.gameId !== gameId);
+    if (remaining.length !== entries.length) await writeRegistry(remaining);
+  });
 }
 
 export async function updateGuestGameStatus(
   gameId: string,
   lastKnownStatus: string,
 ): Promise<void> {
-  const entries = await readRegistry();
-  const nextEntries = entries.map((entry) =>
-    entry.gameId === gameId ? { ...entry, lastKnownStatus } : entry,
-  );
+  await withRegistry(async (entries) => {
+    const entry = entries.find((item) => item.gameId === gameId);
+    if (!entry || entry.lastKnownStatus === lastKnownStatus) return;
+    entry.lastKnownStatus = lastKnownStatus;
+    await writeRegistry(entries);
+  });
+}
 
-  if (nextEntries.some((entry, index) => entry !== entries[index])) {
-    await writeRegistry(nextEntries);
-  }
+export async function clearGuestGames(partialIds: string[]): Promise<void> {
+  await withRegistry(async (entries) => {
+    const ids = new Set([
+      ...partialIds,
+      ...entries.map((entry) => entry.gameId),
+    ]);
+    await Promise.all(
+      Array.from(ids, (id) => SecureStore.deleteItemAsync(guestTokenKey(id))),
+    );
+    await AsyncStorage.removeItem(GUEST_GAME_REGISTRY_KEY);
+  });
 }

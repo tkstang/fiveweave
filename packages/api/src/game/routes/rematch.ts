@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { gamePlayers } from '../../db/schema/game-players.ts';
 import { games } from '../../db/schema/games.ts';
 import { gamePlayerProcedure } from '../../trpc.ts';
+import { lockRosterUsers } from '../../user/roster-lock.ts';
 import { generateInviteCode } from '../invite-codes.ts';
 import { createServerRng } from '../server-rng.ts';
 import { persistGameState } from '../state-mapping.ts';
@@ -22,11 +23,21 @@ export const rematchRoute = gamePlayerProcedure
   .input(z.object({ gameId: z.string().uuid() }))
   .mutation(async ({ ctx, input }) => {
     return ctx.db.transaction(async (tx) => {
+      // Lock identities before games, in the same order as account deletion.
+      const roster = await tx
+        .select({ id: gamePlayers.userId })
+        .from(gamePlayers)
+        .where(eq(gamePlayers.gameId, input.gameId));
+      await lockRosterUsers(
+        tx,
+        roster.flatMap((p) => (p.id ? [p.id] : [])),
+      );
       const [prev] = await tx
         .select()
         .from(games)
         .where(eq(games.id, input.gameId))
-        .limit(1);
+        .limit(1)
+        .for('update');
       if (!prev) throw new TRPCError({ code: 'NOT_FOUND' });
       if (prev.status !== 'finished') {
         throw new TRPCError({
@@ -40,6 +51,21 @@ export const rematchRoute = gamePlayerProcedure
         .from(gamePlayers)
         .where(eq(gamePlayers.gameId, input.gameId))
         .orderBy(gamePlayers.seat);
+
+      // A deleted seat has neither a registered owner nor a guest token.
+      // Copying it would create a full lobby that can never play.
+      if (
+        !prev.local &&
+        prevPlayers.some(
+          (p) =>
+            !p.userId && !p.guestTokenHash && p.guestName === 'Deleted player',
+        )
+      ) {
+        throw new TRPCError({
+          code: 'BAD_REQUEST',
+          message: 'A player deleted their account. Create a new game instead.',
+        });
+      }
 
       const inviteCode = generateInviteCode(createServerRng());
       const [created] = await tx

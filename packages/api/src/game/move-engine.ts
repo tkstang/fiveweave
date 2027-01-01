@@ -88,6 +88,16 @@ export function setTimerHook(hook: TimerHook | null): void {
   timerHook = hook;
 }
 
+export function notifyGameEnded(gameId: string, version: number): void {
+  timerHook?.onTurnCommitted({
+    gameId,
+    timerSeconds: null,
+    version,
+    pendingChoice: false,
+    finished: true,
+  });
+}
+
 /**
  * Notify the timer hook that a turn started outside a reduction (game start in
  * p04-t05, presence resume in p04-t10) so the first turn's timer is armed too.

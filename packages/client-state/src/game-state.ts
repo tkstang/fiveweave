@@ -260,6 +260,26 @@ export function applyGameEvent(
         ),
       };
     }
+    case 'PlayerAnonymized': {
+      const seat = asSeat(payload.seat);
+      return {
+        ...state,
+        players: state.players.map((p) =>
+          p.seat === seat
+            ? {
+                ...p,
+                name: 'Deleted player',
+                connected: false,
+                isCreator: false,
+                isGuest: true,
+              }
+            : p,
+        ),
+        recentEvents: state.recentEvents.filter(
+          (e) => e.type !== 'PlayerJoined' || e.payload.seat !== seat,
+        ),
+      };
+    }
     case 'PlayerKicked': {
       const seat = asSeat(payload.seat);
       if (seat === undefined) return state;
@@ -432,6 +452,8 @@ export function applyGameEvent(
         ...state,
         status: 'finished',
         endReason: 'concede',
+        pendingChoice: undefined,
+        expiresAt: null,
         concededTeam: asTeam(payload.team) ?? state.concededTeam,
       };
     }

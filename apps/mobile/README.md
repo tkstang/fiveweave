@@ -60,6 +60,10 @@ the team that conceded. Only online games show a personal win or loss.
 VoiceOver announces the result in place of the final move notice. The five
 winning chips fade in one after another unless Reduce Motion is on.
 
+Under **Settings → Account → Delete account**, players can review the
+[effects on games and personal data](../../docs/architecture.md#account-deletion)
+and confirm deletion without leaving the app.
+
 ## Commands
 
 ```bash

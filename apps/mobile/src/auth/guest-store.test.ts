@@ -14,6 +14,10 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   },
 }));
 
+jest.mock('../api/ws.ts', () => ({
+  closeAuthedWebSocketsForCredentialChange: jest.fn(),
+}));
+
 jest.mock('expo-secure-store', () => ({
   deleteItemAsync: jest.fn(async (key: string) => {
     mockSecureStorage.delete(key);
@@ -29,6 +33,10 @@ jest.mock('expo-secure-store', () => ({
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 
+import {
+  clearGuestAccess,
+  ensureGuestAccess,
+} from '../features/join/guest-access.ts';
 import {
   getGuestToken,
   listGuestGames,
@@ -115,5 +123,101 @@ describe('guest store', () => {
     expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith(
       'sequence.guest.game-to-remove',
     );
+  });
+});
+
+describe('clearing guest access after account deletion', () => {
+  const claim = {
+    gameId: 'accepted',
+    guestName: 'Ada',
+    guestToken: 'one-time-token',
+    inviteCode: 'INVITE',
+    status: 'lobby',
+  };
+
+  it('does not restore old invitations when a revoked game finishes cleanup late', async () => {
+    await ensureGuestAccess('first', async () => claim);
+    await ensureGuestAccess('second', async () => ({
+      ...claim,
+      gameId: 'revoked',
+    }));
+    let finish!: () => void;
+    const started = new Promise<void>((resolve) => {
+      jest.mocked(SecureStore.deleteItemAsync).mockImplementationOnce(
+        (key) =>
+          new Promise<void>((done) => {
+            finish = () => {
+              mockSecureStorage.delete(key);
+              done();
+            };
+            resolve();
+          }),
+      );
+    });
+    const removing = removeGuestGame('revoked');
+    await started;
+    const clearing = clearGuestAccess();
+    // Let the other storage promises settle before releasing the slow delete.
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    finish();
+    await Promise.all([removing, clearing]);
+    expect(await listGuestGames()).toEqual([]);
+    expect(mockSecureStorage.size).toBe(0);
+  });
+
+  it('removes a token saved before a failed registry write and forgets the pending invite', async () => {
+    jest
+      .mocked(AsyncStorage.setItem)
+      .mockRejectedValueOnce(new Error('storage full'));
+    await expect(
+      ensureGuestAccess('invite:old', async () => claim),
+    ).rejects.toThrow(/save guest access/);
+    expect(await getGuestToken(claim.gameId)).toBe(claim.guestToken);
+
+    await clearGuestAccess();
+
+    expect(await getGuestToken(claim.gameId)).toBeNull();
+    expect(
+      await ensureGuestAccess('invite:old', async () => ({
+        ...claim,
+        gameId: 'new',
+      })),
+    ).toBe('/game/new');
+  });
+
+  it('drains a token write in progress without waiting for a later network response', async () => {
+    let finishRequest!: (value: typeof claim) => void;
+    const request = ensureGuestAccess(
+      'late',
+      () =>
+        new Promise<typeof claim>((resolve) => {
+          finishRequest = resolve;
+        }),
+    );
+    let finishWrite!: () => void;
+    const writing = new Promise<void>((started) => {
+      jest.mocked(SecureStore.setItemAsync).mockImplementationOnce(
+        (key, token) =>
+          new Promise<void>((resolve) => {
+            finishWrite = () => {
+              mockSecureStorage.set(key, token);
+              resolve();
+            };
+            started();
+          }),
+      );
+    });
+    const saving = ensureGuestAccess(claim.gameId, async () => claim);
+    await writing;
+
+    const clearing = clearGuestAccess();
+    finishWrite();
+    await clearing;
+    finishRequest({ ...claim, gameId: 'late' });
+
+    await expect(saving).rejects.toThrow(/cleared/);
+    await expect(request).rejects.toThrow(/cleared/);
+    expect(await listGuestGames()).toEqual([]);
+    expect(mockSecureStorage.size).toBe(0);
   });
 });

@@ -95,11 +95,12 @@ vi.mock('@/lib/trpc/client.ts', () => ({
 }));
 
 function renderGame() {
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <GamePage />
-    </QueryClientProvider>,
-  );
+  const client = new QueryClient();
+  return render(<GamePage />, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
 }
 
 function receive(snapshot: GameSnapshotView) {
@@ -140,6 +141,60 @@ describe('<GamePage>', () => {
       status: 'error',
       error: { data: { code: 'FORBIDDEN' } },
     };
+  });
+
+  it('directs a removed player home when the lobby stream ends normally', () => {
+    const lobby = { ...fixture('lobby'), mySeat: 1 };
+    openGame(lobby);
+    expect(screen.queryByText(/host removed your seat/i)).toBeNull();
+    act(() =>
+      mocks.onData({
+        kind: 'event',
+        event: {
+          seq: 1,
+          type: 'PlayerKicked',
+          payload: { seat: lobby.mySeat },
+        },
+      }),
+    );
+    expect(screen.getByText(/host removed your seat/i)).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
+      'href',
+      '/dashboard',
+    );
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+  });
+
+  it('removes stale controls when the game is deleted', () => {
+    mocks.subscription.status = 'active';
+    const { rerender } = renderGame();
+    receive(fixture('active-not-your-turn'));
+    mocks.subscription = {
+      status: 'error',
+      error: { data: { code: 'NOT_FOUND' } },
+    };
+    rerender(<GamePage />);
+    expect(screen.getByText('This game is no longer available.')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
+      'href',
+      '/dashboard',
+    );
+    expect(
+      screen.queryByRole('button', { name: /switch account|retry/i }),
+    ).toBeNull();
+  });
+
+  it('hides the hand when access to an active game is revoked', () => {
+    const game = fixture('active-your-turn');
+    openGame(game);
+    expect(screen.getByLabelText('5 of clubs')).toBeVisible();
+    mocks.subscription = {
+      status: 'error',
+      error: { data: { code: 'FORBIDDEN' } },
+    };
+    receive({ ...game, version: game.version + 1 });
+    expect(screen.queryByLabelText('5 of clubs')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Log in' })).toBeVisible();
   });
 
   it('shows an actionable auth error when the initial game stream is forbidden', () => {
@@ -413,7 +468,10 @@ describe('<GamePage>', () => {
   it('keeps the turn visible and reports a lost connection in the header', () => {
     const game = fixture('active-your-turn');
     openGame(game);
-    mocks.subscription.status = 'error';
+    mocks.subscription = {
+      status: 'error',
+      error: { data: { code: 'TIMEOUT' } },
+    };
     receive({ ...game, version: game.version + 1 });
     expect(screen.getByRole('status')).toHaveTextContent('Your turn');
     expect(

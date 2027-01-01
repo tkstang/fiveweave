@@ -21,6 +21,7 @@ import type { PanGesture } from 'react-native-gesture-handler';
 import { useTRPC } from '../../api/client.ts';
 import { mapTRPCErrorToPolicy } from '../../api/error-policy.ts';
 import { HomeRoute } from '../../auth/home-route.ts';
+import { Button } from '../../components/Button.tsx';
 import { ConnectionBanner } from '../../components/ConnectionBanner.tsx';
 import { PageHeader } from '../../components/PageHeader.tsx';
 import { Screen } from '../../components/Screen.tsx';
@@ -757,6 +758,8 @@ export default function GameRouteScreen() {
     useState<StreamEventNotification | null>(null);
   const lastNotifiedSeqRef = useRef<number | null>(null);
   const stream = useGameStream(gameId);
+  const home = useContext(HomeRoute);
+  const router = useRouter();
   const [viewportHeight, setViewportHeight] = useState(0);
   const { fontScale } = useWindowDimensions();
   const playing = stream.view?.status === 'active';
@@ -860,6 +863,38 @@ export default function GameRouteScreen() {
         {streamNotification.feedback.message}
       </Text>
     ) : undefined;
+
+  if (
+    stream.accessError ||
+    (stream.view?.status === 'lobby' &&
+      !stream.view.players.some(
+        (player) => player.seat === stream.view?.mySeat,
+      ))
+  ) {
+    return (
+      <Screen
+        scroll
+        header={
+          <PageHeader
+            title="Game unavailable"
+            testID={testId('game', 'header')}
+          />
+        }
+      >
+        <Text
+          accessibilityRole="alert"
+          style={[styles.error, { color: colors.danger }]}
+        >
+          {stream.accessError === 'NOT_FOUND'
+            ? 'This game is no longer available.'
+            : stream.view?.status === 'lobby'
+              ? 'The host removed your seat. Open the invite to join again.'
+              : 'You no longer have access to this game.'}
+        </Text>
+        <Button onPress={() => router.replace(home)}>Home</Button>
+      </Screen>
+    );
+  }
 
   return (
     <Screen
