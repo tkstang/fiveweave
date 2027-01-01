@@ -7,30 +7,30 @@ test('a player can cancel, correct a password, then delete and return signed out
   page,
 }, testInfo) => {
   test.skip(!process.env.DATABASE_URL_TEST, 'DATABASE_URL_TEST is required');
+  // Both browser profiles share the API's one-minute auth quota. A signup
+  // can still succeed while leaving no room to check the session or delete.
+  const probe = await page.request.get(
+    'http://127.0.0.1:3001/api/auth/get-session',
+  );
+  const headers = probe.headers();
+  expect([200, 429]).toContain(probe.status());
+  if (probe.status() === 429 || Number(headers['x-ratelimit-remaining']) < 8) {
+    const seconds = Number(
+      headers['retry-after'] ?? headers['x-ratelimit-reset'],
+    );
+    expect(seconds).toBeGreaterThan(0);
+    expect(seconds).toBeLessThanOrEqual(60);
+    testInfo.setTimeout(testInfo.timeout + seconds * 1000);
+    await delay(seconds * 1000);
+  }
+
   const password = randomUUID();
   const email = `taylor-${randomUUID().slice(0, 8)}@example.com`;
   await page.goto('/signup');
   await page.getByLabel('Name').fill('Taylor');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
-  // Both browser projects share one local IP. Respect the server's cooldown
-  // if the previous project's accounts filled the one-minute signup window.
-  const create = page.getByRole('button', { name: 'Create account' });
-  const signup = page.waitForResponse(
-    (response) =>
-      response.request().method() === 'POST' &&
-      response.url().endsWith('/api/auth/sign-up/email'),
-  );
-  await create.click();
-  const response = await signup;
-  if (response.status() === 429) {
-    const seconds = Number(await response.headerValue('retry-after'));
-    expect(seconds).toBeGreaterThan(0);
-    expect(seconds).toBeLessThanOrEqual(60);
-    testInfo.setTimeout(testInfo.timeout + seconds * 1000);
-    await delay(seconds * 1000);
-    await create.click();
-  }
+  await page.getByRole('button', { name: 'Create account' }).click();
   const open = page.getByRole('link', { name: 'Delete account' });
   await open.click();
   await page.getByRole('link', { name: 'Cancel' }).click();
