@@ -91,6 +91,34 @@ export async function buildServer(
     exposedHeaders: ['Server-Timing', 'X-Sequence-Server-Duration-Ms'],
   });
 
+  // Keep web sessions and guest seats in the top-level site's cookie jar
+  // when browsers block third-party cookies. Native clients use their own jar.
+  app.addHook('onSend', async (request, reply) => {
+    if (request.headers.origin !== env.WEB_ORIGIN) return;
+    const cookies = reply.getHeader('set-cookie');
+    if (!cookies) return;
+    const lines = Array.isArray(cookies) ? cookies : [String(cookies)];
+    const incoming = request.headers.cookie?.split(';') ?? [];
+    const updated = lines.flatMap((line) => {
+      if (!line.includes('; SameSite=None') || !line.includes('; Secure')) {
+        return [line];
+      }
+      const name = line.slice(0, line.indexOf('='));
+      const partitioned = `${line}; Partitioned`;
+      if (!incoming.some((pair) => pair.trimStart().startsWith(`${name}=`))) {
+        return [partitioned];
+      }
+      // An older, unpartitioned cookie can shadow a new login. Expire it
+      // first so clients that ignore Partitioned still keep the new value.
+      return [
+        `${name}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=None`,
+        partitioned,
+      ];
+    });
+    reply.removeHeader('set-cookie');
+    reply.header('set-cookie', updated);
+  });
+
   // I3: stamp the resolved client IP onto the raw request so the tRPC **WS**
   // context can read it. The @fastify/websocket + tRPC adapter hands the WS
   // createContext the bare Node `IncomingMessage` (no `.ip`), so without this

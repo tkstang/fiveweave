@@ -73,8 +73,10 @@ the game-scoped guest cookie, resolved in
 
 - For the production cross-site shape (Vercel web on one registrable site,
   Railway API on another), use `AUTH_COOKIE_SAME_SITE=none` and
-  `AUTH_COOKIE_SECURE=true`. Without these, credentialed tRPC calls and WS
-  upgrades arrive without the session cookie.
+  `AUTH_COOKIE_SECURE=true`. The API adds `Partitioned` for requests from
+  `WEB_ORIGIN` so supported browsers can retain sessions and guest seats when
+  third-party cookies are blocked. Keep this origin equal to the public web
+  origin, without a trailing slash.
 - Use `AUTH_COOKIE_SAME_SITE=lax` only when web and API share one registrable
   site.
 

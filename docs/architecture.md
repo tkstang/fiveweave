@@ -133,6 +133,12 @@ Production uses cross-site cookies between Vercel and Railway:
 - `AUTH_COOKIE_SAME_SITE=none`
 - `AUTH_COOKIE_SECURE=true`
 
+The API adds `Partitioned` to secure cross-site session and guest cookies for
+the configured web origin. Browsers that support partitioned cookies can send
+them on API calls and WebSocket connections even when they block ordinary
+third-party cookies. Replacing or clearing a cookie also expires a matching
+legacy cookie sent by the browser. Native clients keep their own cookie jar.
+
 For a same-site deployment, `AUTH_COOKIE_SAME_SITE=lax` is available.
 
 ### Account deletion

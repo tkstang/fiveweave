@@ -36,6 +36,10 @@ describeIntegration('auth integration', () => {
       ...process.env,
       DATABASE_URL: base.DATABASE_URL_TEST,
       NODE_ENV: 'test',
+      BETTER_AUTH_URL: 'https://api.example.net',
+      WEB_ORIGIN: 'https://app.example.org',
+      AUTH_COOKIE_SAME_SITE: 'none',
+      AUTH_COOKIE_SECURE: 'true',
     } as NodeJS.ProcessEnv);
     // Serialize against the sibling integration file sharing this branch.
     lock = await acquireDbLock(env.DATABASE_URL);
@@ -75,6 +79,7 @@ describeIntegration('auth integration', () => {
       body: JSON.stringify({ email, password: 'supersecret123', name: 'User' }),
     });
     expect(res.status).toBe(200);
+    expect(res.headers.get('set-cookie')).not.toContain('Partitioned');
     return cookieHeader(res.headers.get('set-cookie'));
   }
 
@@ -105,29 +110,44 @@ describeIntegration('auth integration', () => {
     expect(res.status).toBe(401);
   });
 
-  it('login issues a working session; logout invalidates it', async () => {
-    await signUp('login@example.com');
-
+  it('login issues a working browser session and clears both cookie stores on logout', async () => {
+    const email = 'browser@example.com';
+    const legacy = await signUp(email);
+    const headers = {
+      'content-type': 'application/json',
+      origin: env.WEB_ORIGIN,
+    };
     const login = await fetch(`${baseUrl}/api/auth/sign-in/email`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        email: 'login@example.com',
-        password: 'supersecret123',
-      }),
+      headers: { ...headers, cookie: legacy },
+      body: JSON.stringify({ email, password: 'supersecret123' }),
     });
     expect(login.status).toBe(200);
-    const cookie = cookieHeader(login.headers.get('set-cookie'));
+    const sessionCookies = (response: Response) =>
+      response.headers
+        .getSetCookie()
+        .filter((line) => line.includes('session_token='));
+    const issued = sessionCookies(login);
+    expect(issued).toHaveLength(2);
+    expect(issued[0]).toContain('Max-Age=0');
+    expect(issued[0]).not.toContain('Partitioned');
+    for (const flag of ['HttpOnly', 'Secure', 'SameSite=None', 'Partitioned']) {
+      expect(issued[1]).toContain(flag);
+    }
+    const cookie = cookieHeader(issued[1]!);
     expect(await callMe(cookie)).toBe(200);
 
     const logout = await fetch(`${baseUrl}/api/auth/sign-out`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', cookie },
+      headers: { ...headers, cookie },
       body: '{}',
     });
     expect(logout.status).toBe(200);
-
-    // The session is now revoked server-side; the authed probe must fail.
+    const cleared = sessionCookies(logout);
+    expect(cleared).toHaveLength(2);
+    expect(cleared[0]).not.toContain('Partitioned');
+    expect(cleared[1]).toContain('Partitioned');
+    for (const line of cleared) expect(line).toContain('Max-Age=0');
     expect(await callMe(cookie)).toBe(401);
   });
 
