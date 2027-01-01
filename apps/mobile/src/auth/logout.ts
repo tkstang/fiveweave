@@ -4,7 +4,7 @@ import { isSignedOutOnDevice, signOut } from './client.ts';
 
 export const SIGN_OUT_TIMEOUT_MS = 10_000;
 
-export type LogoutStatus = 'idle' | 'pending' | 'failed';
+export type LogoutStatus = 'idle' | 'deleting' | 'pending' | 'failed';
 
 // Kept outside React because the Expo client clears the session, which unmounts
 // Settings, before it sends the request.
@@ -23,6 +23,18 @@ function subscribe(listener: () => void) {
   };
 }
 
+// The deletion response itself can clear the session before guest storage
+// has been erased. Reserve sign-out before sending the request.
+export function beginAccountDeletion() {
+  if (status !== 'idle') return false;
+  setStatus('deleting');
+  return true;
+}
+
+export function cancelAccountDeletion() {
+  if (status === 'deleting') setStatus('idle');
+}
+
 export function getLogoutStatus(): LogoutStatus {
   return status;
 }
@@ -37,8 +49,12 @@ export function useLogoutStatus(): LogoutStatus {
  * login. A failed request still counts as logged out once the device's copy of
  * the session is gone.
  */
-export async function logout(): Promise<void> {
-  if (status === 'pending') return;
+export async function logout(reason?: 'after-deletion'): Promise<void> {
+  if (
+    status === 'pending' ||
+    (status === 'deleting' && reason !== 'after-deletion')
+  )
+    return;
   setStatus('pending');
 
   // Better Auth's own `timeout` stops once headers arrive. The signal also

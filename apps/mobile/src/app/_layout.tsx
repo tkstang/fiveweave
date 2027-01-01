@@ -24,7 +24,11 @@ export default function RootLayout() {
   const [trpcClient] = useState(() => createSequenceTRPCClient());
   const session = useSession();
   const isSignedIn = Boolean(session.data?.user);
-  const isLoggingOut = useLogoutStatus() !== 'idle';
+  const logoutStatus = useLogoutStatus();
+  // Keep Settings mounted for a wrong password. If Expo already cleared
+  // the session, block Login until the deletion cleanup has finished.
+  const isLoggingOut =
+    logoutStatus === 'deleting' ? !isSignedIn : logoutStatus !== 'idle';
   const [isRestoring, setIsRestoring] = useState(hasCachedSession);
 
   useEffect(() => {

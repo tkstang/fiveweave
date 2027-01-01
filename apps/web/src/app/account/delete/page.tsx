@@ -2,8 +2,9 @@
 
 import { deletionConsequences, deletionError } from '@sequence/client-state';
 import * as stylex from '@stylexjs/stylex';
+import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 
 import { Button, buttonProps } from '@/components/button.tsx';
 import { Card } from '@/components/card.tsx';
@@ -11,6 +12,7 @@ import { authClient } from '@/lib/auth-client.ts';
 import { useRequireSession } from '@/lib/use-session.ts';
 import {
   color,
+  fontFamily,
   fontSize,
   fontWeight,
   radius,
@@ -31,7 +33,13 @@ const styles = stylex.create({
     fontSize: fontSize.sm,
     lineHeight: 1.5,
   },
-  heading: { margin: 0, fontSize: fontSize.xl, lineHeight: 1.25 },
+  heading: {
+    margin: 0,
+    fontFamily: fontFamily.display,
+    fontWeight: fontWeight.regular,
+    fontSize: fontSize.xl,
+    lineHeight: 1.25,
+  },
   copy: { margin: 0, color: color.textMuted, overflowWrap: 'anywhere' },
   label: {
     display: 'flex',
@@ -56,26 +64,32 @@ const styles = stylex.create({
 
 export default function DeleteAccountPage() {
   const { user } = useRequireSession();
+  return user ? <DeleteAccountForm key={user.id} user={user} /> : null;
+}
+
+function DeleteAccountForm({ user }: { user: { id: string; email: string } }) {
   const [password, setPassword] = useState('');
-  const [requiresPassword, setRequiresPassword] = useState(true);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
 
-  const userId = user?.id;
-  useEffect(() => {
-    if (!userId) return;
-    void authClient
-      .listAccounts()
-      .then(({ data }) => {
-        if (data?.length)
-          setRequiresPassword(data.some((a) => a.providerId === 'credential'));
-      })
-      .catch(() => setRequiresPassword(true));
-  }, [userId]);
+  const discovery = useQuery({
+    queryKey: ['delete-account-method', user.id],
+    queryFn: async () => {
+      const { data } = await authClient.listAccounts();
+      if (!data?.length) throw new Error('Account details unavailable');
+      return data.some((account) => account.providerId === 'credential');
+    },
+    retry: false,
+    gcTime: 0,
+    staleTime: Infinity,
+  });
+  const requiresPassword = discovery.data === true;
+  const disabled =
+    pending || !discovery.isSuccess || (requiresPassword && !password);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (pending || (requiresPassword && !password)) return;
+    if (disabled) return;
     setError('');
     setPending(true);
     try {
@@ -101,7 +115,6 @@ export default function DeleteAccountPage() {
     setPending(false);
   }
 
-  if (!user) return null;
   return (
     <main {...stylex.props(styles.main)}>
       <Card>
@@ -118,6 +131,25 @@ export default function DeleteAccountPage() {
           <p {...stylex.props(styles.copy)}>
             Guest game access in this browser will also be cleared.
           </p>
+          {discovery.isPending && (
+            <output {...stylex.props(styles.copy)}>
+              Checking sign-in method…
+            </output>
+          )}
+          {discovery.isError && (
+            <div>
+              <p role="alert" {...stylex.props(styles.error)}>
+                Could not check your sign-in method.
+              </p>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => void discovery.refetch()}
+              >
+                Try again
+              </Button>
+            </div>
+          )}
           {requiresPassword && (
             <label {...stylex.props(styles.label)}>
               Current password
@@ -142,7 +174,7 @@ export default function DeleteAccountPage() {
               type="submit"
               variant="danger"
               size="lg"
-              disabled={pending || (requiresPassword && !password)}
+              disabled={disabled}
             >
               {pending ? 'Deleting…' : 'Permanently delete account'}
             </Button>

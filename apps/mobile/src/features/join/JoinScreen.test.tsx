@@ -59,7 +59,7 @@ jest.mock('../../api/client.ts', () => ({
   useTRPC: jest.fn(() => ({
     game: {
       join: {
-        mutationOptions: jest.fn((options: unknown) => options),
+        mutationOptions: jest.fn(() => ({})),
       },
       preview: {
         queryOptions: jest.fn((input: unknown) => ({
@@ -299,6 +299,35 @@ describe('JoinPreviewScreen', () => {
         inviteCode: 'SERVERCODE',
       });
     });
+  });
+
+  it('reports a failed guest claim in the invite that reopened it', async () => {
+    mockSession = { data: null };
+    mockRouteParams = { code: 'ABCD2345EF' };
+    const user = userEvent.setup();
+    const original = await render(<JoinPreviewScreen />);
+    await fireEvent.changeText(
+      original.getByTestId('join.preview.guestName'),
+      'Guest',
+    );
+    const mutation = jest.mocked(useMutation).mock.results.at(-1)!.value;
+    let reject!: (reason: unknown) => void;
+    jest.mocked(mutation.mutateAsync).mockReturnValueOnce(
+      new Promise((_, fail) => {
+        reject = fail;
+      }),
+    );
+    await user.press(original.getByTestId('join.preview.guestJoin'));
+    await original.unmount();
+    const reopened = await render(<JoinPreviewScreen />);
+    await fireEvent.changeText(
+      reopened.getByTestId('join.preview.guestName'),
+      'Guest',
+    );
+    await user.press(reopened.getByTestId('join.preview.guestJoin'));
+    reject({ data: { code: 'NOT_FOUND' } });
+    expect(await reopened.findByText('Unknown invite code.')).toBeVisible();
+    expect(mockRouterReplace).not.toHaveBeenCalled();
   });
 
   it('stores token and registry metadata when joining as a guest', async () => {

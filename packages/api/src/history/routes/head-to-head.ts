@@ -1,13 +1,4 @@
-import {
-  aliasedTable,
-  and,
-  eq,
-  isNotNull,
-  isNull,
-  ne,
-  or,
-  sql,
-} from 'drizzle-orm';
+import { aliasedTable, and, eq, isNotNull, ne, or, sql } from 'drizzle-orm';
 
 import { user } from '../../db/schema/auth.ts';
 import { gameEvents } from '../../db/schema/game-events.ts';
@@ -46,6 +37,7 @@ export const headToHeadRoute = authedProcedure.query(
   async ({ ctx }): Promise<HeadToHead[]> => {
     const me = gamePlayers;
     const them = aliasedTable(gamePlayers, 'them');
+    const deletion = aliasedTable(gameEvents, 'deletion');
 
     const rows = await ctx.db
       // Multiple deleted opponents share one anonymous result per game.
@@ -66,6 +58,14 @@ export const headToHeadRoute = authedProcedure.query(
       .innerJoin(them, and(eq(them.gameId, me.gameId), ne(them.team, me.team)))
       .leftJoin(user, eq(them.userId, user.id))
       .leftJoin(
+        deletion,
+        and(
+          eq(deletion.gameId, games.id),
+          eq(deletion.type, 'PlayerAnonymized'),
+          eq(deletion.actorSeat, them.seat),
+        ),
+      )
+      .leftJoin(
         gameEvents,
         and(
           eq(gameEvents.gameId, games.id),
@@ -77,13 +77,7 @@ export const headToHeadRoute = authedProcedure.query(
           eq(me.userId, ctx.user.id),
           eq(games.status, 'finished'),
           eq(games.local, false),
-          or(
-            isNotNull(them.userId),
-            and(
-              isNull(them.guestTokenHash),
-              eq(them.guestName, 'Deleted player'),
-            ),
-          ),
+          or(isNotNull(them.userId), isNotNull(deletion.id)),
         ),
       );
 

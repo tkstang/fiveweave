@@ -1,12 +1,16 @@
 import { deletionConsequences, deletionError } from '@sequence/client-state';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Keyboard, ScrollView, StyleSheet, View } from 'react-native';
 
 import { setActiveGameCookieGameId } from '../../api/cookies.ts';
 import { closeAuthedWebSocketsForCredentialChange } from '../../api/ws.ts';
 import { authClient } from '../../auth/client.ts';
-import { logout } from '../../auth/logout.ts';
+import {
+  beginAccountDeletion,
+  cancelAccountDeletion,
+  logout,
+} from '../../auth/logout.ts';
 import { Button } from '../../components/Button.tsx';
 import { Card } from '../../components/Card.tsx';
 import { Screen } from '../../components/Screen.tsx';
@@ -21,10 +25,9 @@ export function DeleteAccountScreen({ onCancel }: { onCancel: () => void }) {
   const queries = useQueryClient();
   const scroll = useRef<ScrollView>(null);
   const [password, setPassword] = useState('');
-  const [requiresPassword, setRequiresPassword] = useState(true);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
-  const email = authClient.$store.atoms.session?.get().data?.user.email;
+  const user = authClient.$store.atoms.session?.get().data?.user;
 
   // Keep both choices visible above the iOS password accessory bar.
   useEffect(() => {
@@ -34,18 +37,24 @@ export function DeleteAccountScreen({ onCancel }: { onCancel: () => void }) {
     return () => shown.remove();
   }, []);
 
-  useEffect(() => {
-    void authClient
-      .listAccounts()
-      .then(({ data }) => {
-        if (data?.length)
-          setRequiresPassword(data.some((a) => a.providerId === 'credential'));
-      })
-      .catch(() => setRequiresPassword(true));
-  }, []);
+  const discovery = useQuery({
+    queryKey: ['delete-account-method', user?.id],
+    queryFn: async () => {
+      const { data } = await authClient.listAccounts();
+      if (!data?.length) throw new Error('Account details unavailable');
+      return data.some((account) => account.providerId === 'credential');
+    },
+    retry: false,
+    gcTime: 0,
+    staleTime: Infinity,
+  });
+  const requiresPassword = discovery.data === true;
+  const disabled =
+    pending || !discovery.isSuccess || (requiresPassword && !password);
 
   async function confirm() {
-    if (pending || (requiresPassword && !password)) return;
+    if (disabled) return;
+    if (!beginAccountDeletion()) return;
     Keyboard.dismiss();
     setPending(true);
     setError('');
@@ -61,11 +70,13 @@ export function DeleteAccountScreen({ onCancel }: { onCancel: () => void }) {
         },
       );
       if (!result.data?.success) {
+        cancelAccountDeletion();
         setError(deletionError(result.error ?? undefined));
         setPending(false);
         return;
       }
     } catch {
+      cancelAccountDeletion();
       setError(deletionError());
       setPending(false);
       return;
@@ -74,15 +85,15 @@ export function DeleteAccountScreen({ onCancel }: { onCancel: () => void }) {
     setActiveGameCookieGameId(undefined);
     closeAuthedWebSocketsForCredentialChange();
     queries.clear();
-    // Sign-out can mount Login immediately. Finish clearing its list first,
-    // but still sign out and warn if device storage failed.
+    // Login reads the guest list on focus. Keep it blocked through cleanup
+    // and still finish sign-out if device storage fails.
     let cleanupFailed = false;
     try {
       await clearGuestAccess();
     } catch {
       cleanupFailed = true;
     }
-    await logout();
+    await logout('after-deletion');
     if (cleanupFailed) {
       Alert.alert(
         'Account deleted',
@@ -110,7 +121,9 @@ export function DeleteAccountScreen({ onCancel }: { onCancel: () => void }) {
       >
         <Card>
           <View style={styles.stack}>
-            <Text style={[styles.label, { color: colors.text }]}>{email}</Text>
+            <Text style={[styles.label, { color: colors.text }]}>
+              {user?.email}
+            </Text>
             {deletionConsequences.map((line) => (
               <Text
                 key={line}
@@ -122,6 +135,31 @@ export function DeleteAccountScreen({ onCancel }: { onCancel: () => void }) {
             <Text style={[styles.body, { color: colors.textMuted }]}>
               Guest game history and access on this device will also be cleared.
             </Text>
+            {discovery.isPending && (
+              <Text
+                accessibilityLiveRegion="polite"
+                style={[styles.body, { color: colors.textMuted }]}
+              >
+                Checking sign-in method…
+              </Text>
+            )}
+            {discovery.isError && (
+              <>
+                <Text
+                  accessibilityRole="alert"
+                  style={[styles.body, { color: colors.danger }]}
+                >
+                  Could not check your sign-in method.
+                </Text>
+                <Button
+                  variant="secondary"
+                  onPress={() => void discovery.refetch()}
+                  testID={testId('settings', 'retryDiscovery')}
+                >
+                  Try again
+                </Button>
+              </>
+            )}
             {requiresPassword && (
               <View style={styles.field}>
                 <Text style={[styles.label, { color: colors.text }]}>
@@ -150,7 +188,7 @@ export function DeleteAccountScreen({ onCancel }: { onCancel: () => void }) {
               </Text>
             ) : null}
             <Button
-              disabled={pending || (requiresPassword && !password)}
+              disabled={disabled}
               variant="destructive"
               onPress={confirm}
               testID={testId('settings', 'confirm')}

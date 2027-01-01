@@ -317,6 +317,59 @@ describe.skipIf(!process.env.DATABASE_URL_TEST)('account deletion', () => {
     }
   });
 
+  it('rejects a subscription when the seat was removed before the generator started', async () => {
+    const { gameId } = await shared();
+    const stream = (await h.caller(bob.cookie).game.onGameEvent({ gameId }))[
+      Symbol.asyncIterator
+    ]();
+    await h.caller(alice.cookie).game.kick({ gameId, targetSeat: 1 });
+    await expect(stream.next()).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  });
+
+  it('handles a failed disconnect once without masking stream revocation', async () => {
+    const { gameId } = await shared(bob, alice);
+    const stream = (await h.caller(alice.cookie).game.onGameEvent({ gameId }))[
+      Symbol.asyncIterator
+    ]();
+    const onDisconnect = vi
+      .fn()
+      .mockRejectedValue(new Error('disconnect failed'));
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    setPresenceHook({ onConnect: () => {}, onDisconnect });
+    try {
+      await stream.next();
+      expect((await remove()).status).toBe(200);
+      await expect(stream.next()).rejects.toMatchObject({ code: 'FORBIDDEN' });
+      expect(onDisconnect).toHaveBeenCalledTimes(1);
+      expect(warning).toHaveBeenCalledWith(
+        'Failed to update game presence on disconnect',
+      );
+    } finally {
+      warning.mockRestore();
+      setPresenceHook(null);
+      await stream.return?.();
+    }
+  });
+
+  it('does not count a guest named Deleted player as an anonymized account in rematches', async () => {
+    const host = h.caller(bob.cookie);
+    const first = await host.game.create({ playerCount: 2, mode: 'tap' });
+    await h
+      .caller()
+      .game.join({ inviteCode: first.inviteCode, guestName: 'Deleted player' });
+    async function finish(gameId: string) {
+      const { version } = await host.game.start({ gameId });
+      await host.game.concede({ gameId, version });
+    }
+    await finish(first.gameId);
+    const second = await host.game.rematch({ gameId: first.gameId });
+    await finish(second.gameId);
+    expect(await host.history.headToHead()).toEqual([]);
+    await expect(
+      host.game.rematch({ gameId: second.gameId }),
+    ).resolves.toMatchObject({ status: 'lobby' });
+  });
+
   it('ends a kicked stream before a replacement receives cards for that seat', async () => {
     const { gameId, inviteCode } = await shared();
     const host = h.caller(alice.cookie);

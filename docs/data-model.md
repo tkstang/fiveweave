@@ -221,8 +221,9 @@ Seat identity depends on the game and whether the account still exists.
 - Local second seat: a `guest_name` only — no `user_id`, no token — because the
   creator's session covers both seats.
 - Deleted online seat: `guest_name` is `Deleted player` with no `user_id`
-  or guest token. It preserves shared results and cannot be used to rejoin
-  or start a rematch.
+  or guest token. The `PlayerAnonymized` event for that game and seat
+  distinguishes it from a guest with the same name. It preserves shared
+  results and cannot be used to rejoin or start a rematch.
 
 `created_by` (on `games`) and `user_id` (on `game_players`) reference Better
 Auth's `user.id` at the application layer only; there is no cross-migration

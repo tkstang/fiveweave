@@ -34,10 +34,26 @@ test('a player can cancel, correct a password, then delete and return signed out
   const open = page.getByRole('link', { name: 'Delete account' });
   await open.click();
   await page.getByRole('link', { name: 'Cancel' }).click();
+  await page.route(
+    '**/api/auth/list-accounts*',
+    (route) =>
+      route.fulfill({
+        status: 503,
+        json: { message: 'Unavailable' },
+      }),
+    { times: 1 },
+  );
   await open.click();
   const confirm = page.getByRole('button', {
     name: 'Permanently delete account',
   });
+  await expect(
+    page.getByText('Could not check your sign-in method.'),
+  ).toBeVisible();
+  await expect(confirm).toBeDisabled();
+  await expect(page.getByLabel('Current password')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByLabel('Current password')).toBeVisible();
   await expect(confirm).toBeDisabled();
   await expect(page.getByText(/Older game logs may still show/)).toBeVisible();
   await expect(page.getByText(email)).toBeVisible();

@@ -405,7 +405,10 @@ The single live stream for a game (seat-authorized). A kicked player's stream
 ends with their `PlayerKicked` event. A replacement opens a new stream.
 Account deletion closes the account's open streams with `FORBIDDEN`. When it
 also removes a game, other players' streams end with `NOT_FOUND` so the
-clients can direct them home.
+clients can direct them home. A new subscription on a socket whose session
+has expired returns `UNAUTHORIZED`. A seat lost between authorization and
+stream startup returns `FORBIDDEN`. Clients can check `game.access` over HTTP
+to recover an independent guest seat with a fresh socket.
 
 ```ts
 // input

@@ -18,7 +18,7 @@ import { useCallback, useEffect, useReducer, useState } from 'react';
 import { Badge } from '@/components/badge.tsx';
 import { buttonClassName } from '@/components/button.tsx';
 import { TeamChip } from '@/components/team-chip.tsx';
-import { useTRPC } from '@/lib/trpc/client.ts';
+import { useTRPC, useTRPCClient } from '@/lib/trpc/client.ts';
 import {
   color,
   fontFamily,
@@ -427,6 +427,33 @@ function useFeltPage() {
       document.body.style.backgroundColor = previous;
     };
   }, []);
+}
+
+// Only mounted after a live snapshot. Reloading opens a new socket with
+// current cookies and clears the previous hand. An initial denial never loops.
+function RecoverGameAccess({ gameId }: { gameId: string }) {
+  const client = useTRPCClient();
+  const [failure, setFailure] = useState<string>();
+  useEffect(() => {
+    let active = true;
+    void client.game.access.query({ gameId }).then(
+      () => {
+        if (active) window.location.reload();
+      },
+      (error: unknown) => {
+        if (active) setFailure(trpcErrorCode(error) ?? 'NETWORK');
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [client, gameId]);
+  if (failure) return <GameLoadError gameId={gameId} errorCode={failure} />;
+  return (
+    <main {...stylex.props(styles.centerMain)}>
+      <output>Checking game access…</output>
+    </main>
+  );
 }
 
 function GameLoadError({
@@ -1021,13 +1048,18 @@ export default function GamePage() {
   const connection =
     subscription.status === 'error' ? 'error' : connectionState;
   const subscriptionErrorCode = trpcErrorCode(subscription.error);
-  if (
-    state &&
-    subscription.status === 'error' &&
-    (subscriptionErrorCode === 'FORBIDDEN' ||
-      subscriptionErrorCode === 'NOT_FOUND')
-  ) {
-    return <GameLoadError gameId={gameId} errorCode={subscriptionErrorCode} />;
+  if (state && subscription.status === 'error') {
+    if (
+      subscriptionErrorCode === 'FORBIDDEN' ||
+      subscriptionErrorCode === 'UNAUTHORIZED'
+    ) {
+      return <RecoverGameAccess key={gameId} gameId={gameId} />;
+    }
+    if (subscriptionErrorCode === 'NOT_FOUND') {
+      return (
+        <GameLoadError gameId={gameId} errorCode={subscriptionErrorCode} />
+      );
+    }
   }
   if (
     state?.status === 'lobby' &&

@@ -57,6 +57,7 @@ import Credits from '../app/credits.tsx';
 import JoinCodeEntryScreen from '../app/join/index.tsx';
 import SettingsRoute from '../app/settings.tsx';
 import SigningOutRoute from '../app/signing-out.tsx';
+import { beginAccountDeletion, logout } from '../auth/logout.ts';
 
 const openStreams = new Set<string>();
 
@@ -126,6 +127,23 @@ it('returns from credits to the previous screen when one exists', async () => {
   await act(async () => router.push('/credits'));
   await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
   expect(screen.getByText('Join game')).toBeOnTheScreen();
+});
+
+it('keeps login blocked if deletion clears the session before guest cleanup', async () => {
+  await openSettingsOverGames();
+  await act(async () => {
+    beginAccountDeletion();
+  });
+  expect(screen.getByTestId('settings.logout')).toBeOnTheScreen();
+  await act(async () => mockSession.set(mockSignedOut));
+  expect(screen.getByText('Logging out…')).toBeOnTheScreen();
+  expect(screen.queryByText('Login form')).toBeNull();
+  await act(async () => {
+    void logout('after-deletion');
+  });
+  expect(screen.queryByText('Login form')).toBeNull();
+  await act(async () => mockSettleSignOut());
+  expect(screen.getByText('Login form')).toBeOnTheScreen();
 });
 
 it('drops open games at once and holds login until logout settles', async () => {

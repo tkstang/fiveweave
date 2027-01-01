@@ -68,13 +68,7 @@ export default function JoinPreviewScreen() {
     ...trpc.game.preview.queryOptions({ inviteCode }),
     enabled: inviteCode.length > 0,
   });
-  const join = useMutation(
-    trpc.game.join.mutationOptions({
-      onError(error) {
-        setJoinError(messageForJoinError(error));
-      },
-    }),
-  );
+  const join = useMutation(trpc.game.join.mutationOptions());
 
   async function joinAsUser(previewData: JoinPreview) {
     setJoinError(null);
@@ -85,8 +79,8 @@ export default function JoinPreviewScreen() {
         gameId: string;
       };
       router.replace(`/game/${encodeURIComponent(result.gameId)}` as Href);
-    } catch {
-      // Mutation onError maps API failures into friendly route state.
+    } catch (error) {
+      setJoinError(messageForJoinError(error));
     }
   }
 
@@ -121,11 +115,10 @@ export default function JoinPreviewScreen() {
       );
       router.replace(destination as Href);
     } catch (error) {
-      if (
-        error instanceof Error &&
-        error.message.startsWith('Could not save guest access')
-      )
-        setJoinError(error.message);
+      // A shared claim may have started on a previous instance of this screen.
+      if (error instanceof Error && error.message === 'Guest access cleared.')
+        return;
+      setJoinError(messageForJoinError(error));
     }
   }
 

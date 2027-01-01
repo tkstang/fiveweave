@@ -20,6 +20,7 @@ type SubscriptionInput = {
 
 var mockSubscriptionInputs: SubscriptionInput[] = [];
 var mockLatestOptions: SubscriptionOptions | null = null;
+var mockReset = jest.fn();
 var mockAccessQuery = jest.fn();
 var mockCloseAuthedWebSocketsForCredentialChange = jest.fn();
 var mockRemoveGuestGame = jest.fn();
@@ -27,7 +28,11 @@ var mockUpdateGuestGameStatus = jest.fn();
 var mockActiveGameCookieGameId: string | undefined;
 
 jest.mock('@trpc/tanstack-react-query', () => ({
-  useSubscription: jest.fn(() => ({ error: null, status: 'pending' })),
+  useSubscription: jest.fn(() => ({
+    error: null,
+    status: 'pending',
+    reset: mockReset,
+  })),
 }));
 
 jest.mock('../api/client.ts', () => ({
@@ -90,6 +95,7 @@ async function emit(item: GameStreamItem | { data: GameStreamItem }) {
 }
 
 beforeEach(() => {
+  mockReset.mockClear();
   mockSubscriptionInputs = [];
   mockLatestOptions = null;
   mockAccessQuery = jest.fn().mockResolvedValue({ gameId: 'game-1' });
@@ -270,6 +276,36 @@ describe('useGameStream', () => {
     await waitFor(() => {
       expect(mockAccessQuery).toHaveBeenCalledWith({ gameId: 'game-1' });
     });
+    expect(mockRemoveGuestGame).not.toHaveBeenCalled();
+  });
+
+  it('drops the stale hand and reopens the socket with surviving guest access', async () => {
+    const { result } = await renderHook(() => useGameStream('game-1'));
+    await emit({ kind: 'snapshot', snapshot });
+    mockCloseAuthedWebSocketsForCredentialChange.mockClear();
+    const expired = { data: { code: 'UNAUTHORIZED' } };
+    await act(async () => {
+      mockLatestOptions?.onError?.(expired);
+    });
+    expect(result.current.view).toBeNull();
+    expect(mockAccessQuery).toHaveBeenCalledWith({ gameId: 'game-1' });
+    expect(mockCloseAuthedWebSocketsForCredentialChange).toHaveBeenCalledTimes(
+      1,
+    );
+    expect(mockReset).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      mockLatestOptions?.onError?.(expired);
+    });
+    expect(mockReset).toHaveBeenCalledTimes(1);
+    expect(mockRemoveGuestGame).not.toHaveBeenCalled();
+    await emit({ kind: 'snapshot', snapshot });
+    expect(result.current.view?.gameId).toBe(snapshot.gameId);
+    mockAccessQuery.mockRejectedValueOnce(expired);
+    await act(async () => {
+      mockLatestOptions?.onError?.(expired);
+    });
+    expect(result.current.view).toBeNull();
+    expect(result.current.accessError).toBe('UNAUTHORIZED');
     expect(mockRemoveGuestGame).not.toHaveBeenCalled();
   });
 

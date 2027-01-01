@@ -18,6 +18,7 @@ import GamePage from './page.tsx';
 const GAME_ID = '932230d4-186c-48cb-aca3-b011593601d1';
 
 const mocks = vi.hoisted(() => ({
+  client: { game: { access: { query: vi.fn() } } },
   finishChoice: vi.fn<() => void>(),
   rejectMove: vi.fn<(error: unknown) => void>(),
   onData: vi.fn<(item: GameStreamItem) => void>(),
@@ -53,6 +54,7 @@ vi.mock('@trpc/tanstack-react-query', () => ({
 }));
 
 vi.mock('@/lib/trpc/client.ts', () => ({
+  useTRPCClient: () => mocks.client,
   useTRPC: () => ({
     game: {
       onGameEvent: {
@@ -184,7 +186,10 @@ describe('<GamePage>', () => {
     ).toBeNull();
   });
 
-  it('hides the hand when access to an active game is revoked', () => {
+  it('hides the hand when access to an active game is revoked', async () => {
+    mocks.client.game.access.query.mockRejectedValueOnce({
+      data: { code: 'FORBIDDEN' },
+    });
     const game = fixture('active-your-turn');
     openGame(game);
     expect(screen.getByLabelText('5 of clubs')).toBeVisible();
@@ -194,7 +199,10 @@ describe('<GamePage>', () => {
     };
     receive({ ...game, version: game.version + 1 });
     expect(screen.queryByLabelText('5 of clubs')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Log in' })).toBeVisible();
+    expect(mocks.client.game.access.query).toHaveBeenCalledWith({
+      gameId: GAME_ID,
+    });
+    expect(await screen.findByRole('link', { name: 'Log in' })).toBeVisible();
   });
 
   it('shows an actionable auth error when the initial game stream is forbidden', () => {

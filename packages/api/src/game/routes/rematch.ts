@@ -1,8 +1,9 @@
 import { createGame } from '@sequence/game-logic';
 import { TRPCError } from '@trpc/server';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 
+import { gameEvents } from '../../db/schema/game-events.ts';
 import { gamePlayers } from '../../db/schema/game-players.ts';
 import { games } from '../../db/schema/games.ts';
 import { gamePlayerProcedure } from '../../trpc.ts';
@@ -27,11 +28,21 @@ export const rematchRoute = gamePlayerProcedure
       const roster = await tx
         .select({ id: gamePlayers.userId })
         .from(gamePlayers)
-        .where(eq(gamePlayers.gameId, input.gameId));
-      await lockRosterUsers(
-        tx,
-        roster.flatMap((p) => (p.id ? [p.id] : [])),
-      );
+        .innerJoin(games, eq(games.id, gamePlayers.gameId))
+        .where(
+          and(
+            eq(gamePlayers.gameId, input.gameId),
+            eq(games.status, 'finished'),
+          ),
+        );
+      if (!roster.length) {
+        throw new TRPCError({
+          code: 'CONFLICT',
+          message: 'can only rematch a finished game',
+        });
+      }
+      const locked = new Set(roster.flatMap((p) => (p.id ? [p.id] : [])));
+      await lockRosterUsers(tx, [...locked]);
       const [prev] = await tx
         .select()
         .from(games)
@@ -52,15 +63,26 @@ export const rematchRoute = gamePlayerProcedure
         .where(eq(gamePlayers.gameId, input.gameId))
         .orderBy(gamePlayers.seat);
 
-      // A deleted seat has neither a registered owner nor a guest token.
-      // Copying it would create a full lobby that can never play.
-      if (
-        !prev.local &&
-        prevPlayers.some(
-          (p) =>
-            !p.userId && !p.guestTokenHash && p.guestName === 'Deleted player',
+      // Never take another identity lock while holding the game lock.
+      if (prevPlayers.some((p) => p.userId !== null && !locked.has(p.userId))) {
+        throw new TRPCError({
+          code: 'CONFLICT',
+          message: 'roster changed during rematch',
+        });
+      }
+
+      // A guest may have any display name and no token in a rematch.
+      const [deleted] = await tx
+        .select({ seat: gameEvents.actorSeat })
+        .from(gameEvents)
+        .where(
+          and(
+            eq(gameEvents.gameId, prev.id),
+            eq(gameEvents.type, 'PlayerAnonymized'),
+          ),
         )
-      ) {
+        .limit(1);
+      if (deleted) {
         throw new TRPCError({
           code: 'BAD_REQUEST',
           message: 'A player deleted their account. Create a new game instead.',

@@ -261,6 +261,33 @@ describeIntegration('lobby operations (integration)', () => {
     ).toEqual([{ seat: 0 }]);
   });
 
+  it('rejects a rematch if the locked game contains an unlocked account', async () => {
+    const { gameId, creator } = await fullLobby(2);
+    const replacement = await signUp('Replacement');
+    const host = h.caller(creator.cookie);
+    const { version } = await host.game.start({ gameId });
+    await host.game.concede({ gameId, version });
+
+    const { request: rematch } = await h.db.transaction(async (tx) => {
+      await tx
+        .select()
+        .from(user)
+        .where(eq(user.id, creator.userId))
+        .for('update');
+      const request = h.mutate('game.rematch', { gameId }, creator.cookie);
+      await waitForBlockedRequest(tx);
+      await tx
+        .update(gamePlayers)
+        .set({ userId: replacement.userId })
+        .where(and(eq(gamePlayers.gameId, gameId), eq(gamePlayers.seat, 1)));
+      return { request };
+    });
+    expect(await rematch).toMatchObject({ ok: false, code: 'CONFLICT' });
+    expect(
+      await h.db.select().from(games).where(eq(games.rematchOf, gameId)),
+    ).toEqual([]);
+  });
+
   it('checks the roster after a concurrent seat removal commits', async () => {
     const { gameId, creator } = await fullLobby(2);
     const { request: start } = await h.db.transaction(async (tx) => {

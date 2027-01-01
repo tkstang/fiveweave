@@ -61,6 +61,7 @@ export const onGameEventRoute = gamePlayerProcedure
     // read and the live loop is lost (we de-dupe by seq below).
     const presence = getPresenceHook();
     let connected = false;
+    let disconnect: Promise<void> | undefined;
     let kicked = false;
     const { sub, unsubscribe } = rooms.subscribe(gameId, (seat) => {
       if (seat !== recipientSeat) return;
@@ -74,13 +75,13 @@ export const onGameEventRoute = gamePlayerProcedure
     sub.userId = ctx.user?.id;
     sub.onRevoke = (code) => {
       revoked = code;
-      void close();
+      close();
     };
 
     function close() {
       signal?.removeEventListener('abort', close);
       unsubscribe();
-      if (!connected) return;
+      if (!connected) return disconnect;
       connected = false;
       // A revoked session may have been playing with an independent guest
       // token. That seat still exists and needs normal disconnect handling.
@@ -88,7 +89,19 @@ export const onGameEventRoute = gamePlayerProcedure
         kicked ||
         revoked === 'NOT_FOUND' ||
         (revoked === 'FORBIDDEN' && !ctx.seat.isGuest);
-      return presence?.onDisconnect(gameId, recipientSeat, removed);
+      // A room callback can close the stream before the generator unwinds.
+      // Handle failures immediately, then await this same cleanup in finally.
+      disconnect = disconnectSeat(removed);
+      return disconnect;
+    }
+
+    async function disconnectSeat(removed: boolean) {
+      try {
+        await presence?.onDisconnect(gameId, recipientSeat, removed);
+      } catch {
+        // Never replace the stream's access error with a presence failure.
+        console.warn('Failed to update game presence on disconnect');
+      }
     }
 
     try {
@@ -96,8 +109,10 @@ export const onGameEventRoute = gamePlayerProcedure
       // Check ownership once more with the kick listener already installed.
       const current = await resolveSeat(ctx, gameId);
       if (revoked) throw new TRPCError({ code: revoked });
-      if (!current || (!isLocal && current.seat !== recipientSeat)) return;
       if (signal?.aborted) return;
+      if (!current || (!isLocal && current.seat !== recipientSeat)) {
+        throw new TRPCError({ code: 'FORBIDDEN' });
+      }
       signal?.addEventListener('abort', close);
       if (!kicked && !revoked) {
         connected = true;

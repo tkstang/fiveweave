@@ -138,13 +138,16 @@ For a same-site deployment, `AUTH_COOKIE_SAME_SITE=lax` is available.
 ### Account deletion
 
 Choose **Delete account** in iPhone Settings or on the web dashboard. Review
-the consequences and confirm with the current password. Deletion is immediate
-and permanent. The API removes the [account data](data-model.md#account-deletion)
+the consequences and confirm with the current password. Social-only accounts
+need a recent sign-in. If the app cannot check the sign-in method, retry the
+lookup before confirming. Deletion is immediate and permanent. The API removes the [account data](data-model.md#account-deletion)
 in one transaction and releases the email address. After commit it clears the
 session cache, ends affected subscriptions and publishes roster and result
 changes. Both clients return to login. The browser clears its guest cookie,
-and the iPhone clears its guest games and tokens. Other devices lose server
-access immediately and learn about the revocation on their next session check.
+and the iPhone clears its guest games and tokens before allowing a new login.
+Other devices lose account access immediately. A separate guest seat can
+survive on another device. Both clients hide the previous hand and check
+access with current credentials before reconnecting.
 
 - Hosted lobbies close. Other lobbies free the departing seat with the same
   default team rules as a kick.
