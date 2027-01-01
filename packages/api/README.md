@@ -4,7 +4,7 @@ Fastify API service for Fiveweave.
 
 ## Responsibilities
 
-- Better Auth email/password sessions under `/api/auth/*`
+- Better Auth email/password sessions and [account deletion](../../docs/architecture.md#account-deletion) under `/api/auth/*`
 - Game-scoped guest cookies for invite joins
 - tRPC HTTP queries/mutations and WebSocket subscriptions under `/trpc-v2`,
   and an update notice for clients of the previous board under `/trpc`

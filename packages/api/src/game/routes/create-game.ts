@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { gamePlayers } from '../../db/schema/game-players.ts';
 import { games } from '../../db/schema/games.ts';
 import { authedProcedure } from '../../trpc.ts';
+import { lockRosterUsers } from '../../user/roster-lock.ts';
 import { generateInviteCode } from '../invite-codes.ts';
 import { createServerRng } from '../server-rng.ts';
 import { persistGameState } from '../state-mapping.ts';
@@ -66,6 +67,7 @@ export const createGameRoute = authedProcedure
     const inviteCode = generateInviteCode(rng);
 
     const result = await ctx.db.transaction(async (tx) => {
+      await lockRosterUsers(tx, [ctx.user.id]);
       const [game] = await tx
         .insert(games)
         .values({

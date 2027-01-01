@@ -20,6 +20,10 @@ class Subscriber {
   private resolve: ((value: LoggedEvent | null) => void) | null = null;
   private closed = false;
 
+  onKick?: (seat: number) => void;
+  userId?: string;
+  onRevoke?: (code: 'FORBIDDEN' | 'NOT_FOUND') => void;
+
   /** Enqueue an event (or wake a waiting consumer). */
   push(event: LoggedEvent): void {
     if (this.closed) return;
@@ -62,13 +66,17 @@ class Subscriber {
 export class RoomRegistry {
   private readonly rooms = new Map<string, Set<Subscriber>>();
 
-  subscribe(gameId: string): { sub: Subscriber; unsubscribe: () => void } {
+  subscribe(
+    gameId: string,
+    onKick?: (seat: number) => void,
+  ): { sub: Subscriber; unsubscribe: () => void } {
     let set = this.rooms.get(gameId);
     if (!set) {
       set = new Set();
       this.rooms.set(gameId, set);
     }
     const sub = new Subscriber();
+    sub.onKick = onKick;
     set.add(sub);
 
     return {
@@ -84,11 +92,31 @@ export class RoomRegistry {
     };
   }
 
+  revokeUser(userId: string): void {
+    for (const subscribers of this.rooms.values()) {
+      for (const sub of subscribers) {
+        if (sub.userId === userId) sub.onRevoke?.('FORBIDDEN');
+      }
+    }
+  }
+
+  revokeGame(gameId: string): void {
+    for (const sub of this.rooms.get(gameId) ?? []) sub.onRevoke?.('NOT_FOUND');
+  }
+
   /** Fan `event` out to every subscriber of `gameId`. */
   publish(gameId: string, event: LoggedEvent): void {
     const set = this.rooms.get(gameId);
     if (!set) return;
-    for (const sub of set) sub.push(event);
+    for (const sub of set) {
+      sub.push(event);
+      if (
+        event.type === 'PlayerKicked' &&
+        typeof event.payload.seat === 'number'
+      ) {
+        sub.onKick?.(event.payload.seat);
+      }
+    }
   }
 
   /** Current subscriber count for a game (presence + tests). */

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { logout } from '../../auth/logout.ts';
@@ -11,6 +12,7 @@ import { testId } from '../../test/test-ids.ts';
 import { nativeRadius, nativeTypography } from '../../theme/native-tokens.ts';
 import { useTheme, type ThemeMode } from '../../theme/use-theme.ts';
 import { getAppVersion } from './app-version.ts';
+import { DeleteAccountScreen } from './DeleteAccountScreen.tsx';
 
 const THEME_OPTIONS: Array<{ mode: ThemeMode; label: string }> = [
   { mode: 'system', label: 'System' },
@@ -27,6 +29,12 @@ export function SettingsScreen({
 }) {
   const theme = useTheme();
   const colors = theme.colors;
+  const [confirmingDeletion, setConfirmingDeletion] = useState(false);
+
+  if (confirmingDeletion)
+    return (
+      <DeleteAccountScreen onCancel={() => setConfirmingDeletion(false)} />
+    );
 
   return (
     <Screen
@@ -131,6 +139,14 @@ export function SettingsScreen({
             variant="destructive"
           >
             Log out
+          </Button>
+          <Button
+            block
+            onPress={() => setConfirmingDeletion(true)}
+            testID={testId('settings', 'delete')}
+            variant="secondary"
+          >
+            Delete account
           </Button>
         </View>
       </Card>

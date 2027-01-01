@@ -221,8 +221,8 @@ export async function buildServer(
     onConnect(gameId, seat) {
       return presence.markConnected(gameId, seat);
     },
-    onDisconnect(gameId, seat) {
-      void presence.markDisconnected(gameId, seat);
+    onDisconnect(gameId, seat, removed) {
+      return presence.markDisconnected(gameId, seat, removed);
     },
   });
 

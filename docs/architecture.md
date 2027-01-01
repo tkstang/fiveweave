@@ -135,6 +135,32 @@ Production uses cross-site cookies between Vercel and Railway:
 
 For a same-site deployment, `AUTH_COOKIE_SAME_SITE=lax` is available.
 
+### Account deletion
+
+Choose **Delete account** in iPhone Settings or on the web dashboard. Review
+the consequences and confirm with the current password. Social-only accounts
+need a recent sign-in. If the app cannot check the sign-in method, retry the
+lookup before confirming. Deletion is immediate and permanent. The API removes the [account data](data-model.md#account-deletion)
+in one transaction and releases the email address. After commit it clears the
+session cache, ends affected subscriptions and publishes roster and result
+changes. Both clients return to login. The browser clears its guest cookie,
+and the iPhone clears its guest games and tokens before allowing a new login.
+Other devices lose account access immediately. A separate guest seat can
+survive on another device. Both clients hide the previous hand and check
+access with current credentials before reconnecting.
+
+- Hosted lobbies close. Other lobbies free the departing seat with the same
+  default team rules as a kick.
+- An active online game ends by concession. The other team wins in a two-team
+  game. With three teams, only the conceding team records a loss.
+- Frozen and saved games require everyone to resume. They expire immediately
+  without a result. Local games belong solely to the creator and are removed.
+- Other players keep finished online games and statistics. Deleted opponents
+  appear together as **Deleted player**, with each game counted once in that
+  group. A new rematch cannot copy a deleted seat. Players can create a new
+  game instead. Earlier join events can still contain display names when the
+  log lacks enough information to match an entry to a specific account.
+
 ## Realtime, Presence, and Timers
 
 Realtime rooms are process-local in the API service. Presence hooks mark seats

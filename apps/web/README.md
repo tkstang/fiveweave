@@ -17,18 +17,19 @@ drawing for the iPhone icon too.
 
 ## Key Routes
 
-| Route          | Purpose                                              |
-| -------------- | ---------------------------------------------------- |
-| `/`            | Public entry                                         |
-| `/credits`     | Public card credits and source files                 |
-| `/signup`      | Email/password signup                                |
-| `/login`       | Email/password login                                 |
-| `/dashboard`   | Saved and active games                               |
-| `/create`      | Remote or local pass-and-play game creation          |
-| `/join/[code]` | Invite preview and join                              |
-| `/game/[id]`   | Lobby, active game, reconnect, and game-over surface |
-| `/history`     | Logged-in aggregate records                          |
-| `/ping`        | Lightweight app route check                          |
+| Route             | Purpose                                              |
+| ----------------- | ---------------------------------------------------- |
+| `/`               | Public entry                                         |
+| `/credits`        | Public card credits and source files                 |
+| `/signup`         | Email/password signup                                |
+| `/login`          | Email/password login                                 |
+| `/dashboard`      | Saved and active games                               |
+| `/account/delete` | Permanent account deletion from the dashboard        |
+| `/create`         | Remote or local pass-and-play game creation          |
+| `/join/[code]`    | Invite preview and join                              |
+| `/game/[id]`      | Lobby, active game, reconnect, and game-over surface |
+| `/history`        | Logged-in aggregate records                          |
+| `/ping`           | Lightweight app route check                          |
 
 ## Local Development
 

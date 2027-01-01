@@ -20,6 +20,7 @@ type SubscriptionInput = {
 
 var mockSubscriptionInputs: SubscriptionInput[] = [];
 var mockLatestOptions: SubscriptionOptions | null = null;
+var mockReset = jest.fn();
 var mockAccessQuery = jest.fn();
 var mockCloseAuthedWebSocketsForCredentialChange = jest.fn();
 var mockRemoveGuestGame = jest.fn();
@@ -27,7 +28,11 @@ var mockUpdateGuestGameStatus = jest.fn();
 var mockActiveGameCookieGameId: string | undefined;
 
 jest.mock('@trpc/tanstack-react-query', () => ({
-  useSubscription: jest.fn(() => ({ error: null, status: 'pending' })),
+  useSubscription: jest.fn(() => ({
+    error: null,
+    status: 'pending',
+    reset: mockReset,
+  })),
 }));
 
 jest.mock('../api/client.ts', () => ({
@@ -90,6 +95,7 @@ async function emit(item: GameStreamItem | { data: GameStreamItem }) {
 }
 
 beforeEach(() => {
+  mockReset.mockClear();
   mockSubscriptionInputs = [];
   mockLatestOptions = null;
   mockAccessQuery = jest.fn().mockResolvedValue({ gameId: 'game-1' });
@@ -249,12 +255,13 @@ describe('useGameStream', () => {
   });
 
   it('removes the guest registry entry immediately on not-found stream errors', async () => {
-    await renderHook(() => useGameStream('game-1'));
+    const { result } = await renderHook(() => useGameStream('game-1'));
 
     await act(async () => {
       mockLatestOptions?.onError?.({ data: { code: 'NOT_FOUND' } });
     });
 
+    expect(result.current.accessError).toBe('NOT_FOUND');
     expect(mockRemoveGuestGame).toHaveBeenCalledWith('game-1');
     expect(mockAccessQuery).not.toHaveBeenCalled();
   });
@@ -269,6 +276,73 @@ describe('useGameStream', () => {
     await waitFor(() => {
       expect(mockAccessQuery).toHaveBeenCalledWith({ gameId: 'game-1' });
     });
+    expect(mockRemoveGuestGame).not.toHaveBeenCalled();
+  });
+
+  it('drops the stale hand and reopens the socket with surviving guest access', async () => {
+    const { result } = await renderHook(() => useGameStream('game-1'));
+    await emit({ kind: 'snapshot', snapshot });
+    mockCloseAuthedWebSocketsForCredentialChange.mockClear();
+    const expired = { data: { code: 'UNAUTHORIZED' } };
+    await act(async () => {
+      mockLatestOptions?.onError?.(expired);
+    });
+    expect(result.current.view).toBeNull();
+    expect(mockAccessQuery).toHaveBeenCalledWith({ gameId: 'game-1' });
+    expect(mockCloseAuthedWebSocketsForCredentialChange).toHaveBeenCalledTimes(
+      1,
+    );
+    expect(mockReset).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      mockLatestOptions?.onError?.(expired);
+    });
+    expect(mockReset).toHaveBeenCalledTimes(1);
+    expect(mockCloseAuthedWebSocketsForCredentialChange).toHaveBeenCalledTimes(
+      2,
+    );
+    expect(mockRemoveGuestGame).not.toHaveBeenCalled();
+    await emit({ kind: 'snapshot', snapshot });
+    expect(result.current.view?.gameId).toBe(snapshot.gameId);
+    mockAccessQuery.mockRejectedValueOnce(expired);
+    await act(async () => {
+      mockLatestOptions?.onError?.(expired);
+    });
+    expect(result.current.view).toBeNull();
+    expect(result.current.accessError).toBe('UNAUTHORIZED');
+    expect(mockRemoveGuestGame).not.toHaveBeenCalled();
+  });
+
+  it('distinguishes losing access on reconnect from a failed network check', async () => {
+    const { result } = await renderHook(() => useGameStream('game-1'));
+    await emit({ kind: 'snapshot', snapshot });
+    const forbidden = { data: { code: 'FORBIDDEN' } };
+    const reconnect = () =>
+      act(async () => {
+        mockLatestOptions?.onError?.(forbidden);
+      });
+
+    mockAccessQuery.mockRejectedValueOnce(new Error('Offline'));
+    await reconnect();
+    expect(result.current.accessError).toBeNull();
+    expect(mockRemoveGuestGame).not.toHaveBeenCalled();
+
+    mockAccessQuery.mockRejectedValueOnce(forbidden);
+    await reconnect();
+    expect(result.current.accessError).toBe('FORBIDDEN');
+
+    await emit({ kind: 'snapshot', snapshot });
+    expect(result.current.accessError).toBeNull();
+  });
+
+  it('ignores a denial that arrives after fresh stream data', async () => {
+    const { result } = await renderHook(() => useGameStream('game-1'));
+    const forbidden = { data: { code: 'FORBIDDEN' } };
+    mockAccessQuery.mockRejectedValueOnce(forbidden);
+    await act(async () => {
+      mockLatestOptions?.onError?.(forbidden);
+      mockLatestOptions?.onData?.({ kind: 'snapshot', snapshot });
+    });
+    expect(result.current.accessError).toBeNull();
     expect(mockRemoveGuestGame).not.toHaveBeenCalled();
   });
 

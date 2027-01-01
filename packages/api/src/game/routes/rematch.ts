@@ -1,11 +1,13 @@
 import { createGame } from '@sequence/game-logic';
 import { TRPCError } from '@trpc/server';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 
+import { gameEvents } from '../../db/schema/game-events.ts';
 import { gamePlayers } from '../../db/schema/game-players.ts';
 import { games } from '../../db/schema/games.ts';
 import { gamePlayerProcedure } from '../../trpc.ts';
+import { lockRosterUsers } from '../../user/roster-lock.ts';
 import { generateInviteCode } from '../invite-codes.ts';
 import { createServerRng } from '../server-rng.ts';
 import { persistGameState } from '../state-mapping.ts';
@@ -22,11 +24,31 @@ export const rematchRoute = gamePlayerProcedure
   .input(z.object({ gameId: z.string().uuid() }))
   .mutation(async ({ ctx, input }) => {
     return ctx.db.transaction(async (tx) => {
+      // Lock identities before games, in the same order as account deletion.
+      const roster = await tx
+        .select({ id: gamePlayers.userId })
+        .from(gamePlayers)
+        .innerJoin(games, eq(games.id, gamePlayers.gameId))
+        .where(
+          and(
+            eq(gamePlayers.gameId, input.gameId),
+            eq(games.status, 'finished'),
+          ),
+        );
+      if (!roster.length) {
+        throw new TRPCError({
+          code: 'CONFLICT',
+          message: 'can only rematch a finished game',
+        });
+      }
+      const locked = new Set(roster.flatMap((p) => (p.id ? [p.id] : [])));
+      await lockRosterUsers(tx, [...locked]);
       const [prev] = await tx
         .select()
         .from(games)
         .where(eq(games.id, input.gameId))
-        .limit(1);
+        .limit(1)
+        .for('update');
       if (!prev) throw new TRPCError({ code: 'NOT_FOUND' });
       if (prev.status !== 'finished') {
         throw new TRPCError({
@@ -40,6 +62,32 @@ export const rematchRoute = gamePlayerProcedure
         .from(gamePlayers)
         .where(eq(gamePlayers.gameId, input.gameId))
         .orderBy(gamePlayers.seat);
+
+      // Never take another identity lock while holding the game lock.
+      if (prevPlayers.some((p) => p.userId !== null && !locked.has(p.userId))) {
+        throw new TRPCError({
+          code: 'CONFLICT',
+          message: 'roster changed during rematch',
+        });
+      }
+
+      // A guest may have any display name and no token in a rematch.
+      const [deleted] = await tx
+        .select({ seat: gameEvents.actorSeat })
+        .from(gameEvents)
+        .where(
+          and(
+            eq(gameEvents.gameId, prev.id),
+            eq(gameEvents.type, 'PlayerAnonymized'),
+          ),
+        )
+        .limit(1);
+      if (deleted) {
+        throw new TRPCError({
+          code: 'BAD_REQUEST',
+          message: 'A player deleted their account. Create a new game instead.',
+        });
+      }
 
       const inviteCode = generateInviteCode(createServerRng());
       const [created] = await tx

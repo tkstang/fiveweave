@@ -18,11 +18,11 @@ import { games } from './games.ts';
  * boundary matches the table boundary: a player's hand never leaves their own
  * row except through the redacted subscription stream.
  *
- * A seat is either a registered user (`user_id`) or a guest
- * (`guest_name` + `guest_token_hash`). A local-game (FR16) seat 2 is a
- * `guest_name` with no `user_id` and no token — the creator's session covers
- * both seats. `user_id` references Better Auth's `user.id` at the application
- * layer (that table is generated in p03-t04).
+ * Registered seats reference Better Auth users at the application layer.
+ * Guests join with a name and token hash. A rematch copies only the name
+ * because the token belongs to the previous game. Local opponents and
+ * deleted online seats also have only a name. Only the local creator can
+ * act for both seats.
  */
 export const gamePlayers = pgTable(
   'game_players',
@@ -34,7 +34,7 @@ export const gamePlayers = pgTable(
     seat: smallint('seat').notNull(),
     team: smallint('team').notNull(),
 
-    // Identity: either a user or a guest.
+    // Retained deleted seats have neither a user ID nor a guest token.
     userId: text('user_id'),
     guestName: text('guest_name'),
     guestTokenHash: text('guest_token_hash'),

@@ -8,13 +8,13 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useTRPC } from '../../api/client.ts';
 import { mapTRPCErrorToPolicy } from '../../api/error-policy.ts';
 import { useSession } from '../../auth/client.ts';
-import { saveGuestGame, saveGuestToken } from '../../auth/guest-store.ts';
 import { Button } from '../../components/Button.tsx';
 import { Card } from '../../components/Card.tsx';
 import { PageHeader } from '../../components/PageHeader.tsx';
 import { Screen } from '../../components/Screen.tsx';
 import { Text } from '../../components/Text.tsx';
 import { TextField } from '../../components/TextField.tsx';
+import { ensureGuestAccess } from '../../features/join/guest-access.ts';
 import {
   getPreviewUnavailableMessage,
   normalizeInviteCode,
@@ -68,13 +68,7 @@ export default function JoinPreviewScreen() {
     ...trpc.game.preview.queryOptions({ inviteCode }),
     enabled: inviteCode.length > 0,
   });
-  const join = useMutation(
-    trpc.game.join.mutationOptions({
-      onError(error) {
-        setJoinError(messageForJoinError(error));
-      },
-    }),
-  );
+  const join = useMutation(trpc.game.join.mutationOptions());
 
   async function joinAsUser(previewData: JoinPreview) {
     setJoinError(null);
@@ -85,8 +79,8 @@ export default function JoinPreviewScreen() {
         gameId: string;
       };
       router.replace(`/game/${encodeURIComponent(result.gameId)}` as Href);
-    } catch {
-      // Mutation onError maps API failures into friendly route state.
+    } catch (error) {
+      setJoinError(messageForJoinError(error));
     }
   }
 
@@ -100,28 +94,31 @@ export default function JoinPreviewScreen() {
 
     setJoinError(null);
     try {
-      const result = (await join.mutateAsync({
-        guestName: nextGuestName,
-        inviteCode: previewData.inviteCode,
-        returnGuestToken: true,
-      })) as { gameId: string; guestToken?: string };
-
-      if (!result.guestToken) {
-        setJoinError('Could not save guest access. Try again.');
+      const destination = await ensureGuestAccess(
+        `invite:${previewData.inviteCode}`,
+        async () => {
+          const result = await join.mutateAsync({
+            guestName: nextGuestName,
+            inviteCode: previewData.inviteCode,
+            returnGuestToken: true,
+          });
+          if (!result.guestToken)
+            throw new Error('Could not save guest access. Try again.');
+          return {
+            gameId: result.gameId,
+            guestToken: result.guestToken,
+            guestName: nextGuestName,
+            inviteCode: previewData.inviteCode,
+            status: previewData.status,
+          };
+        },
+      );
+      router.replace(destination as Href);
+    } catch (error) {
+      // A shared claim may have started on a previous instance of this screen.
+      if (error instanceof Error && error.message === 'Guest access cleared.')
         return;
-      }
-
-      await saveGuestToken(result.gameId, result.guestToken);
-      await saveGuestGame({
-        gameId: result.gameId,
-        guestName: nextGuestName,
-        inviteCode: previewData.inviteCode,
-        joinedAt: new Date().toISOString(),
-        lastKnownStatus: previewData.status,
-      });
-      router.replace(`/game/${encodeURIComponent(result.gameId)}` as Href);
-    } catch {
-      // Mutation onError maps API failures into friendly route state.
+      setJoinError(messageForJoinError(error));
     }
   }
 

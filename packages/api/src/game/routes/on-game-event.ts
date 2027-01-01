@@ -1,4 +1,4 @@
-import { tracked } from '@trpc/server';
+import { tracked, TRPCError } from '@trpc/server';
 import { and, asc, desc, eq, gt, max } from 'drizzle-orm';
 import { z } from 'zod';
 
@@ -14,7 +14,7 @@ import {
   redactEvent,
 } from '../../shared/realtime/redaction.ts';
 import { rooms } from '../../shared/realtime/rooms.ts';
-import { gamePlayerProcedure } from '../../trpc.ts';
+import { gamePlayerProcedure, resolveSeat } from '../../trpc.ts';
 import { getPresenceHook } from '../presence.ts';
 import { loadGameState } from '../state-mapping.ts';
 
@@ -59,21 +59,65 @@ export const onGameEventRoute = gamePlayerProcedure
 
     // Subscribe to the room FIRST so no event committed between the snapshot
     // read and the live loop is lost (we de-dupe by seq below).
-    const { sub, unsubscribe } = rooms.subscribe(gameId);
-
-    // Presence: this connection marks the seat connected; its teardown marks it
-    // disconnected (the heartbeat-lapse signal). A frozen game resumes once all
-    // seats are back. No-op when no presence hook is wired (unit tests).
     const presence = getPresenceHook();
-    await presence?.onConnect(gameId, recipientSeat);
+    let connected = false;
+    let disconnect: Promise<void> | undefined;
+    let kicked = false;
+    const { sub, unsubscribe } = rooms.subscribe(gameId, (seat) => {
+      if (seat !== recipientSeat) return;
+      // Stop accepting events immediately, even while the client is still
+      // consuming its snapshot or replay. The kick is already queued.
+      kicked = true;
+      close();
+    });
 
-    const onAbort = (): void => {
-      unsubscribe();
-      void presence?.onDisconnect(gameId, recipientSeat);
+    let revoked: 'FORBIDDEN' | 'NOT_FOUND' | undefined;
+    sub.userId = ctx.user?.id;
+    sub.onRevoke = (code) => {
+      revoked = code;
+      close();
     };
-    signal?.addEventListener('abort', onAbort);
+
+    function close() {
+      signal?.removeEventListener('abort', close);
+      unsubscribe();
+      if (!connected) return disconnect;
+      connected = false;
+      // A revoked session may have been playing with an independent guest
+      // token. That seat still exists and needs normal disconnect handling.
+      const removed =
+        kicked ||
+        revoked === 'NOT_FOUND' ||
+        (revoked === 'FORBIDDEN' && !ctx.seat.isGuest);
+      // A room callback can close the stream before the generator unwinds.
+      // Handle failures immediately, then await this same cleanup in finally.
+      disconnect = disconnectSeat(removed);
+      return disconnect;
+    }
+
+    async function disconnectSeat(removed: boolean) {
+      try {
+        await presence?.onDisconnect(gameId, recipientSeat, removed);
+      } catch {
+        // Never replace the stream's access error with a presence failure.
+        console.warn('Failed to update game presence on disconnect');
+      }
+    }
 
     try {
+      // The generator can start after the middleware authorized the seat.
+      // Check ownership once more with the kick listener already installed.
+      const current = await resolveSeat(ctx, gameId);
+      if (revoked) throw new TRPCError({ code: revoked });
+      if (signal?.aborted) return;
+      if (!current || (!isLocal && current.seat !== recipientSeat)) {
+        throw new TRPCError({ code: 'FORBIDDEN' });
+      }
+      signal?.addEventListener('abort', close);
+      if (!kicked && !revoked) {
+        connected = true;
+        await presence?.onConnect(gameId, recipientSeat);
+      }
       const [{ value: maxSeq } = { value: null }] = await ctx.db
         .select({ value: max(gameEvents.seq) })
         .from(gameEvents)
@@ -190,6 +234,7 @@ export const onGameEventRoute = gamePlayerProcedure
           .orderBy(asc(gameEvents.seq));
 
         for (const row of missed) {
+          if (kicked || revoked) break;
           const event = redactEvent(
             {
               seq: row.seq,
@@ -205,17 +250,10 @@ export const onGameEventRoute = gamePlayerProcedure
             event,
           } satisfies StreamItem);
         }
-        const snapshot = await readCurrentSnapshot();
-        lastSent = currentMax;
-        yield tracked(String(currentMax), {
-          kind: 'snapshot',
-          snapshot,
-        } satisfies StreamItem);
-      } else {
-        // Snapshot-first: a full redacted snapshot tagged at the current seq.
-        // The current `version` rides the snapshot so a recovering client can
-        // submit its next move without any privileged DB read (FR6).
-        const snapshot = await readCurrentSnapshot();
+      }
+
+      const snapshot = kicked || revoked ? null : await readCurrentSnapshot();
+      if (snapshot && !kicked && !revoked) {
         lastSent = currentMax;
         yield tracked(String(currentMax), {
           kind: 'snapshot',
@@ -227,8 +265,15 @@ export const onGameEventRoute = gamePlayerProcedure
       // event committed before our snapshot read but published into the queue).
       for (;;) {
         const event = await sub.next();
+        if (revoked) throw new TRPCError({ code: revoked });
         if (event === null) return; // unsubscribed
-        if (event.seq <= lastSent) continue;
+        if (kicked) {
+          if (
+            event.type !== 'PlayerKicked' ||
+            event.payload.seat !== recipientSeat
+          )
+            continue;
+        } else if (event.seq <= lastSent) continue;
         lastSent = event.seq;
         const redacted = redactEvent(event, recipientSeat, isLocal);
         yield tracked(String(event.seq), {
@@ -237,6 +282,6 @@ export const onGameEventRoute = gamePlayerProcedure
         } satisfies StreamItem);
       }
     } finally {
-      unsubscribe();
+      await close();
     }
   });

@@ -30,6 +30,7 @@ type MutationOptions = {
 };
 
 var mockGameId = 'game-1';
+var mockAccessError: ReturnType<typeof useGameStream>['accessError'] = null;
 var mockStreamView: GameViewState | null = null;
 var mockConnectionState: GameStreamConnectionState = 'live';
 var mockSubmitMove = jest.fn((_move: Move) => false);
@@ -111,6 +112,7 @@ jest.mock('../realtime/use-game-stream.ts', () => ({
     connectionState: mockConnectionState,
     lastEventId: null,
     resubscribe: jest.fn(),
+    accessError: mockAccessError,
     view: mockStreamView,
   })),
 }));
@@ -240,6 +242,7 @@ function localTurnView(
 beforeEach(() => {
   mockGameId = 'game-1';
   mockStreamView = null;
+  mockAccessError = null;
   mockConnectionState = 'live';
   mockSubmitMove = jest.fn((_move: Move) => false);
   mockMutate = jest.fn();
@@ -1139,4 +1142,15 @@ describe('GameRouteScreen active turn flow', () => {
     });
     expect(mockRouterReplace).not.toHaveBeenCalled();
   });
+});
+
+it('offers Home instead of an expired invite when a lobby closes', async () => {
+  mockStreamView = fixtureView('lobby');
+  mockAccessError = 'NOT_FOUND';
+  const { getByRole, queryByTestId } = await render(<GameRouteScreen />);
+  expect(queryByTestId('lobby.screen')).toBeNull();
+  expect(getByRole('alert')).toHaveTextContent(
+    'This game is no longer available.',
+  );
+  expect(getByRole('button', { name: 'Home' })).toBeEnabled();
 });

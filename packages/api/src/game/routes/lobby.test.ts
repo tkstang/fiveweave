@@ -1,14 +1,39 @@
 import { randomUUID } from 'node:crypto';
 
-import { eq } from 'drizzle-orm';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { and, eq, sql } from 'drizzle-orm';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
-import { gameEvents, gamePlayers } from '../../db/schema/index.ts';
+import { gameEvents, gamePlayers, games, user } from '../../db/schema/index.ts';
 import { rooms } from '../../shared/realtime/rooms.ts';
 import { createHarness, type Harness } from '../../test/harness.ts';
+import type { Tx } from '../state-mapping.ts';
 
 const hasTestDb = Boolean(process.env.DATABASE_URL_TEST);
 const describeIntegration = hasTestDb ? describe : describe.skip;
+
+// Wait for the real request to reach this transaction's row lock before
+// committing. Starting two promises alone can accidentally run them in series.
+async function waitForBlockedRequest(tx: Tx) {
+  await vi.waitFor(
+    async () => {
+      const waiting = await tx.execute(sql`
+        select 1 from pg_locks
+        where not granted and pg_backend_pid() = any(pg_blocking_pids(pid))
+        limit 1
+      `);
+      expect(waiting).toHaveLength(1);
+    },
+    { timeout: 3000 },
+  );
+}
 
 describeIntegration('lobby operations (integration)', () => {
   let h: Harness;
@@ -216,6 +241,100 @@ describeIntegration('lobby operations (integration)', () => {
     const started = await h.mutate('game.start', { gameId }, creator.cookie);
     expect(started.ok).toBe(true);
   });
+
+  it('cannot join with an identity deleted while the join waits', async () => {
+    const { gameId, inviteCode } = await lobbyWithJoiners([]);
+    const joining = await signUp('Joining');
+    const { request: join } = await h.db.transaction(async (tx) => {
+      // This uncommitted deletion is still invisible to session lookup.
+      await tx.delete(user).where(eq(user.id, joining.userId));
+      const request = h.mutate('game.join', { inviteCode }, joining.cookie);
+      await waitForBlockedRequest(tx);
+      return { request };
+    });
+    expect(await join).toMatchObject({ ok: false, code: 'UNAUTHORIZED' });
+    expect(
+      await h.db
+        .select({ seat: gamePlayers.seat })
+        .from(gamePlayers)
+        .where(eq(gamePlayers.gameId, gameId)),
+    ).toEqual([{ seat: 0 }]);
+  });
+
+  it('rejects a rematch if the locked game contains an unlocked account', async () => {
+    const { gameId, creator } = await fullLobby(2);
+    const replacement = await signUp('Replacement');
+    const host = h.caller(creator.cookie);
+    const { version } = await host.game.start({ gameId });
+    await host.game.concede({ gameId, version });
+
+    const { request: rematch } = await h.db.transaction(async (tx) => {
+      await tx
+        .select()
+        .from(user)
+        .where(eq(user.id, creator.userId))
+        .for('update');
+      const request = h.mutate('game.rematch', { gameId }, creator.cookie);
+      await waitForBlockedRequest(tx);
+      await tx
+        .update(gamePlayers)
+        .set({ userId: replacement.userId })
+        .where(and(eq(gamePlayers.gameId, gameId), eq(gamePlayers.seat, 1)));
+      return { request };
+    });
+    expect(await rematch).toMatchObject({ ok: false, code: 'CONFLICT' });
+    expect(
+      await h.db.select().from(games).where(eq(games.rematchOf, gameId)),
+    ).toEqual([]);
+  });
+
+  it('checks the roster after a concurrent seat removal commits', async () => {
+    const { gameId, creator } = await fullLobby(2);
+    const { request: start } = await h.db.transaction(async (tx) => {
+      await tx.select().from(games).where(eq(games.id, gameId)).for('update');
+      const request = h.mutate('game.start', { gameId }, creator.cookie);
+      await waitForBlockedRequest(tx);
+      await tx
+        .delete(gamePlayers)
+        .where(and(eq(gamePlayers.gameId, gameId), eq(gamePlayers.seat, 1)));
+      return { request };
+    });
+    expect(await start).toMatchObject({
+      ok: false,
+      code: 'BAD_REQUEST',
+      message: 'lobby not full: 1/2',
+    });
+  });
+
+  it.each(['game.setTeam', 'game.randomizeTeams'])(
+    '%s racing the deal either commits before it or reports a conflict',
+    async (route) => {
+      const { creator, gameId } = await fullLobby(2);
+      // Keep the initial teams legal whichever transaction wins the lock.
+      const input =
+        route === 'game.setTeam'
+          ? { gameId, targetSeat: 1, team: 2 }
+          : { gameId };
+      const [change, start] = await Promise.all([
+        h.mutate(route, input, creator.cookie),
+        h.mutate('game.start', { gameId }, creator.cookie),
+      ]);
+      expect(start.ok).toBe(true);
+      if (!change.ok) expect(change.code).toBe('CONFLICT');
+
+      const events = await h.db
+        .select({ type: gameEvents.type })
+        .from(gameEvents)
+        .where(eq(gameEvents.gameId, gameId))
+        .orderBy(gameEvents.seq);
+      const types = events.map((event) => event.type);
+      expect(types).toContain('GameStarted');
+      expect(types.includes('TeamChanged')).toBe(change.ok);
+      expect(types.lastIndexOf('TeamChanged')).toBeLessThan(
+        types.indexOf('GameStarted'),
+      );
+    },
+  );
 
   it('non-creator randomize is FORBIDDEN', async () => {
     const { gameId, joiners } = await lobbyWithJoiners(['Bob']);

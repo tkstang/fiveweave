@@ -90,7 +90,11 @@ export class PresenceTracker {
    * A seat dropped (heartbeat lapse). Marks it disconnected, and if the game is
    * `active`, freezes it: pause the timer, set the 1h expiry, broadcast.
    */
-  async markDisconnected(gameId: string, seat: number): Promise<void> {
+  async markDisconnected(
+    gameId: string,
+    seat: number,
+    removed = false,
+  ): Promise<void> {
     const seats = this.seats(gameId);
     const currentCount = seats.get(seat) ?? 0;
     if (currentCount > 1) {
@@ -99,6 +103,8 @@ export class PresenceTracker {
     }
 
     seats.delete(seat);
+    // A replacement may already own this seat.
+    if (removed) return;
     const [game] = await this.deps.db
       .select({
         local: games.local,
@@ -266,7 +272,11 @@ export class PresenceTracker {
  */
 export interface PresenceHook {
   onConnect(gameId: string, seat: number): void | Promise<void>;
-  onDisconnect(gameId: string, seat: number): void | Promise<void>;
+  onDisconnect(
+    gameId: string,
+    seat: number,
+    removed?: boolean,
+  ): void | Promise<void>;
 }
 
 let presenceHook: PresenceHook | null = null;

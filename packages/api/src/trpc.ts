@@ -73,10 +73,11 @@ interface CachedSessionUser {
   user: SessionUser;
 }
 
-const sessionUserCache = new Map<string, CachedSessionUser>();
+let sessionUserCache = new Map<string, CachedSessionUser>();
 
 export function clearSessionUserCache(): void {
-  sessionUserCache.clear();
+  // In-flight lookups may finish after revocation. Retire their map too.
+  sessionUserCache = new Map();
 }
 
 async function resolveSessionUser(
@@ -86,10 +87,11 @@ async function resolveSessionUser(
   const cookie = headers.get('cookie');
   if (!cookie) return null;
 
-  const cached = sessionUserCache.get(cookie);
+  const cache = sessionUserCache;
+  const cached = cache.get(cookie);
   const now = Date.now();
   if (cached && cached.expiresAt > now) return cached.user;
-  if (cached) sessionUserCache.delete(cookie);
+  if (cached) cache.delete(cookie);
 
   const session = await auth.api.getSession({ headers });
   const user: SessionUser | null = session?.user
@@ -100,7 +102,7 @@ async function resolveSessionUser(
       }
     : null;
   if (user) {
-    sessionUserCache.set(cookie, {
+    cache.set(cookie, {
       user,
       expiresAt: now + SESSION_CACHE_TTL_MS,
     });
@@ -221,13 +223,22 @@ export const mergeRouters = t.mergeRouters;
 export const createCallerFactory = t.createCallerFactory;
 
 /** Any caller — no identity required. */
-export const publicProcedure = t.procedure;
+export const publicProcedure = t.procedure.use(async ({ ctx, next }) => {
+  // A WebSocket context outlives its upgrade session. Resolve again for
+  // each new call so a revoked socket cannot keep its original identity.
+  if (ctx.user && ctx.headers.get('upgrade')?.toLowerCase() === 'websocket') {
+    const current = await resolveSessionUser(ctx.auth, ctx.headers);
+    if (current?.id !== ctx.user.id)
+      throw new TRPCError({ code: 'UNAUTHORIZED' });
+  }
+  return next();
+});
 
 /**
  * Requires a logged-in user. Rejects with UNAUTHORIZED when no session is
  * present. Narrows `ctx.user` to non-null for downstream resolvers.
  */
-export const authedProcedure = t.procedure.use(({ ctx, next }) => {
+export const authedProcedure = publicProcedure.use(({ ctx, next }) => {
   if (!ctx.user) {
     throw new TRPCError({ code: 'UNAUTHORIZED' });
   }
@@ -267,6 +278,7 @@ export interface GameSeat {
   seat: number;
   team: number;
   isLocal: boolean;
+  isGuest: boolean;
 }
 
 export interface SeatResolutionPlayer {
@@ -293,7 +305,7 @@ export interface SeatResolutionGame {
  *  - Session user → their `game_players` row in this game.
  *  - Guest cookie → verify the game-scoped token, then match the stored hash.
  */
-export const gamePlayerProcedure = t.procedure
+export const gamePlayerProcedure = publicProcedure
   .input(z.object({ gameId: z.string().uuid() }))
   .use(async ({ ctx, input, next }) => {
     const seat = await resolveSeat(ctx, input.gameId);
@@ -303,7 +315,7 @@ export const gamePlayerProcedure = t.procedure
     return next({ ctx: { ...ctx, seat } });
   });
 
-async function resolveSeat(
+export async function resolveSeat(
   ctx: Context,
   gameId: string,
 ): Promise<GameSeat | null> {
@@ -357,6 +369,7 @@ export function resolveSeatFromLoadedGame(
       seat: target.seat,
       team: target.team,
       isLocal: true,
+      isGuest: false,
     };
   }
 
@@ -369,6 +382,7 @@ export function resolveSeatFromLoadedGame(
         seat: mine.seat,
         team: mine.team,
         isLocal: false,
+        isGuest: false,
       };
     }
   }
@@ -388,6 +402,7 @@ export function resolveSeatFromLoadedGame(
           seat: seat.seat,
           team: seat.team,
           isLocal: false,
+          isGuest: true,
         };
       }
     }

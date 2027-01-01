@@ -18,7 +18,7 @@ import { useCallback, useEffect, useReducer, useState } from 'react';
 import { Badge } from '@/components/badge.tsx';
 import { buttonClassName } from '@/components/button.tsx';
 import { TeamChip } from '@/components/team-chip.tsx';
-import { useTRPC } from '@/lib/trpc/client.ts';
+import { useTRPC, useTRPCClient } from '@/lib/trpc/client.ts';
 import {
   color,
   fontFamily,
@@ -429,6 +429,33 @@ function useFeltPage() {
   }, []);
 }
 
+// Only mounted after a live snapshot. Reloading opens a new socket with
+// current cookies and clears the previous hand. An initial denial never loops.
+function RecoverGameAccess({ gameId }: { gameId: string }) {
+  const client = useTRPCClient();
+  const [failure, setFailure] = useState<string>();
+  useEffect(() => {
+    let active = true;
+    void client.game.access.query({ gameId }).then(
+      () => {
+        if (active) window.location.reload();
+      },
+      (error: unknown) => {
+        if (active) setFailure(trpcErrorCode(error) ?? 'NETWORK');
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [client, gameId]);
+  if (failure) return <GameLoadError gameId={gameId} errorCode={failure} />;
+  return (
+    <main {...stylex.props(styles.centerMain)}>
+      <output>Checking game access…</output>
+    </main>
+  );
+}
+
 function GameLoadError({
   gameId,
   errorCode,
@@ -436,6 +463,7 @@ function GameLoadError({
   gameId: string;
   errorCode?: string;
 }) {
+  const removed = errorCode === 'SEAT_REMOVED';
   const isAuthzError =
     errorCode === 'UNAUTHORIZED' || errorCode === 'FORBIDDEN';
   const loginHref = `/login?next=${encodeURIComponent(`/game/${gameId}`)}`;
@@ -446,9 +474,13 @@ function GameLoadError({
         <div>
           <h1 {...stylex.props(styles.errorTitle)}>Game unavailable</h1>
           <p {...stylex.props(styles.errorBody)}>
-            {isAuthzError
-              ? 'Log in with the account that created or joined this game.'
-              : 'The game stream could not start. Try again in a moment.'}
+            {removed
+              ? 'The host removed your seat. Open the invite to join again.'
+              : errorCode === 'NOT_FOUND'
+                ? 'This game is no longer available.'
+                : isAuthzError
+                  ? 'Log in with the account that created or joined this game.'
+                  : 'The game stream could not start. Try again in a moment.'}
           </p>
         </div>
         <div {...stylex.props(styles.errorActions)}>
@@ -459,7 +491,7 @@ function GameLoadError({
             >
               Log in
             </Link>
-          ) : (
+          ) : !removed && errorCode !== 'NOT_FOUND' ? (
             <button
               type="button"
               onClick={() => window.location.reload()}
@@ -467,7 +499,7 @@ function GameLoadError({
             >
               Retry
             </button>
-          )}
+          ) : null}
           <Link
             href="/dashboard"
             className={buttonClassName({ variant: 'secondary' })}
@@ -585,7 +617,10 @@ function GameRoutePlaceholder({
         pushToast({
           tone: 'error',
           title: 'Rematch unavailable',
-          detail: ruleViolationMessage(error),
+          detail:
+            trpcErrorCode(error) === 'BAD_REQUEST'
+              ? error.message
+              : ruleViolationMessage(error),
         }),
     }),
   );
@@ -1013,6 +1048,25 @@ export default function GamePage() {
   const connection =
     subscription.status === 'error' ? 'error' : connectionState;
   const subscriptionErrorCode = trpcErrorCode(subscription.error);
+  if (state && subscription.status === 'error') {
+    if (
+      subscriptionErrorCode === 'FORBIDDEN' ||
+      subscriptionErrorCode === 'UNAUTHORIZED'
+    ) {
+      return <RecoverGameAccess key={gameId} gameId={gameId} />;
+    }
+    if (subscriptionErrorCode === 'NOT_FOUND') {
+      return (
+        <GameLoadError gameId={gameId} errorCode={subscriptionErrorCode} />
+      );
+    }
+  }
+  if (
+    state?.status === 'lobby' &&
+    !state.players.some((player) => player.seat === state.mySeat)
+  ) {
+    return <GameLoadError gameId={gameId} errorCode="SEAT_REMOVED" />;
+  }
   const showInitialLoadError = !state && subscription.status === 'error';
   const isMutating =
     setTeam.isPending ||

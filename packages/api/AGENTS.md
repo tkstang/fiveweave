@@ -21,6 +21,9 @@ persistence, move validation, redaction, realtime, and timers. Inherits the root
 - **Rate limiting:** key limiters on `ctx.ip` only, never a hand-parsed
   `x-forwarded-for`. Production runs `TRUST_PROXY=false` to stop forged-XFF
   limiter bypasses on Railway.
+- **Roster writes:** lock affected user rows first when adding account references
+  or deleting an account, then games, then player rows. Lock multiple IDs in
+  sorted order. Lock the game before reading the roster for the opening deal.
 - **Version guard:** clients submit their last-seen game `version`; lifecycle
   mutations reject stale versions (optimistic concurrency).
 
